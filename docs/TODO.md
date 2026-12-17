@@ -827,12 +827,22 @@ This document is the unified, authoritative remediation master plan for the CSI 
     1. Create `ChecklistRunItem` model snapshotting item state per run.
     2. Block sign-off unless all required items are marked completed or explicit override is recorded.
 
-- [ ] **TASK-039 [HIGH] [F29]: Enforce Atomic Transactions for Business Mutations & Audit Logs**
+- [x] **TASK-039 [HIGH] [F29]: Enforce Atomic Transactions for Business Mutations & Audit Logs**
   - **Severity:** High (Audit Log Inconsistency)
+  - **Completed:**
+    - Wrapped `EventsService.createEvent` and `EventsService.updateEvent` (`apps/api/src/modules/events/events.service.ts`) in `prisma.$transaction`, committing event writes and `EVENT_CREATED` / `EVENT_UPDATED` audit log entries atomically.
+    - Wrapped `TasksService.createTask`, `TasksService.updateTask`, and `TasksService.deleteTask` (`apps/api/src/modules/workspaces/tasks.service.ts`) in `prisma.$transaction` with their corresponding audit log entries.
+    - Wrapped `AssetsService.reviewAsset` (`apps/api/src/modules/workspaces/assets.service.ts`) and `ChecklistsService.createChecklist`, `createChecklistRun`, `updateChecklistRunItem`, and `signOffChecklistRun` (`apps/api/src/modules/workspaces/checklists.service.ts`) in `prisma.$transaction` with their corresponding audit log entries.
+    - Removed the `try { ... } catch {}` audit-swallowing block in `WorkspacesService.getWorkspaceDetails` (`apps/api/src/modules/workspaces/workspaces.service.ts`) so audit failures fail closed rather than silently dropping audit evidence.
+    - Updated `tests/unit/api/modules/workspaces/tasks.service.spec.ts` and `tests/unit/api/modules/workspaces/checklists.service.spec.ts` with `$transaction` support and verified all event & workspace unit/E2E suites.
   - **Affected Files:**
     - `apps/api/src/modules/events/events.service.ts`
     - `apps/api/src/modules/workspaces/tasks.service.ts`
     - `apps/api/src/modules/workspaces/workspaces.service.ts`
+    - `apps/api/src/modules/workspaces/assets.service.ts`
+    - `apps/api/src/modules/workspaces/checklists.service.ts`
+    - `tests/unit/api/modules/workspaces/tasks.service.spec.ts`
+    - `tests/unit/api/modules/workspaces/checklists.service.spec.ts`
   - **Problem:** Many services execute domain mutations and write audit log records in separate database calls without transactions. If audit logging fails, the mutation persists without audit evidence.
   - **Remediation Plan:**
     1. Wrap business mutations and their corresponding audit entries in `prisma.$transaction`.

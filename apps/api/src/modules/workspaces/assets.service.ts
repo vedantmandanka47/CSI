@@ -448,40 +448,44 @@ export class AssetsService {
       });
     }
 
-    const updated = await this.prisma.committeeAsset.update({
-      where: { id: assetId },
-      data: {
-        status: input.status,
-        reviewNotes: input.reviewNotes ?? null,
-        reviewedById: userId,
-        reviewedAt: new Date(),
-      },
-      include: {
-        committee: true,
-        event: true,
-        uploadedBy: { select: { id: true, name: true, email: true } },
-        reviewedBy: { select: { id: true, name: true, email: true } },
-      },
-    });
-
-    await this.prisma.auditLog.create({
-      data: {
-        action: 'asset.reviewed',
-        targetType: 'asset',
-        targetId: updated.id,
-        actorId: userId,
-        ip: ip ?? '127.0.0.1',
-        beforeJson: {
-          assetId: updated.id,
-          status: asset.status,
-        },
-        afterJson: {
-          assetId: updated.id,
-          status: updated.status,
-          reviewNotes: updated.reviewNotes,
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const saved = await tx.committeeAsset.update({
+        where: { id: assetId },
+        data: {
+          status: input.status,
+          reviewNotes: input.reviewNotes ?? null,
           reviewedById: userId,
+          reviewedAt: new Date(),
         },
-      },
+        include: {
+          committee: true,
+          event: true,
+          uploadedBy: { select: { id: true, name: true, email: true } },
+          reviewedBy: { select: { id: true, name: true, email: true } },
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          action: 'asset.reviewed',
+          targetType: 'asset',
+          targetId: saved.id,
+          actorId: userId,
+          ip: ip ?? '127.0.0.1',
+          beforeJson: {
+            assetId: saved.id,
+            status: asset.status,
+          },
+          afterJson: {
+            assetId: saved.id,
+            status: saved.status,
+            reviewNotes: saved.reviewNotes,
+            reviewedById: userId,
+          },
+        },
+      });
+
+      return saved;
     });
 
     return {

@@ -290,21 +290,17 @@ export class WorkspacesService {
 
     const now = new Date();
 
-    // Audit log workspace access
-    try {
-      await this.prisma.auditLog.create({
-        data: {
-          action: 'workspace.accessed',
-          targetType: 'committee',
-          targetId: committee.id,
-          actorId: userId,
-          afterJson: { committeeCode: committee.code, role: activeRoleCode, isExecutive },
-          ip: ip ?? null,
-        },
-      });
-    } catch {
-      // Audit log creation failure should not block legitimate workspace viewing
-    }
+    // Audit log workspace access (fail closed rather than swallowing audit errors) (TASK-039 / F29)
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'workspace.accessed',
+        targetType: 'committee',
+        targetId: committee.id,
+        actorId: userId,
+        afterJson: { committeeCode: committee.code, role: activeRoleCode, isExecutive },
+        ip: ip ?? null,
+      },
+    });
 
     // Retrieve committee members
     const allAssignments = await this.prisma.roleAssignment.findMany({

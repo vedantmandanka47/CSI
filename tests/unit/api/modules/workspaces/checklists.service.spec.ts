@@ -36,6 +36,7 @@ type MockPrisma = {
   auditLog: {
     create: jest.Mock;
   };
+  $transaction: jest.Mock;
 };
 
 describe('ChecklistsService (Unit)', () => {
@@ -86,7 +87,11 @@ describe('ChecklistsService (Unit)', () => {
       auditLog: {
         create: jest.fn().mockResolvedValue({ id: 'audit-chk-1' }),
       },
+      $transaction: jest.fn(),
     };
+    mockPrisma.$transaction.mockImplementation((cb: (tx: MockPrisma) => Promise<unknown>) =>
+      cb(mockPrisma),
+    );
 
     mockWorkspacesService = {
       validateCommitteeAccess: jest.fn().mockResolvedValue({

@@ -68,55 +68,59 @@ export class ChecklistsService {
       }
     }
 
-    const checklist = await this.prisma.checklist.create({
-      data: {
-        committeeId: committee.id,
-        eventId: input.eventId ?? null,
-        taskId: input.taskId ?? null,
-        title: input.title,
-        description: input.description ?? null,
-        isTemplate: input.isTemplate ?? false,
-        createdById: userId,
-        items: input.items && input.items.length > 0
-          ? {
-              create: input.items.map((item, index) => ({
-                title: item.title,
-                description: item.description ?? null,
-                assignedToId: item.assignedToId ?? null,
-                orderIndex: item.orderIndex ?? index,
-              })),
-            }
-          : undefined,
-      },
-      include: {
-        committee: true,
-        event: true,
-        createdBy: { select: { id: true, name: true, email: true } },
-        items: {
-          include: {
-            assignedTo: { select: { id: true, name: true, email: true } },
-            completedBy: { select: { id: true, name: true, email: true } },
+    const checklist = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.checklist.create({
+        data: {
+          committeeId: committee.id,
+          eventId: input.eventId ?? null,
+          taskId: input.taskId ?? null,
+          title: input.title,
+          description: input.description ?? null,
+          isTemplate: input.isTemplate ?? false,
+          createdById: userId,
+          items: input.items && input.items.length > 0
+            ? {
+                create: input.items.map((item, index) => ({
+                  title: item.title,
+                  description: item.description ?? null,
+                  assignedToId: item.assignedToId ?? null,
+                  orderIndex: item.orderIndex ?? index,
+                })),
+              }
+            : undefined,
+        },
+        include: {
+          committee: true,
+          event: true,
+          createdBy: { select: { id: true, name: true, email: true } },
+          items: {
+            include: {
+              assignedTo: { select: { id: true, name: true, email: true } },
+              completedBy: { select: { id: true, name: true, email: true } },
+            },
+            orderBy: { orderIndex: 'asc' },
           },
-          orderBy: { orderIndex: 'asc' },
         },
-      },
-    });
+      });
 
-    await this.prisma.auditLog.create({
-      data: {
-        action: 'checklist.created',
-        targetType: 'checklist',
-        targetId: checklist.id,
-        actorId: userId,
-        ip: ip ?? '127.0.0.1',
-        afterJson: {
-          checklistId: checklist.id,
-          committeeCode: committee.code,
-          title: checklist.title,
-          isTemplate: checklist.isTemplate,
-          itemsCount: checklist.items.length,
+      await tx.auditLog.create({
+        data: {
+          action: 'checklist.created',
+          targetType: 'checklist',
+          targetId: created.id,
+          actorId: userId,
+          ip: ip ?? '127.0.0.1',
+          afterJson: {
+            checklistId: created.id,
+            committeeCode: committee.code,
+            title: created.title,
+            isTemplate: created.isTemplate,
+            itemsCount: created.items.length,
+          },
         },
-      },
+      });
+
+      return created;
     });
 
     return {
@@ -566,56 +570,60 @@ export class ChecklistsService {
       }
     }
 
-    const run = await this.prisma.checklistRun.create({
-      data: {
-        checklistId: checklist.id,
-        committeeId: committee.id,
-        eventId: input.eventId ?? checklist.eventId ?? null,
-        status: ChecklistRunStatus.IN_PROGRESS,
-        createdById: userId,
-        runItems: {
-          create: checklist.items.map((item) => ({
-            sourceItemId: item.id,
-            title: item.title,
-            description: item.description,
-            isCompleted: item.isCompleted,
-            completedAt: item.completedAt,
-            completedById: item.completedById,
-            assignedToId: item.assignedToId,
-            orderIndex: item.orderIndex,
-          })),
-        },
-      },
-      include: {
-        checklist: true,
-        committee: true,
-        event: true,
-        createdBy: { select: { id: true, name: true, email: true } },
-        runItems: {
-          include: {
-            assignedTo: { select: { id: true, name: true, email: true } },
-            completedBy: { select: { id: true, name: true, email: true } },
-          },
-          orderBy: { orderIndex: 'asc' },
-        },
-      },
-    });
-
-    await this.prisma.auditLog.create({
-      data: {
-        action: 'checklist_run.created',
-        targetType: 'checklist_run',
-        targetId: run.id,
-        actorId: userId,
-        ip: ip ?? '127.0.0.1',
-        afterJson: {
-          runId: run.id,
+    const run = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.checklistRun.create({
+        data: {
           checklistId: checklist.id,
-          committeeCode: committee.code,
-          eventId: run.eventId,
-          snapshottedItemCount: (run.runItems ?? checklist.items).length,
+          committeeId: committee.id,
+          eventId: input.eventId ?? checklist.eventId ?? null,
+          status: ChecklistRunStatus.IN_PROGRESS,
+          createdById: userId,
+          runItems: {
+            create: checklist.items.map((item) => ({
+              sourceItemId: item.id,
+              title: item.title,
+              description: item.description,
+              isCompleted: item.isCompleted,
+              completedAt: item.completedAt,
+              completedById: item.completedById,
+              assignedToId: item.assignedToId,
+              orderIndex: item.orderIndex,
+            })),
+          },
         },
-      },
+        include: {
+          checklist: true,
+          committee: true,
+          event: true,
+          createdBy: { select: { id: true, name: true, email: true } },
+          runItems: {
+            include: {
+              assignedTo: { select: { id: true, name: true, email: true } },
+              completedBy: { select: { id: true, name: true, email: true } },
+            },
+            orderBy: { orderIndex: 'asc' },
+          },
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          action: 'checklist_run.created',
+          targetType: 'checklist_run',
+          targetId: created.id,
+          actorId: userId,
+          ip: ip ?? '127.0.0.1',
+          afterJson: {
+            runId: created.id,
+            checklistId: checklist.id,
+            committeeCode: committee.code,
+            eventId: created.eventId,
+            snapshottedItemCount: (created.runItems ?? checklist.items).length,
+          },
+        },
+      });
+
+      return created;
     });
 
     const snapshotItems = run.runItems ?? checklist.items;
@@ -804,28 +812,32 @@ export class ChecklistsService {
       }
     }
 
-    const updated = await this.prisma.checklistRunItem.update({
-      where: { id: itemId },
-      data: updateData,
-      include: {
-        assignedTo: { select: { id: true, name: true, email: true } },
-        completedBy: { select: { id: true, name: true, email: true } },
-      },
-    });
-
-    await this.prisma.auditLog.create({
-      data: {
-        action: 'checklist_run_item.updated',
-        targetType: 'checklist_run_item',
-        targetId: updated.id,
-        actorId: userId,
-        ip: ip ?? '127.0.0.1',
-        afterJson: {
-          runId,
-          itemId: updated.id,
-          isCompleted: updated.isCompleted,
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const saved = await tx.checklistRunItem.update({
+        where: { id: itemId },
+        data: updateData,
+        include: {
+          assignedTo: { select: { id: true, name: true, email: true } },
+          completedBy: { select: { id: true, name: true, email: true } },
         },
-      },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          action: 'checklist_run_item.updated',
+          targetType: 'checklist_run_item',
+          targetId: saved.id,
+          actorId: userId,
+          ip: ip ?? '127.0.0.1',
+          afterJson: {
+            runId,
+            itemId: saved.id,
+            isCompleted: saved.isCompleted,
+          },
+        },
+      });
+
+      return saved;
     });
 
     return {
@@ -941,40 +953,44 @@ export class ChecklistsService {
       }
     }
 
-    const updated = await this.prisma.checklistRun.update({
-      where: { id: runId },
-      data: {
-        status: ChecklistRunStatus.SIGNED_OFF,
-        signedOffAt: new Date(),
-        signedOffById: userId,
-        signOffNotes: input.signOffNotes ?? null,
-      },
-      include: {
-        checklist: true,
-        committee: true,
-        event: true,
-        createdBy: { select: { id: true, name: true, email: true } },
-        signedOffBy: { select: { id: true, name: true, email: true } },
-      },
-    });
-
-    await this.prisma.auditLog.create({
-      data: {
-        action: 'checklist_run.signed_off',
-        targetType: 'checklist_run',
-        targetId: updated.id,
-        actorId: userId,
-        ip: ip ?? '127.0.0.1',
-        afterJson: {
-          runId: updated.id,
-          committeeCode: committee.code,
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const saved = await tx.checklistRun.update({
+        where: { id: runId },
+        data: {
+          status: ChecklistRunStatus.SIGNED_OFF,
+          signedOffAt: new Date(),
           signedOffById: userId,
-          signOffNotes: updated.signOffNotes,
-          overrideIncomplete: Boolean(input.overrideIncomplete),
-          overrideReason: input.overrideReason ?? null,
-          incompleteCountAtSignOff: incompleteItems.length,
+          signOffNotes: input.signOffNotes ?? null,
         },
-      },
+        include: {
+          checklist: true,
+          committee: true,
+          event: true,
+          createdBy: { select: { id: true, name: true, email: true } },
+          signedOffBy: { select: { id: true, name: true, email: true } },
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          action: 'checklist_run.signed_off',
+          targetType: 'checklist_run',
+          targetId: saved.id,
+          actorId: userId,
+          ip: ip ?? '127.0.0.1',
+          afterJson: {
+            runId: saved.id,
+            committeeCode: committee.code,
+            signedOffById: userId,
+            signOffNotes: saved.signOffNotes,
+            overrideIncomplete: Boolean(input.overrideIncomplete),
+            overrideReason: input.overrideReason ?? null,
+            incompleteCountAtSignOff: incompleteItems.length,
+          },
+        },
+      });
+
+      return saved;
     });
 
     return {

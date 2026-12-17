@@ -854,38 +854,42 @@ export class EventsService {
     }
 
     try {
-      const event = await this.prisma.event.create({
-        data: {
-          slug: input.slug,
-          title: input.title,
-          description: input.description,
-          category: input.category || 'workshop',
-          venueId: input.venue_id || null,
-          startsAt,
-          endsAt,
-          registrationOpensAt: input.registration_opens_at ? new Date(input.registration_opens_at) : null,
-          registrationClosesAt: input.registration_closes_at ? new Date(input.registration_closes_at) : null,
-          capacity: eventCapacity,
-          state: input.state || EventState.DRAFT,
-          posterUrl: input.poster_url || null,
-          certificateTemplateId: input.certificate_template_id || null,
-        },
-      });
-
-      await this.prisma.auditLog.create({
-        data: {
-          actorId,
-          action: 'EVENT_CREATED',
-          targetType: 'event',
-          targetId: event.id,
-          afterJson: {
-            slug: event.slug,
-            title: event.title,
-            venue_id: event.venueId,
-            starts_at: event.startsAt.toISOString(),
-            ends_at: event.endsAt.toISOString(),
+      const event = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.event.create({
+          data: {
+            slug: input.slug,
+            title: input.title,
+            description: input.description,
+            category: input.category || 'workshop',
+            venueId: input.venue_id || null,
+            startsAt,
+            endsAt,
+            registrationOpensAt: input.registration_opens_at ? new Date(input.registration_opens_at) : null,
+            registrationClosesAt: input.registration_closes_at ? new Date(input.registration_closes_at) : null,
+            capacity: eventCapacity,
+            state: input.state || EventState.DRAFT,
+            posterUrl: input.poster_url || null,
+            certificateTemplateId: input.certificate_template_id || null,
           },
-        },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            actorId,
+            action: 'EVENT_CREATED',
+            targetType: 'event',
+            targetId: created.id,
+            afterJson: {
+              slug: created.slug,
+              title: created.title,
+              venue_id: created.venueId,
+              starts_at: created.startsAt.toISOString(),
+              ends_at: created.endsAt.toISOString(),
+            },
+          },
+        });
+
+        return created;
       });
 
       return event;
@@ -967,50 +971,54 @@ export class EventsService {
     }
 
     try {
-      const updated = await this.prisma.event.update({
-        where: { id },
-        data: {
-          slug: input.slug,
-          title: input.title,
-          description: input.description,
-          category: input.category,
-          venueId: input.venue_id,
-          startsAt: input.starts_at ? new Date(input.starts_at) : undefined,
-          endsAt: input.ends_at ? new Date(input.ends_at) : undefined,
-          registrationOpensAt: input.registration_opens_at !== undefined
-            ? input.registration_opens_at ? new Date(input.registration_opens_at) : null
-            : undefined,
-          registrationClosesAt: input.registration_closes_at !== undefined
-            ? input.registration_closes_at ? new Date(input.registration_closes_at) : null
-            : undefined,
-          capacity: input.capacity,
-          state: input.state,
-          posterUrl: input.poster_url,
-          certificateTemplateId: input.certificate_template_id,
-        },
-      });
+      const updated = await this.prisma.$transaction(async (tx) => {
+        const saved = await tx.event.update({
+          where: { id },
+          data: {
+            slug: input.slug,
+            title: input.title,
+            description: input.description,
+            category: input.category,
+            venueId: input.venue_id,
+            startsAt: input.starts_at ? new Date(input.starts_at) : undefined,
+            endsAt: input.ends_at ? new Date(input.ends_at) : undefined,
+            registrationOpensAt: input.registration_opens_at !== undefined
+              ? input.registration_opens_at ? new Date(input.registration_opens_at) : null
+              : undefined,
+            registrationClosesAt: input.registration_closes_at !== undefined
+              ? input.registration_closes_at ? new Date(input.registration_closes_at) : null
+              : undefined,
+            capacity: input.capacity,
+            state: input.state,
+            posterUrl: input.poster_url,
+            certificateTemplateId: input.certificate_template_id,
+          },
+        });
 
-      await this.prisma.auditLog.create({
-        data: {
-          actorId,
-          action: 'EVENT_UPDATED',
-          targetType: 'event',
-          targetId: id,
-          beforeJson: {
-            title: existing.title,
-            venue_id: existing.venueId,
-            starts_at: existing.startsAt.toISOString(),
-            ends_at: existing.endsAt.toISOString(),
-            state: existing.state,
+        await tx.auditLog.create({
+          data: {
+            actorId,
+            action: 'EVENT_UPDATED',
+            targetType: 'event',
+            targetId: id,
+            beforeJson: {
+              title: existing.title,
+              venue_id: existing.venueId,
+              starts_at: existing.startsAt.toISOString(),
+              ends_at: existing.endsAt.toISOString(),
+              state: existing.state,
+            },
+            afterJson: {
+              title: saved.title,
+              venue_id: saved.venueId,
+              starts_at: saved.startsAt.toISOString(),
+              ends_at: saved.endsAt.toISOString(),
+              state: saved.state,
+            },
           },
-          afterJson: {
-            title: updated.title,
-            venue_id: updated.venueId,
-            starts_at: updated.startsAt.toISOString(),
-            ends_at: updated.endsAt.toISOString(),
-            state: updated.state,
-          },
-        },
+        });
+
+        return saved;
       });
 
       return updated;

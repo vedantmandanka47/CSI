@@ -100,43 +100,47 @@ export class TasksService {
       }
     }
 
-    const task = await this.prisma.task.create({
-      data: {
-        committeeId: committee.id,
-        eventId: input.eventId ?? null,
-        title: input.title,
-        description: input.description ?? null,
-        status: input.status,
-        priority: input.priority,
-        dueDate: input.dueDate ? new Date(input.dueDate) : null,
-        assignedToId: input.assignedToId ?? null,
-        createdById: userId,
-      },
-      include: {
-        committee: true,
-        event: true,
-        assignedTo: { select: { id: true, name: true, email: true } },
-        createdBy: { select: { id: true, name: true, email: true } },
-      },
-    });
-
-    // Record audit log
-    await this.prisma.auditLog.create({
-      data: {
-        action: 'task.created',
-        targetType: 'task',
-        targetId: task.id,
-        actorId: userId,
-        ip: ip ?? '127.0.0.1',
-        afterJson: {
-          taskId: task.id,
-          committeeCode: committee.code,
-          title: task.title,
-          status: task.status,
-          priority: task.priority,
-          assignedToId: task.assignedToId,
+    const task = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.task.create({
+        data: {
+          committeeId: committee.id,
+          eventId: input.eventId ?? null,
+          title: input.title,
+          description: input.description ?? null,
+          status: input.status,
+          priority: input.priority,
+          dueDate: input.dueDate ? new Date(input.dueDate) : null,
+          assignedToId: input.assignedToId ?? null,
+          createdById: userId,
         },
-      },
+        include: {
+          committee: true,
+          event: true,
+          assignedTo: { select: { id: true, name: true, email: true } },
+          createdBy: { select: { id: true, name: true, email: true } },
+        },
+      });
+
+      // Record audit log atomically
+      await tx.auditLog.create({
+        data: {
+          action: 'task.created',
+          targetType: 'task',
+          targetId: created.id,
+          actorId: userId,
+          ip: ip ?? '127.0.0.1',
+          afterJson: {
+            taskId: created.id,
+            committeeCode: committee.code,
+            title: created.title,
+            status: created.status,
+            priority: created.priority,
+            assignedToId: created.assignedToId,
+          },
+        },
+      });
+
+      return created;
     });
 
     return {
@@ -357,45 +361,49 @@ export class TasksService {
       }
     }
 
-    const updated = await this.prisma.task.update({
-      where: { id: taskId },
-      data: {
-        title: input.title !== undefined ? input.title : existing.title,
-        description: input.description !== undefined ? input.description : existing.description,
-        status: input.status !== undefined ? input.status : existing.status,
-        priority: input.priority !== undefined ? input.priority : existing.priority,
-        dueDate: input.dueDate !== undefined ? (input.dueDate ? new Date(input.dueDate) : null) : existing.dueDate,
-        assignedToId: input.assignedToId !== undefined ? input.assignedToId : existing.assignedToId,
-        eventId: input.eventId !== undefined ? input.eventId : existing.eventId,
-      },
-      include: {
-        committee: true,
-        event: true,
-        assignedTo: { select: { id: true, name: true, email: true } },
-        createdBy: { select: { id: true, name: true, email: true } },
-      },
-    });
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const saved = await tx.task.update({
+        where: { id: taskId },
+        data: {
+          title: input.title !== undefined ? input.title : existing.title,
+          description: input.description !== undefined ? input.description : existing.description,
+          status: input.status !== undefined ? input.status : existing.status,
+          priority: input.priority !== undefined ? input.priority : existing.priority,
+          dueDate: input.dueDate !== undefined ? (input.dueDate ? new Date(input.dueDate) : null) : existing.dueDate,
+          assignedToId: input.assignedToId !== undefined ? input.assignedToId : existing.assignedToId,
+          eventId: input.eventId !== undefined ? input.eventId : existing.eventId,
+        },
+        include: {
+          committee: true,
+          event: true,
+          assignedTo: { select: { id: true, name: true, email: true } },
+          createdBy: { select: { id: true, name: true, email: true } },
+        },
+      });
 
-    await this.prisma.auditLog.create({
-      data: {
-        action: 'task.updated',
-        targetType: 'task',
-        targetId: updated.id,
-        actorId: userId,
-        ip: ip ?? '127.0.0.1',
-        beforeJson: {
-          title: existing.title,
-          status: existing.status,
-          priority: existing.priority,
-          assignedToId: existing.assignedToId,
+      await tx.auditLog.create({
+        data: {
+          action: 'task.updated',
+          targetType: 'task',
+          targetId: saved.id,
+          actorId: userId,
+          ip: ip ?? '127.0.0.1',
+          beforeJson: {
+            title: existing.title,
+            status: existing.status,
+            priority: existing.priority,
+            assignedToId: existing.assignedToId,
+          },
+          afterJson: {
+            title: saved.title,
+            status: saved.status,
+            priority: saved.priority,
+            assignedToId: saved.assignedToId,
+          },
         },
-        afterJson: {
-          title: updated.title,
-          status: updated.status,
-          priority: updated.priority,
-          assignedToId: updated.assignedToId,
-        },
-      },
+      });
+
+      return saved;
     });
 
     return {
@@ -466,23 +474,25 @@ export class TasksService {
       });
     }
 
-    await this.prisma.task.delete({
-      where: { id: taskId },
-    });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.task.delete({
+        where: { id: taskId },
+      });
 
-    await this.prisma.auditLog.create({
-      data: {
-        action: 'task.deleted',
-        targetType: 'task',
-        targetId: taskId,
-        actorId: userId,
-        ip: ip ?? '127.0.0.1',
-        beforeJson: {
-          taskId,
-          committeeCode: committee.code,
-          title: existing.title,
+      await tx.auditLog.create({
+        data: {
+          action: 'task.deleted',
+          targetType: 'task',
+          targetId: taskId,
+          actorId: userId,
+          ip: ip ?? '127.0.0.1',
+          beforeJson: {
+            taskId,
+            committeeCode: committee.code,
+            title: existing.title,
+          },
         },
-      },
+      });
     });
 
     return { success: true, taskId };
