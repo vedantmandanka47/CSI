@@ -5,7 +5,7 @@ import { PublicEventSummary } from '@csi/shared';
 import { apiClient } from '@/lib/api-client';
 import { EventCard } from '@/components/events/event-card';
 import { EventFilters } from '@/components/events/event-filters';
-import { Calendar, RefreshCw, AlertCircle, Sparkles } from 'lucide-react';
+import { RefreshCw, AlertCircle, Sparkles } from 'lucide-react';
 
 export default function EventsPage() {
   const [events, setEvents] = useState<PublicEventSummary[]>([]);
@@ -54,10 +54,6 @@ export default function EventsPage() {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
       {/* Header section */}
       <div className="space-y-3">
-        <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary border border-primary/20">
-          <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>CSI GCET Technical Schedule</span>
-        </div>
         <h1 className="font-display text-3xl font-bold tracking-tight text-text sm:text-4xl">
           Event Discovery &amp; Technical Calendar
         </h1>

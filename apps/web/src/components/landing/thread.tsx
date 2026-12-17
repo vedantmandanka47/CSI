@@ -23,42 +23,70 @@ const SECTIONS: SectionKnot[] = [
 export function Thread() {
   const [activeSection, setActiveSection] = useState<string>('hero');
   const [scrollProgress, setScrollProgress] = useState<number>(0);
+  const [knotProgress, setKnotProgress] = useState<number>(0);
 
   useEffect(() => {
-    const handleScroll = () => {
+    const updateProgress = () => {
       const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
       if (totalHeight > 0) {
-        const progress = Math.min(1, Math.max(0, window.scrollY / totalHeight));
-        setScrollProgress(progress);
+        setScrollProgress(Math.min(1, Math.max(0, window.scrollY / totalHeight)));
       }
-    };
 
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
+      const elements = SECTIONS.map((s, idx) => ({
+        id: s.id,
+        idx,
+        el: document.getElementById(s.id),
+      })).filter((item): item is { id: string; idx: number; el: HTMLElement } => item.el !== null);
 
-    // IntersectionObserver for active section highlight
-    const observerOptions = {
-      root: null,
-      rootMargin: '-20% 0px -60% 0px',
-      threshold: 0,
-    };
+      if (elements.length === 0) return;
 
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          setActiveSection(entry.target.id);
+      const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 24;
+      if (atBottom) {
+        const last = elements[elements.length - 1];
+        if (last) {
+          setActiveSection(last.id);
+          setKnotProgress(last.idx / Math.max(1, SECTIONS.length - 1));
         }
-      });
-    }, observerOptions);
+        return;
+      }
 
-    SECTIONS.forEach(({ id }) => {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
-    });
+      const anchorY = window.innerHeight * 0.35;
+      let currentPos = 0;
+      for (let i = 0; i < elements.length; i++) {
+        const item = elements[i];
+        if (item && item.el.getBoundingClientRect().top <= anchorY) {
+          currentPos = i;
+        } else {
+          break;
+        }
+      }
+
+      const current = elements[currentPos];
+      if (!current) return;
+      setActiveSection(current.id);
+
+      const next = elements[currentPos + 1];
+      let subProgress = 0;
+      if (next) {
+        const currentTop = current.el.getBoundingClientRect().top;
+        const nextTop = next.el.getBoundingClientRect().top;
+        const span = nextTop - currentTop;
+        if (span > 0) {
+          subProgress = Math.min(1, Math.max(0, (anchorY - currentTop) / span));
+        }
+      }
+
+      const interpolatedIdx = current.idx + subProgress * ((next ? next.idx : current.idx) - current.idx);
+      setKnotProgress(Math.min(1, Math.max(0, interpolatedIdx / Math.max(1, SECTIONS.length - 1))));
+    };
+
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    window.addEventListener('resize', updateProgress, { passive: true });
+    updateProgress();
 
     return () => {
-      window.removeEventListener('scroll', handleScroll);
-      observer.disconnect();
+      window.removeEventListener('scroll', updateProgress);
+      window.removeEventListener('resize', updateProgress);
     };
   }, []);
 
@@ -81,21 +109,16 @@ export function Thread() {
         aria-label="Section Navigation"
       >
         <nav aria-label="Page sections" className="relative flex flex-col items-center">
-          {/* Thread Background Line */}
+          {/* Thread Track & Active Fill Line (from center of first knot to center of last knot) */}
           <div
-            className="absolute top-2 bottom-2 w-0.5 bg-border rounded-full"
+            className="absolute top-3.5 bottom-3.5 w-0.5 bg-border rounded-full overflow-hidden"
             aria-hidden="true"
-          />
-
-          {/* Active Progress Fill Line */}
-          <div
-            className="absolute top-2 w-0.5 bg-primary rounded-full transition-all duration-150 origin-top"
-            style={{
-              height: `calc(${scrollProgress * 100}% - 16px)`,
-              maxHeight: 'calc(100% - 16px)',
-            }}
-            aria-hidden="true"
-          />
+          >
+            <div
+              className="w-full bg-primary rounded-full transition-all duration-150 origin-top"
+              style={{ height: `${knotProgress * 100}%` }}
+            />
+          </div>
 
           {/* Knots on the Thread */}
           <div className="relative flex flex-col gap-6 py-2">
@@ -105,7 +128,8 @@ export function Thread() {
                 <a
                   key={section.id}
                   href={`#${section.id}`}
-                  className="group relative flex items-center"
+                  aria-current={isActive ? 'location' : undefined}
+                  className="group relative flex items-center rounded-full"
                   aria-label={`Jump to ${section.label}`}
                 >
                   {/* Knot Indicator Dot */}
@@ -117,8 +141,8 @@ export function Thread() {
                     }`}
                   />
 
-                  {/* Accessible Hover Tooltip Label */}
-                  <span className="pointer-events-none absolute left-6 whitespace-nowrap rounded bg-surface border border-border px-2 py-0.5 text-[11px] font-medium text-text opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100">
+                  {/* Accessible Hover & Focus Tooltip Label */}
+                  <span className="pointer-events-none absolute left-6 whitespace-nowrap rounded bg-surface border border-border px-2 py-0.5 text-xs font-medium text-text opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
                     {section.label}
                   </span>
                 </a>
@@ -130,4 +154,3 @@ export function Thread() {
     </>
   );
 }
-

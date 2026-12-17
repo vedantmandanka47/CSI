@@ -356,11 +356,7 @@ export default function AdminVenuesPage() {
       {/* Page Header */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-2.5 py-0.5 text-xs font-medium text-primary">
-            <Building2 className="h-3.5 w-3.5" />
-            <span>M10 Campus Facility Registry</span>
-          </div>
-          <h1 className="mt-2 font-display text-2xl font-bold text-text sm:text-3xl">
+          <h1 className="font-display text-2xl font-bold text-text sm:text-3xl">
             Campus Venue Registry & Double-Booking Prevention
           </h1>
           <p className="mt-1 text-sm text-text-muted">

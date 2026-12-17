@@ -52,9 +52,6 @@ export default async function HealthPage() {
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8 space-y-8">
       {/* Header */}
       <div className="space-y-3">
-        <div className="inline-flex items-center gap-2 rounded bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary border border-primary/20">
-          Infrastructure Observability
-        </div>
         <div className="flex items-center justify-between flex-wrap gap-4">
           <h1 className="font-display text-3xl font-bold tracking-tight text-text">
             System Diagnostics &amp; Status

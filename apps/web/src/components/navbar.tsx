@@ -43,7 +43,7 @@ export function Navbar() {
     <header className="sticky top-0 z-40 w-full border-b border-border bg-surface/90 backdrop-blur-md transition-colors duration-200">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Brand & Logo */}
-        <Link href="/" className="flex items-center gap-3 transition-opacity hover:opacity-90">
+        <Link href="/" className="flex shrink-0 items-center gap-3 transition-opacity hover:opacity-90">
           <div className="relative h-10 w-10 overflow-hidden rounded-md border border-border bg-surface p-1 shadow-sm">
             <Image
               src="/brand/csi-logo.png"
@@ -86,7 +86,7 @@ export function Navbar() {
         </nav>
 
         {/* Desktop Actions: Auth */}
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden shrink-0 items-center gap-3 md:flex">
           {/* User Status / Login Buttons */}
           {isLoading ? (
             <div className="h-8 w-20 animate-pulse rounded-md bg-surface-raised" />
@@ -121,16 +121,16 @@ export function Navbar() {
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 whitespace-nowrap">
               <Link
                 href="/login"
-                className="rounded-md border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-text transition-colors hover:bg-surface-raised"
+                className="whitespace-nowrap rounded-md border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-text transition-colors hover:bg-surface-raised"
               >
                 Sign In
               </Link>
               <Link
                 href="/register"
-                className="rounded-md bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+                className="whitespace-nowrap rounded-md bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
               >
                 Register
               </Link>

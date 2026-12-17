@@ -17,7 +17,6 @@ import {
   User,
   GraduationCap,
   Calendar,
-  Sparkles,
 } from 'lucide-react';
 
 export default function IdCardPage() {
@@ -137,11 +136,7 @@ export default function IdCardPage() {
       {/* Page Header */}
       <div className="flex flex-col items-start justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-center">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-pill bg-surface-raised px-3 py-1 text-xs font-semibold text-primary">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Digital Credential Pass</span>
-          </div>
-          <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-text sm:text-3xl">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-text sm:text-3xl">
             CSI GCET Membership Pass
           </h1>
           <p className="mt-1 text-sm text-text-muted">

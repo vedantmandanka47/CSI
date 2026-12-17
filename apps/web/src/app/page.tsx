@@ -1,6 +1,5 @@
 import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import type { Metadata } from 'next';
 import { landingContent } from '@/content/landing';
 import { Thread } from '@/components/landing/thread';
@@ -9,6 +8,7 @@ import { Counter } from '@/components/landing/counter';
 import { AuthAwareAction } from '@/components/landing/auth-action';
 import { Timeline } from '@/components/landing/timeline';
 import { FaqSection } from '@/components/landing/faq-section';
+import { HeroIllustration } from '@/components/landing/hero-illustration';
 import type { PublicStatusResponse } from '@csi/shared';
 
 export const revalidate = 300;
@@ -106,23 +106,6 @@ export default async function HomePage() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-8 space-y-6">
-                {/* Brand Badge */}
-                <div className="inline-flex items-center gap-3 rounded-full border border-border bg-surface px-4 py-1.5 shadow-sm">
-                  <div className="relative h-5 w-5 overflow-hidden rounded-full">
-                    <Image
-                      src="/brand/csi-logo.png"
-                      alt="CSI GCET Logo"
-                      width={20}
-                      height={20}
-                      className="h-full w-full object-contain"
-                      priority
-                    />
-                  </div>
-                  <span className="text-xs font-semibold text-text">
-                    {landingContent.hero.badge}
-                  </span>
-                </div>
-
                 {/* Primary LCP Headline */}
                 <h1 className="font-display text-4xl font-extrabold tracking-tight text-text sm:text-5xl lg:text-6xl leading-tight">
                   {landingContent.hero.headline}{' '}
@@ -140,38 +123,9 @@ export default async function HomePage() {
                 </div>
               </div>
 
-              {/* Charter Snapshot Panel */}
+              {/* Hero Vector Illustration */}
               <div className="lg:col-span-4">
-                <div className="rounded-xl border border-border bg-surface p-6 shadow-sm space-y-4">
-                  <div className="flex items-center justify-between border-b border-border pb-3">
-                    <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
-                      Chapter Lockup
-                    </span>
-                    <span className="rounded bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
-                      Region III
-                    </span>
-                  </div>
-                  <div className="space-y-2 text-xs">
-                    <div className="flex justify-between py-1 border-b border-border/40">
-                      <span className="text-text-muted">Parent Organisation:</span>
-                      <span className="font-medium text-text">CSI India (Est. 1965)</span>
-                    </div>
-                    <div className="flex justify-between py-1 border-b border-border/40">
-                      <span className="text-text-muted">Institution:</span>
-                      <span className="font-medium text-text">GCET Vidyanagar</span>
-                    </div>
-                    <div className="flex justify-between py-1 border-b border-border/40">
-                      <span className="text-text-muted">Managing Trust:</span>
-                      <span className="font-medium text-text">Charutar Vidyamandal</span>
-                    </div>
-                    <div className="flex justify-between py-1">
-                      <span className="text-text-muted">Drive Status:</span>
-                      <span className="font-semibold text-primary">
-                        {status.membership_drive.is_open ? 'Open' : 'Closed'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
+                <HeroIllustration />
               </div>
             </div>
           </div>

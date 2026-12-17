@@ -11,9 +11,6 @@ export default function TeamPage() {
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 space-y-12">
       {/* Header */}
       <div className="space-y-3">
-        <div className="inline-flex items-center gap-2 rounded bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary border border-primary/20">
-          Student Branch Governance
-        </div>
         <h1 className="font-display text-3xl font-bold tracking-tight text-text sm:text-4xl">
           Leadership &amp; Committee Structure
         </h1>

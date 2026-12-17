@@ -12,7 +12,6 @@ import {
   ArrowRight,
   Layers,
   ChevronRight,
-  Sparkles,
 } from 'lucide-react';
 
 export default function WorkspacesIndexPage() {
@@ -127,11 +126,7 @@ export default function WorkspacesIndexPage() {
         <div className="rounded-full bg-surface-raised p-4 ring-8 ring-surface-raised/50">
           <Layers className="h-10 w-10 text-text-muted" />
         </div>
-        <div className="mt-6 inline-flex items-center gap-1.5 rounded-pill bg-surface-raised px-3 py-1 text-xs font-medium text-text-muted">
-          <Sparkles className="h-3.5 w-3.5 text-primary" />
-          <span>Role-Specific Shells</span>
-        </div>
-        <h1 className="mt-3 font-display text-2xl font-bold tracking-tight text-text">
+        <h1 className="mt-6 font-display text-2xl font-bold tracking-tight text-text">
           No Active Committee Assignment
         </h1>
         <p className="mt-3 max-w-md text-sm leading-relaxed text-text-muted">
@@ -164,11 +159,7 @@ export default function WorkspacesIndexPage() {
       <div className="border-b border-border pb-6">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-pill bg-surface-raised px-3 py-1 text-xs font-semibold text-primary">
-              <Layers className="h-3.5 w-3.5" />
-              <span>{data?.isExecutive ? 'Executive Oversight' : 'Committee Hubs'}</span>
-            </div>
-            <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-text sm:text-3xl">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-text sm:text-3xl">
               Committee Workspaces
             </h1>
             <p className="mt-1 text-sm text-text-muted">

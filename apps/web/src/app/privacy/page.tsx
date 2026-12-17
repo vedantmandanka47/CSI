@@ -11,9 +11,6 @@ export default function PrivacyPage() {
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8 space-y-8">
       {/* Header */}
       <div className="space-y-3">
-        <div className="inline-flex items-center gap-2 rounded bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary border border-primary/20">
-          Institutional Governance
-        </div>
         <h1 className="font-display text-3xl font-bold tracking-tight text-text sm:text-4xl">
           Data Protection &amp; Student Privacy Policy
         </h1>

@@ -481,20 +481,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
       <div className="border-b border-border pb-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md bg-surface-raised px-2.5 py-1 font-mono text-xs font-semibold text-primary uppercase">
-                {committee.code}
-              </span>
-              <span className="rounded-pill bg-primary/10 px-3 py-0.5 text-xs font-semibold text-primary">
-                {currentUserAccess.roleName}
-              </span>
-              {currentUserAccess.isExecutive && (
-                <span className="rounded-pill bg-surface-raised px-2.5 py-0.5 text-xs font-medium text-text-muted">
-                  Executive Oversight
-                </span>
-              )}
-            </div>
-            <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-text sm:text-3xl">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-text sm:text-3xl">
               {committee.name}
             </h1>
             <p className="mt-1 text-sm text-text-muted">
