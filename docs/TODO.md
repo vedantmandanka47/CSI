@@ -1054,15 +1054,15 @@ This document is the unified, authoritative remediation master plan for the CSI 
     - All UUID-parameterized controllers (`drives`, `members`, `attendance`, `certificates`, `public-verification`, `passports`, `terms`, `users`, `venues`)
   - **Completed:** Added `ParseUUIDPipe` to all UUID route parameters across 11 controllers (preserving non-UUID slug/code params like `events/:slug` and `verify/:code`), mapped Prisma known request errors (`P2002` -> `409`, `P2025` -> `404`, `P2003`/`P2023`/`P2000` -> `400`) in `GlobalExceptionFilter`, and added unit tests in `tests/unit/api/common/filters/global-exception.filter.spec.ts`.
 
-- [ ] **TASK-059 [MEDIUM] [F46]: Role Tenure & Membership Expiry Unification across API Surfaces**
+- [x] **TASK-059 [MEDIUM] [F46]: Role Tenure & Membership Expiry Unification across API Surfaces**
   - **Severity:** Medium (Inconsistent Identity Representation)
   - **Affected Files:**
+    - `apps/api/src/common/utils/role-tenure.util.ts`
     - `apps/api/src/modules/id-card/id-card.service.ts`
     - `apps/api/src/modules/users/users.service.ts`
+    - `apps/api/src/modules/dashboard/dashboard.service.ts`
     - `apps/api/src/common/middleware/auth.middleware.ts`
-  - **Problem:** Auth middleware filters roles by term dates, but ID card generation lists all historical/future roles, and `UsersService.effective_roles` omits `termStart` filtering. An expired role can display on an ID card while being rejected by route guards.
-  - **Remediation Plan:**
-    1. Create a single `getActiveRoles(userId, date)` service method reused across Auth, Users, and ID Cards.
+  - **Completed:** Created centralized `role-tenure.util.ts` (`getActiveRoles`, `buildActiveRoleAssignmentWhere`, `isRoleAssignmentActive`, `extractActiveRoleCodes`) enforcing both `termStart <= now` and `(termEnd IS NULL OR termEnd >= now)` uniformly across `AuthMiddleware`, `IdCardService`, `UsersService`, and `DashboardService`, and added unit tests in `tests/unit/api/common/utils/role-tenure.util.spec.ts`.
 
 - [ ] **TASK-060 [MEDIUM] [F48]: Frontend API Client Timeout, Retry, and Session Expiry Synchronization**
   - **Severity:** Medium (Frontend Resilience & UX)

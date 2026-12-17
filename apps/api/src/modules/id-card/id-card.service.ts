@@ -6,6 +6,10 @@ import {
 } from '@nestjs/common';
 import { resolveAuthorizedPhotoUrl } from '../../common/utils/photo-consent.util.js';
 import {
+  buildActiveRoleAssignmentWhere,
+  extractActiveRoleCodes,
+} from '../../common/utils/role-tenure.util.js';
+import {
   createHmac,
   timingSafeEqual,
   randomUUID,
@@ -127,10 +131,12 @@ export class IdCardService {
    * Issue dynamic digital membership ID card with time-sensitive signed QR pass (prompt.md §762).
    */
   async getIdCard(userId: string): Promise<IdCardData> {
+    const now = new Date();
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       include: {
         roleAssignments: {
+          where: buildActiveRoleAssignmentWhere(now),
           include: { role: true },
         },
       },
@@ -159,10 +165,9 @@ export class IdCardService {
       });
     }
 
-    const roles = user.roleAssignments.map((ra) => ra.role.code);
-    if (!roles.includes('member')) {
-      roles.push('member');
-    }
+    const roles = extractActiveRoleCodes(user.roleAssignments, now, {
+      ensureMember: true,
+    });
 
     // Term validity: academic session end
     const validUntil = new Date(user.createdAt);

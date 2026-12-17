@@ -1,6 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import {
+  buildActiveRoleAssignmentWhere,
+  extractActiveRoleCodes,
+} from '../../common/utils/role-tenure.util.js';
+import {
   MemberDashboardData,
   ErrorCode,
   DashboardActivityItem,
@@ -16,10 +20,12 @@ export class DashboardService {
    * Retrieve the authenticated member's self-service dashboard data.
    */
   async getMemberDashboard(userId: string): Promise<MemberDashboardData> {
+    const now = new Date();
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       include: {
         roleAssignments: {
+          where: buildActiveRoleAssignmentWhere(now),
           include: { role: true },
         },
       },
@@ -36,10 +42,9 @@ export class DashboardService {
     const validUntil = new Date(user.createdAt);
     validUntil.setFullYear(validUntil.getFullYear() + 1);
 
-    const roles = user.roleAssignments.map((ra) => ra.role.code);
-    if (!roles.includes('member')) {
-      roles.push('member');
-    }
+    const roles = extractActiveRoleCodes(user.roleAssignments, now, {
+      ensureMember: true,
+    });
 
     // 1. Fetch member event registrations
     const registrations = await this.prisma.registration.findMany({
@@ -66,7 +71,6 @@ export class DashboardService {
     });
 
     const attendedEventIds = new Set(attendanceRecords.map((ar) => ar.eventId));
-    const now = new Date();
 
     const upcomingEvents: DashboardUpcomingEvent[] = [];
     const pastRegistrations: DashboardPastRegistration[] = [];

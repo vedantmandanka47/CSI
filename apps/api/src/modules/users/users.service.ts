@@ -2,6 +2,10 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { resolveAuthorizedPhotoUrl } from '../../common/utils/photo-consent.util.js';
 import {
+  buildActiveRoleAssignmentWhere,
+  extractActiveRoleCodes,
+} from '../../common/utils/role-tenure.util.js';
+import {
   UserQuery,
   UserSummary,
   UserDetail,
@@ -38,7 +42,7 @@ export class UsersService {
       where.roleAssignments = {
         some: {
           role: { code: query.role },
-          OR: [{ termEnd: null }, { termEnd: { gte: new Date() } }],
+          ...buildActiveRoleAssignmentWhere(),
         },
       };
     }
@@ -47,7 +51,7 @@ export class UsersService {
       where.roleAssignments = {
         some: {
           committee: { code: query.committee },
-          OR: [{ termEnd: null }, { termEnd: { gte: new Date() } }],
+          ...buildActiveRoleAssignmentWhere(),
         },
       };
     }
@@ -106,14 +110,7 @@ export class UsersService {
       throw new NotFoundException(`User with id '${id}' not found`);
     }
 
-    const now = new Date();
-    const effectiveRoles = Array.from(
-      new Set(
-        user.roleAssignments
-          .filter((ra) => !ra.termEnd || ra.termEnd >= now)
-          .map((ra) => ra.role.code),
-      ),
-    );
+    const effectiveRoles = extractActiveRoleCodes(user.roleAssignments, new Date());
 
     return {
       id: user.id,
@@ -182,14 +179,7 @@ export class UsersService {
       return user;
     });
 
-    const now = new Date();
-    const effectiveRoles = Array.from(
-      new Set(
-        updated.roleAssignments
-          .filter((ra) => !ra.termEnd || ra.termEnd >= now)
-          .map((ra) => ra.role.code),
-      ),
-    );
+    const effectiveRoles = extractActiveRoleCodes(updated.roleAssignments, new Date());
 
     return {
       id: updated.id,
