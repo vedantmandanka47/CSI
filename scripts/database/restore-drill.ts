@@ -551,6 +551,17 @@ export async function verifyRestoredDatabase(
 
     foreignKeyCount = fkRes.rows.length;
 
+    const parsePgArray = (value: string[] | string): string[] => {
+      if (Array.isArray(value)) return value;
+      const trimmed = value.trim();
+      if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+        const inner = trimmed.slice(1, -1);
+        if (!inner) return [];
+        return inner.split(',').map((s) => s.trim().replace(/^"|"$/g, ''));
+      }
+      return [value];
+    };
+
     for (const rawFk of fkRes.rows) {
       const fkInfo: ForeignKeyConstraintInfo = {
         constraintName: rawFk.constraint_name,
@@ -558,8 +569,8 @@ export async function verifyRestoredDatabase(
         matchType: rawFk.match_type || 's',
         srcTable: rawFk.src_table,
         refTable: rawFk.ref_table,
-        srcColumns: Array.isArray(rawFk.src_columns) ? rawFk.src_columns : [rawFk.src_columns],
-        refColumns: Array.isArray(rawFk.ref_columns) ? rawFk.ref_columns : [rawFk.ref_columns],
+        srcColumns: parsePgArray(rawFk.src_columns),
+        refColumns: parsePgArray(rawFk.ref_columns),
       };
 
       if (!fkInfo.isValidated) {

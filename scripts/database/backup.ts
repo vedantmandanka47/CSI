@@ -211,8 +211,8 @@ export function validateSafeArchiveMemberPath(
         error: `Unsafe reserved device name detected in archive entry: "${seg}" in "${rawPath}"`,
       };
     }
-    // Trailing dot or space in segment (Windows filesystem bypass vector)
-    if (/[. ]$/.test(seg)) {
+    // Trailing dot or space in segment (Windows filesystem bypass vector), excluding standard tar '.'
+    if (seg !== '.' && /[. ]$/.test(seg)) {
       return {
         valid: false,
         normalizedPath: normalized,

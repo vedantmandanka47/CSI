@@ -1034,16 +1034,12 @@ This document is the unified, authoritative remediation master plan for the CSI 
     - `SETUP.md`
   - **Completed:** Added active `\set ON_ERROR_STOP on`, `\c csi_gcet_dev`, and `\c csi_gcet_test` connection-switching meta-commands to `scripts/database/db-setup.sql` so `psql -f` configures extensions and default privileges on each target database instead of the maintenance DB, and updated `SETUP.md` with `psql -v ON_ERROR_STOP=1` instructions.
 
-- [ ] **TASK-057 [HIGH] [Group A / Gate 2]: End-to-End Live Disaster Recovery Drill & Automated DR Report**
+- [x] **TASK-057 [HIGH] [Group A / Gate 2]: End-to-End Live Disaster Recovery Drill & Automated DR Report**
   - **Severity:** High (Disaster Recovery Proof)
   - **Affected Files:**
+    - `scripts/database/backup.ts`
     - `scripts/database/restore-drill.ts`
-  - **Problem:** Complete end-to-end recovery drill remains blocked until target database `csi_gcet_restore_drill` is provisioned.
-  - **Remediation Plan:**
-    1. Confirm `csi_gcet_restore_drill` exists and is empty.
-    2. Execute full `pg_restore` and storage archive extraction into isolated destination.
-    3. Verify schema, row counts, foreign keys, triggers, and storage checksums.
-    4. Generate markdown disaster recovery report.
+  - **Completed:** Provisioned isolated target database `csi_gcet_restore_drill`, fixed `tar` root `.` segment handling in `validateSafeArchiveMemberPath` (`backup.ts`) and PostgreSQL `name[]` array string parsing (`{col}`) in `restore-drill.ts`, executed a full end-to-end backup and live `pg_restore` + storage extraction drill (`BACKUP VERIFICATION: PASS`, `STORAGE VERIFICATION: PASS`, `DATABASE RESTORE: SUCCESS`, `STORAGE RESTORE: PASS`, `FULL RECOVERY: PASS` across 31 tables, 54 foreign keys, audit trigger, and 82 storage files/checksums), and generated the automated DR markdown report.
 
 ---
 
