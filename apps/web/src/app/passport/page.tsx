@@ -60,7 +60,7 @@ export default function StudentPassportPage() {
       // CSRF token retrieval from cookie
       let csrfToken = '';
       if (typeof document !== 'undefined') {
-        const match = document.cookie.match(/(^|;)\s*csi_csrf=([^;]+)/);
+        const match = document.cookie.match(/(^|;\s*)(?:__Host-)?csi_csrf=([^;]+)/);
         if (match && match[2]) {
           csrfToken = decodeURIComponent(match[2]);
         }

@@ -4,7 +4,8 @@ import request from 'supertest';
 import cookieParser from 'cookie-parser';
 import { AppModule } from '../../apps/api/src/app.module.js';
 import { PrismaService } from '../../apps/api/src/infra/prisma/prisma.service.js';
-import { hashPassword, generateSecureToken, hashToken } from '../../apps/api/src/common/crypto/tokens.js';
+import { hashPassword, generateSecureToken, hashToken, signCsrfToken } from '../../apps/api/src/common/crypto/tokens.js';
+import { env } from '../../apps/api/src/config/env.js';
 import { RoleCode, UserStatus, ErrorCode } from '@csi/shared';
 import { assertStrictTestDatabase } from '../../apps/api/src/common/guards/test-db-guard.js';
 
@@ -21,7 +22,7 @@ describe('Production Hardening & DPDP Privacy Audit (E2E) (M18)', () => {
   let adminUserId: string;
   let memberUserId: string;
 
-  const csrfToken = 'test-csrf-token-m18';
+  const csrfToken = signCsrfToken(env.CSRF_SECRET);
   const csrfCookie = `csi_csrf=${csrfToken}`;
 
   const cleanDb = async () => {

@@ -5,7 +5,8 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import { AppModule } from '../../apps/api/src/app.module.js';
 import { PrismaService } from '../../apps/api/src/infra/prisma/prisma.service.js';
-import { hashPassword, generateSecureToken, hashToken } from '../../apps/api/src/common/crypto/tokens.js';
+import { hashPassword, generateSecureToken, hashToken, signCsrfToken } from '../../apps/api/src/common/crypto/tokens.js';
+import { env } from '../../apps/api/src/config/env.js';
 import { assertStrictTestDatabase } from '../../apps/api/src/common/guards/test-db-guard.js';
 import { RoleCode, UserStatus, ErrorCode, TaskStatus, TaskPriority, ChecklistRunStatus, AssetCategory, AssetStatus } from '@csi/shared';
 
@@ -29,7 +30,7 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
   const samplePngBase64 =
     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
-  const csrfToken = 'test-csrf-token-m16';
+  const csrfToken = signCsrfToken(env.CSRF_SECRET);
   const csrfCookie = `csi_csrf=${csrfToken}`;
 
   beforeAll(async () => {

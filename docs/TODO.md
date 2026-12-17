@@ -946,14 +946,15 @@ This document is the unified, authoritative remediation master plan for the CSI 
     - `tests/unit/web/security-headers.spec.ts`
   - **Completed:** Replaced the non-existent `/(auth)/:path*` header rule in `apps/web/next.config.ts` with explicit `Referrer-Policy: no-referrer` rules for `/reset-password`, `/verify-email`, and `/register` (both exact routes and `/:path*` subpaths), and added verification tests in `tests/unit/web/security-headers.spec.ts`.
 
-- [ ] **TASK-047 [MEDIUM] [B22 / F33]: CSRF Protection Cryptographic Signing & Host-Only Cookie Hardening**
+- [x] **TASK-047 [MEDIUM] [B22 / F33]: CSRF Protection Cryptographic Signing & Host-Only Cookie Hardening**
   - **Severity:** Medium (CSRF Hardening / Configuration Cleanup)
   - **Affected Files:**
+    - `apps/api/src/common/crypto/tokens.ts`
     - `apps/api/src/common/guards/csrf.guard.ts`
     - `apps/api/src/modules/auth/auth.controller.ts`
-  - **Problem:** `CSRF_SECRET` is validated in env but unused in code. The CSRF guard performs plain string equality between cookie and header without cryptographic signing. Cookie lacks `__Host-` prefix.
-  - **Remediation Plan:**
-    1. Sign CSRF tokens using `CSRF_SECRET` HMAC or document standard double-submit design and use `__Host-` cookie prefix in production.
+    - `apps/web/src/lib/api-client.ts`
+    - `apps/web/src/app/passport/page.tsx`
+  - **Completed:** Added HMAC-SHA256 CSRF token signing/verification (`signCsrfToken`, `verifyCsrfToken`, `constantTimeEqual`) bound to `CSRF_SECRET`, added `getCsrfCookieName` using the `__Host-csi_csrf` host-only cookie prefix in production (and updated web clients to read `(?:__Host-)?csi_csrf`), and updated unit and E2E tests.
 
 - [ ] **TASK-048 [MEDIUM] [B22 / F37]: Content Security Policy (CSP) & HTTP Strict Transport Security (HSTS)**
   - **Severity:** Medium (Defense-in-Depth Gap)

@@ -77,5 +77,26 @@ describe('Web apiClient (ARCH-14, ARCH-15)', () => {
     const headers = requestOptions.headers as Headers;
     expect(headers.get('X-CSRF-Token')).toBe('mock-csrf-token-123');
   });
+
+  it('attaches CSRF token from __Host-csi_csrf cookie in production (TASK-047)', async () => {
+    Object.defineProperty(globalThis, 'document', {
+      value: { cookie: '__Host-csi_csrf=prod-csrf-token-456' },
+      writable: true,
+      configurable: true,
+    });
+
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      headers: new Headers({ 'content-type': 'application/json' }),
+      json: async () => ({ message: 'success' }),
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    await apiClient.post('/auth/logout', {});
+
+    const requestOptions = mockFetch.mock.calls[0]?.[1] as RequestInit;
+    const headers = requestOptions.headers as Headers;
+    expect(headers.get('X-CSRF-Token')).toBe('prod-csrf-token-456');
+  });
 });
 

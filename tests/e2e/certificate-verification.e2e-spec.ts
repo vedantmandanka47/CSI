@@ -7,7 +7,8 @@ import { resolve, basename } from 'path';
 import { PDFDocument } from 'pdf-lib';
 import { AppModule } from '../../apps/api/src/app.module.js';
 import { PrismaService } from '../../apps/api/src/infra/prisma/prisma.service.js';
-import { hashPassword, generateSecureToken, hashToken } from '../../apps/api/src/common/crypto/tokens.js';
+import { hashPassword, generateSecureToken, hashToken, signCsrfToken } from '../../apps/api/src/common/crypto/tokens.js';
+import { env } from '../../apps/api/src/config/env.js';
 import { assertStrictTestDatabase } from '../../apps/api/src/common/guards/test-db-guard.js';
 import { RoleCode, UserStatus, CertificateType, RecipientEligibilityMode } from '@csi/shared';
 import {
@@ -32,7 +33,7 @@ describe('Certificate Verification & Cryptographic Anti-Forgery Subsystem (E2E) 
   let issuedRawCode: string;
   let issuedStoragePath: string;
 
-  const csrfToken = 'test-csrf-token-m13';
+  const csrfToken = signCsrfToken(env.CSRF_SECRET);
   const csrfCookie = `csi_csrf=${csrfToken}`;
 
   beforeAll(async () => {

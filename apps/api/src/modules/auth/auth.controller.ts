@@ -21,7 +21,7 @@ import {
 } from '@csi/shared';
 import { Public, Authenticated, ReqUser, ExemptCsrf } from '../../common/decorators/index.js';
 import { RateLimiterService } from '../../common/services/rate-limiter.service.js';
-import { generateSecureToken } from '../../common/crypto/tokens.js';
+import { getCsrfCookieName, signCsrfToken } from '../../common/crypto/tokens.js';
 import { env } from '../../config/env.js';
 
 @Controller('auth')
@@ -37,10 +37,10 @@ export class AuthController {
   @Public()
   @Get('csrf')
   getCsrfToken(@Res({ passthrough: true }) res: Response): { csrfToken: string } {
-    const csrfToken = generateSecureToken();
+    const csrfToken = signCsrfToken(env.CSRF_SECRET);
     const isProduction = env.NODE_ENV === 'production';
 
-    res.cookie('csi_csrf', csrfToken, {
+    res.cookie(getCsrfCookieName(isProduction), csrfToken, {
       httpOnly: false,
       secure: isProduction,
       sameSite: 'lax',
@@ -144,9 +144,9 @@ export class AuthController {
       expires: authResult.expiresAt,
     });
 
-    // Refresh CSRF cookie alongside session
-    const csrfToken = generateSecureToken();
-    res.cookie('csi_csrf', csrfToken, {
+    // Refresh HMAC-signed CSRF cookie alongside session
+    const csrfToken = signCsrfToken(env.CSRF_SECRET);
+    res.cookie(getCsrfCookieName(isProduction), csrfToken, {
       httpOnly: false,
       secure: isProduction,
       sameSite: 'lax',
@@ -186,8 +186,9 @@ export class AuthController {
     await this.authService.logout(sessionId, user.id, ip);
 
     // Clear session and CSRF cookies
+    const isProduction = env.NODE_ENV === 'production';
     res.clearCookie('csi_session', { path: '/' });
-    res.clearCookie('csi_csrf', { path: '/' });
+    res.clearCookie(getCsrfCookieName(isProduction), { path: '/', secure: isProduction });
 
     return { message: 'Successfully logged out' };
   }

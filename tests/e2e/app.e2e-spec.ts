@@ -3,6 +3,8 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import cookieParser from 'cookie-parser';
 import { AppModule } from '../../apps/api/src/app.module.js';
+import { signCsrfToken } from '../../apps/api/src/common/crypto/tokens.js';
+import { env } from '../../apps/api/src/config/env.js';
 
 describe('API Foundation & Health (E2E) (DEP-13, ARCH-05, ARCH-15)', () => {
   let app: INestApplication;
@@ -125,7 +127,7 @@ describe('API Foundation & Health (E2E) (DEP-13, ARCH-05, ARCH-15)', () => {
   });
 
   it('POST /api/id-card/verify requires authentication and returns 401 when unauthenticated (AUD-SEC-02)', async () => {
-    const dummyCsrf = 'csrf-test-token-value';
+    const dummyCsrf = signCsrfToken(env.CSRF_SECRET);
     const response = await request(app.getHttpServer())
       .post('/api/id-card/verify')
       .set('Cookie', [`csi_csrf=${dummyCsrf}`])
@@ -163,7 +165,7 @@ describe('API Foundation & Health (E2E) (DEP-13, ARCH-05, ARCH-15)', () => {
   });
 
   it('Attendance check-in endpoints require authentication (RBAC ATTENDANCE_TAKE)', async () => {
-    const dummyCsrf = 'csrf-test-token-value';
+    const dummyCsrf = signCsrfToken(env.CSRF_SECRET);
     const qrRes = await request(app.getHttpServer())
       .post('/api/attendance/check-in/qr')
       .set('Cookie', [`csi_csrf=${dummyCsrf}`])
@@ -201,7 +203,7 @@ describe('API Foundation & Health (E2E) (DEP-13, ARCH-05, ARCH-15)', () => {
   });
 
   it('POST /api/venues & POST /api/events/check-conflicts require authentication (RBAC)', async () => {
-    const dummyCsrf = 'csrf-test-token-value';
+    const dummyCsrf = signCsrfToken(env.CSRF_SECRET);
     const venueRes = await request(app.getHttpServer())
       .post('/api/venues')
       .set('Cookie', [`csi_csrf=${dummyCsrf}`])

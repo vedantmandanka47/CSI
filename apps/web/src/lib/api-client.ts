@@ -18,7 +18,7 @@ export class ApiError extends Error {
 
 function getCsrfTokenFromCookie(): string | null {
   if (typeof document === 'undefined') return null;
-  const match = document.cookie.match(new RegExp('(^|;\\s*)csi_csrf=([^;]+)'));
+  const match = document.cookie.match(new RegExp('(^|;\\s*)(?:__Host-)?csi_csrf=([^;]+)'));
   return match ? decodeURIComponent(match[2] ?? '') : null;
 }
 
