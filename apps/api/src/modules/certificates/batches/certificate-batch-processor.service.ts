@@ -336,7 +336,7 @@ export class CertificateBatchProcessorService implements OnApplicationShutdown {
 
             const errorMsg = err instanceof Error ? err.message : String(err);
             this.logger.warn(
-              `Failed generating certificate '${cert.id}' for '${cert.recipientEmail}': ${errorMsg}`,
+              `Failed generating certificate '${cert.id}': ${errorMsg}`,
             );
 
             await this.prisma.certificate.update({

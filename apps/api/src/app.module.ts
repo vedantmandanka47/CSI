@@ -1,7 +1,9 @@
 import { Module, NestModule, MiddlewareConsumer } from '@nestjs/common';
 import { APP_GUARD, APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
+import { stdSerializers } from 'pino';
 import { env } from './config/env.js';
+import { sanitizeLogQuery, sanitizeLogUrl } from './common/utils/log-sanitizer.util.js';
 import { DenyByDefaultGuard } from './common/guards/deny-by-default.guard.js';
 import { CsrfGuard } from './common/guards/csrf.guard.js';
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter.js';
@@ -45,21 +47,44 @@ import { StorageModule } from './common/storage/storage.module.js';
                 },
               }
             : undefined,
-        // SEC-24: Structured logs with field redaction
+        // SEC-24 & TASK-050: Structured logs with field & URL/query redaction
+        serializers: {
+          req(req) {
+            const serialized = stdSerializers.req(req);
+            if (serialized && typeof serialized === 'object') {
+              const rawUrl = typeof serialized.url === 'string' ? serialized.url : undefined;
+              if (rawUrl !== undefined) {
+                serialized.url = sanitizeLogUrl(rawUrl) ?? rawUrl;
+              }
+              if ('query' in serialized && serialized.query && typeof serialized.query === 'object') {
+                (serialized as unknown as Record<string, unknown>).query = sanitizeLogQuery(
+                  serialized.query as Record<string, unknown>,
+                  rawUrl,
+                );
+              }
+            }
+            return serialized;
+          },
+        },
         redact: {
           paths: [
             'req.headers.authorization',
             'req.headers.cookie',
+            'req.headers["x-csrf-token"]',
+            'req.headers["x-xsrf-token"]',
             'password',
             'token',
             'cookie',
             'authorization',
             'phone',
             'email',
+            'recipientEmail',
             'password_hash',
             'code_secret',
             '*.password',
             '*.token',
+            '*.email',
+            '*.recipientEmail',
           ],
           censor: '[REDACTED]',
         },

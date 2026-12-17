@@ -977,15 +977,14 @@ This document is the unified, authoritative remediation master plan for the CSI 
     - `apps/api/src/modules/passports/controllers/me-passport.controller.ts`
   - **Completed:** Added `@NoStore()` decorator and global `CacheControlInterceptor` (`APP_INTERCEPTOR`) setting `Cache-Control: no-store, private` and `Pragma: no-cache` on all authenticated and `@NoStore()` endpoints, updated `GlobalExceptionFilter` to emit `Cache-Control: no-store, private`, applied `@NoStore()` to auth/ID-card/passport controllers, and added unit tests in `tests/unit/api/common/interceptors/cache-control.interceptor.spec.ts`.
 
-- [ ] **TASK-050 [MEDIUM] [F36]: Comprehensive URL & Log Redaction for Tokens and PII**
+- [x] **TASK-050 [MEDIUM] [F36]: Comprehensive URL & Log Redaction for Tokens and PII**
   - **Severity:** Medium (Sensitive Data in Logs)
   - **Affected Files:**
+    - `apps/api/src/common/utils/log-sanitizer.util.ts`
     - `apps/api/src/app.module.ts`
     - `apps/api/src/modules/certificates/batches/certificate-batch-processor.service.ts`
-  - **Problem:** Pino logger redacts fixed keys (`password`, `token`), but tokens in `req.url` query parameters or interpolated strings (`recipientEmail`, student names) can leak to log files.
-  - **Remediation Plan:**
-    1. Sanitize URLs in logger middleware to strip query string parameters on sensitive routes.
-    2. Remove raw email and student name interpolations from warning logs.
+    - `tests/unit/api/common/utils/log-sanitizer.util.spec.ts`
+  - **Completed:** Added `sanitizeLogUrl` and `sanitizeLogQuery` wired into Pino's `req` serializer in `AppModule` to strip query strings on sensitive auth/verification routes and redact sensitive query parameters (`token`, `code`, `secret`, `email`, etc.), expanded Pino `redact.paths` for CSRF headers and `recipientEmail`, removed `cert.recipientEmail` interpolation from `CertificateBatchProcessorService` warning logs, and added unit tests.
 
 ---
 
