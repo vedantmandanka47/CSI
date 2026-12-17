@@ -751,11 +751,18 @@ This document is the unified, authoritative remediation master plan for the CSI 
     1. Require `storagePath`, `fileHash`, and on-disk file existence before returning `valid: true`.
     2. Fail closed if verification metadata is incomplete.
 
-- [ ] **TASK-035 [MEDIUM] [F42]: Convert Passport Download GET to Read-Only & Require POST for Issuance**
+- [x] **TASK-035 [MEDIUM] [F42]: Convert Passport Download GET to Read-Only & Require POST for Issuance**
   - **Severity:** Medium (Safe HTTP Method Mutation / Missing Rate Limit)
+  - **Completed:**
+    - Removed on-demand `exportPassport()` mutation from `PassportExportService.getLatestPassportDownload` (`apps/api/src/modules/passports/services/passport-export.service.ts`), returning `NotFoundException` (`ErrorCode.PASSPORT_NOT_FOUND`) when no active passport exists so `GET /api/me/passport/download` is strictly read-only.
+    - Added `RateLimiterService` rate limiting (`passport-export:<userId>`, 10 requests/min) to `POST /api/me/passport/export` in `MePassportController` and `POST /api/passports/user/:userId/export` in `PassportsController` alongside global CSRF protection.
+    - Added unit tests in `tests/unit/api/modules/passports/passport-export.service.spec.ts` (14/14 passed) and E2E test in `tests/e2e/passports.e2e-spec.ts` (21/21 passed) verifying 404 read-only behavior when no active passport exists.
   - **Affected Files:**
-    - `apps/api/src/modules/passports/controllers/me-passport.controller.ts`
     - `apps/api/src/modules/passports/services/passport-export.service.ts`
+    - `apps/api/src/modules/passports/controllers/me-passport.controller.ts`
+    - `apps/api/src/modules/passports/controllers/passports.controller.ts`
+    - `tests/unit/api/modules/passports/passport-export.service.spec.ts`
+    - `tests/e2e/passports.e2e-spec.ts`
   - **Problem:** `GET me/passport/download` calls `exportPassport()` when no active passport exists, performing heavy PDF rendering and database mutations inside a GET request (exempt from CSRF).
   - **Remediation Plan:**
     1. Keep `GET` strictly read-only; return 404 or prompt if no passport exists.

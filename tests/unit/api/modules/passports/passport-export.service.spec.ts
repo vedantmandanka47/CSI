@@ -302,4 +302,42 @@ describe('PassportExportService', () => {
       expect(res.filename).toBe('passport-Ananya_Sharma.pdf');
     });
   });
+
+  describe('getLatestPassportDownload (TASK-035 / F42)', () => {
+    it('throws NotFoundException and remains strictly read-only when no active passport exists', async () => {
+      mockPrisma.passport.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.getLatestPassportDownload('student-id-1', mockStudentUser),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(mockPdfService.generatePassportPdf).not.toHaveBeenCalled();
+      expect(mockStorageService.savePassportPdf).not.toHaveBeenCalled();
+      expect(mockPrisma.passport.create).not.toHaveBeenCalled();
+    });
+
+    it('downloads existing active passport without triggering regeneration', async () => {
+      mockPrisma.passport.findFirst.mockResolvedValue({
+        id: 'p-active-1',
+        userId: 'student-id-1',
+        status: 'active',
+      });
+      mockPrisma.passport.findUnique.mockResolvedValue({
+        id: 'p-active-1',
+        userId: 'student-id-1',
+        user: { id: 'student-id-1', name: 'Ananya Sharma' },
+        storagePath: 'p-active-1.pdf',
+        fileHash: 'expected-hash',
+      });
+      mockStorageService.hasPassportPdf.mockReturnValue(true);
+      mockStorageService.verifyFileIntegrity.mockResolvedValue(true);
+
+      const res = await service.getLatestPassportDownload('student-id-1', mockStudentUser);
+
+      expect(res.pdfBuffer).toBeDefined();
+      expect(res.filename).toBe('passport-Ananya_Sharma.pdf');
+      expect(mockPdfService.generatePassportPdf).not.toHaveBeenCalled();
+      expect(mockPrisma.passport.create).not.toHaveBeenCalled();
+    });
+  });
 });

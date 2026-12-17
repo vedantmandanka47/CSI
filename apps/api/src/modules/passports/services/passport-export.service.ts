@@ -261,7 +261,8 @@ export class PassportExportService {
   }
 
   /**
-   * Downloads the latest generated passport PDF for a user.
+   * Downloads the latest generated passport PDF for a user (strictly read-only).
+   * Never triggers PDF generation on GET; callers must use POST export first.
    */
   async getLatestPassportDownload(
     userId: string,
@@ -290,12 +291,11 @@ export class PassportExportService {
     });
 
     if (!latestPassport) {
-      // If no passport has been generated yet, generate one on demand
-      const generated = await this.exportPassport(userId, currentUser);
-      return {
-        pdfBuffer: generated.pdfBuffer,
-        filename: generated.filename,
-      };
+      throw new NotFoundException({
+        code: ErrorCode.PASSPORT_NOT_FOUND,
+        message:
+          'No active activity passport found. Please generate your dossier first via POST /api/me/passport/export.',
+      });
     }
 
     return this.getPassportDownload(latestPassport.id, currentUser);

@@ -11,6 +11,7 @@ import { buildContentDispositionHeader } from '../../../common/utils/content-dis
 import { CurrentUser, PermissionCode, StudentPassportResponse } from '@csi/shared';
 import { PassportAggregationService } from '../services/passport-aggregation.service.js';
 import { PassportExportService } from '../services/passport-export.service.js';
+import { RateLimiterService } from '../../../common/services/rate-limiter.service.js';
 
 @Controller('me/passport')
 @Authenticated()
@@ -18,6 +19,7 @@ export class MePassportController {
   constructor(
     private readonly aggregationService: PassportAggregationService,
     private readonly exportService: PassportExportService,
+    private readonly rateLimiter: RateLimiterService,
   ) {}
 
   /**
@@ -38,6 +40,8 @@ export class MePassportController {
     @ReqUser() currentUser: CurrentUser,
     @Res() res: Response,
   ) {
+    this.rateLimiter.assertLimit(`passport-export:${currentUser.id}`, 10, 60 * 1000);
+
     const { pdfBuffer, filename } = await this.exportService.exportPassport(
       currentUser.id,
       currentUser,

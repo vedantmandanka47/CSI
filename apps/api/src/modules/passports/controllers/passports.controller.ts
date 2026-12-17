@@ -31,6 +31,7 @@ import { PassportAggregationService } from '../services/passport-aggregation.ser
 import { PassportExportService } from '../services/passport-export.service.js';
 import { PassportVerificationService } from '../services/passport-verification.service.js';
 import { PublicVerificationRateLimitGuard } from '../../certificates/verification/public-verification-rate-limit.guard.js';
+import { RateLimiterService } from '../../../common/services/rate-limiter.service.js';
 
 @Controller('passports')
 export class PassportsController {
@@ -38,6 +39,7 @@ export class PassportsController {
     private readonly aggregationService: PassportAggregationService,
     private readonly exportService: PassportExportService,
     private readonly verificationService: PassportVerificationService,
+    private readonly rateLimiter: RateLimiterService,
   ) {}
 
   /**
@@ -102,6 +104,8 @@ export class PassportsController {
         message: 'You are not authorized to export this student activity passport.',
       });
     }
+
+    this.rateLimiter.assertLimit(`passport-export:${currentUser.id}`, 10, 60 * 1000);
 
     const { pdfBuffer, filename } = await this.exportService.exportPassport(
       userId,

@@ -400,6 +400,20 @@ describe('Student Activity Passport & Extracurricular Dossier (E2E) (M14)', () =
   });
 
   describe('GET /api/me/passport/download', () => {
+    it('returns 404 PASSPORT_NOT_FOUND without mutating DB when no active passport exists (TASK-035 / F42)', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/me/passport/download')
+        .set('Cookie', [studentBSessionCookie]);
+
+      expect(res.status).toBe(404);
+      expect(res.body.error?.code ?? res.body.code).toBe('PASSPORT_NOT_FOUND');
+
+      const created = await prisma.passport.findFirst({
+        where: { userId: studentBId },
+      });
+      expect(created).toBeNull();
+    });
+
     it('downloads the latest generated passport PDF for authenticated student', async () => {
       const res = await request(app.getHttpServer())
         .get('/api/me/passport/download')
