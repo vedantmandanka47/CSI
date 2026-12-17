@@ -53,14 +53,10 @@ export default function EventsPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
       {/* Header section */}
-      <div className="space-y-3">
+      <div>
         <h1 className="font-display text-3xl font-bold tracking-tight text-text sm:text-4xl">
           Event Discovery &amp; Technical Calendar
         </h1>
-        <p className="max-w-2xl text-xs sm:text-sm text-text-muted leading-relaxed">
-          Participate in hands-on student workshops, competitive hackathons, industrial lectures, and technical
-          competitions hosted by the Computer Society of India GCET Student Branch.
-        </p>
       </div>
 
       {/* Filter component */}
@@ -137,12 +133,8 @@ export default function EventsPage() {
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
             <Sparkles className="h-6 w-6" aria-hidden="true" />
           </div>
-          <div className="space-y-1">
+          <div>
             <h2 className="font-display text-base font-bold text-text">No events found</h2>
-            <p className="max-w-md mx-auto text-xs text-text-muted">
-              No technical events currently match your selected filters. Try choosing a different category or clearing
-              your search query.
-            </p>
           </div>
           {(searchQuery || selectedCategory) && (
             <button

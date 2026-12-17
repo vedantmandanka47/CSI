@@ -3,17 +3,17 @@ version: "alpha"
 name: "Flat 2.0 / Semi-flat — CSI GCET SB"
 description: "Flat 2.0 / Semi-flat visual system for the Computer Society of India (CSI) GCET Student Branch web platform. Flat foundation with subtle shadows and depth cues restored; long/ghost shadows, subtle gradients, and strict WCAG 2.2 AA accessibility."
 colors:
-  primary: "#3f6df0"
-  background: "#eef1f6"
+  primary: "#2563eb"
+  background: "#eef2f7"
   surface: "#ffffff"
-  surface-strong: "#f4f6fa"
-  border: "#dbe1ea"
-  text: "#1c2430"
-  text-muted: "#5a6472"
-  accent: "#ff7a45"
-  on-primary: "#000000"
-  on-surface: "#000000"
-  on-accent: "#000000"
+  surface-strong: "#f1f5f9"
+  border: "#e2e8f0"
+  text: "#0f172a"
+  text-muted: "#475569"
+  accent: "#c2410c"
+  on-primary: "#ffffff"
+  on-surface: "#0f172a"
+  on-accent: "#ffffff"
 typography:
   h1:
     fontFamily: "'Roboto', system-ui, sans-serif"
@@ -43,9 +43,9 @@ spacing:
   md: "16px"
   lg: "32px"
 shadows:
-  sm: "0 1px 2px rgba(28, 36, 48, 0.06), 0 4px 8px rgba(28, 36, 48, 0.06)"
-  md: "0 2px 4px rgba(28, 36, 48, 0.07), 0 10px 24px rgba(28, 36, 48, 0.10)"
-  lg: "0 4px 8px rgba(28, 36, 48, 0.08), 0 24px 48px rgba(28, 36, 48, 0.14)"
+  sm: "0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 8px rgba(15, 23, 42, 0.05)"
+  md: "0 2px 4px rgba(15, 23, 42, 0.06), 0 10px 24px rgba(15, 23, 42, 0.09)"
+  lg: "0 4px 8px rgba(15, 23, 42, 0.08), 0 24px 48px rgba(15, 23, 42, 0.13)"
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
@@ -79,6 +79,7 @@ This is the authoritative design specification for the **Computer Society of Ind
 - **Core Purpose:** End-to-end student branch operations (membership registration, events & ticketing, attendance verification, digital ID & passport, committee workspaces, term rollover, audit logs). Avoid decorative or AI-generated filler—every widget, icon, and line of copy must serve a real user task.
 
 **Defining Traits:**
+
 - Flat foundation with subtle shadows and depth cues restored
 - Long/ghost shadows and subtle, restrained highlights
 - Clear affordances without skeuomorphic textures or gaudy glows
@@ -92,18 +93,18 @@ All colors MUST be referenced via CSS variables in `apps/web/src/styles/tokens.c
 
 | Token | Value | Usage |
 | :--- | :--- | :--- |
-| `--color-bg` | `#eef1f6` | Page canvas background |
+| `--color-bg` | `#eef2f7` | Soft slate-blue canvas background (with subtle Flat 2.0 ambient tint & dot grid) |
 | `--color-surface` | `#ffffff` | Cards, navbar, modals, panels |
-| `--color-surface-raised` / `surface-strong` | `#f4f6fa` | Raised inner surfaces, input backgrounds |
-| `--color-border` | `#dbe1ea` | Subtle dividers and card/input borders |
-| `--color-text` | `#1c2430` | Primary body and heading text |
-| `--color-text-muted` | `#5a6472` | Secondary text, captions, placeholders |
-| `--color-primary` | `#3f6df0` | Primary actions, active highlights, focus rings |
-| `--color-on-primary` | `#000000` | Text/icons on `--color-primary` (WCAG AA compliant) |
-| `--color-accent` | `#ff7a45` | Secondary accents, badges, highlights |
-| `--color-on-accent` | `#000000` | Text/icons on `--color-accent` (WCAG AA compliant) |
-| `--color-on-surface` | `#000000` | High-contrast text/icons on `--color-surface` |
-| `--color-focus` | `#3f6df0` | Keyboard `:focus-visible` outline color |
+| `--color-surface-raised` / `surface-strong` | `#f1f5f9` | Raised inner surfaces, input backgrounds |
+| `--color-border` | `#e2e8f0` | Subtle dividers and card/input borders |
+| `--color-text` | `#0f172a` | Primary body and heading text |
+| `--color-text-muted` | `#475569` | Secondary text, captions, placeholders |
+| `--color-primary` | `#2563eb` | Primary actions, active highlights, focus rings |
+| `--color-on-primary` | `#ffffff` | White text/icons on `--color-primary` (`5.17:1` WCAG AA) |
+| `--color-accent` | `#c2410c` | Secondary accents, badges, highlights |
+| `--color-on-accent` | `#ffffff` | White text/icons on `--color-accent` (`5.18:1` WCAG AA) |
+| `--color-on-surface` | `#0f172a` | High-contrast text/icons on `--color-surface` |
+| `--color-focus` | `#2563eb` | Keyboard `:focus-visible` outline color |
 
 > **Accessibility Note:** Body text must maintain **≥ 4.5:1** contrast and large text/UI components **≥ 3:1** (`npm run check:contrast`). Never rely on color alone to convey meaning.
 
@@ -116,6 +117,7 @@ All colors MUST be referenced via CSS variables in `apps/web/src/styles/tokens.c
 - **Monospace:** `'Roboto Mono', ui-monospace, monospace`
 
 **Scale & Rules:**
+
 - **H1 / Display:** `4rem` (hero) down to responsive `1.5rem–2.25rem` on internal pages, weight `700`, line-height `1.05`.
 - **Body:** `1rem` (`16px`), weight `400`, line-height `1.6`. Aim for **45–75 characters** per line in prose blocks.
 - **Labels / Caps:** `0.75rem` (`12px`), weight `600`, uppercase, letter-spacing `0.06em`.

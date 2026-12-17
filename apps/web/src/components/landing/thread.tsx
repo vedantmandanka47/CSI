@@ -7,20 +7,22 @@ interface SectionKnot {
   label: string;
 }
 
-const SECTIONS: SectionKnot[] = [
+const BASE_SECTIONS: SectionKnot[] = [
   { id: 'hero', label: 'Top' },
   { id: 'about', label: 'Charter' },
   { id: 'activities', label: 'Activities' },
   { id: 'events', label: 'Events' },
-  { id: 'journey', label: 'Journey' },
   { id: 'gallery', label: 'Gallery' },
-  { id: 'team', label: 'Leadership' },
   { id: 'join', label: 'Join' },
   { id: 'faq', label: 'FAQ' },
   { id: 'footer', label: 'Contact' },
 ];
 
-export function Thread() {
+export function Thread({ showJoin = false }: { showJoin?: boolean }) {
+  const sections = React.useMemo(
+    () => (showJoin ? BASE_SECTIONS : BASE_SECTIONS.filter((s) => s.id !== 'join')),
+    [showJoin],
+  );
   const [activeSection, setActiveSection] = useState<string>('hero');
   const [scrollProgress, setScrollProgress] = useState<number>(0);
   const [knotProgress, setKnotProgress] = useState<number>(0);
@@ -32,11 +34,13 @@ export function Thread() {
         setScrollProgress(Math.min(1, Math.max(0, window.scrollY / totalHeight)));
       }
 
-      const elements = SECTIONS.map((s, idx) => ({
-        id: s.id,
-        idx,
-        el: document.getElementById(s.id),
-      })).filter((item): item is { id: string; idx: number; el: HTMLElement } => item.el !== null);
+      const elements = sections
+        .map((s, idx) => ({
+          id: s.id,
+          idx,
+          el: document.getElementById(s.id),
+        }))
+        .filter((item): item is { id: string; idx: number; el: HTMLElement } => item.el !== null);
 
       if (elements.length === 0) return;
 
@@ -45,7 +49,7 @@ export function Thread() {
         const last = elements[elements.length - 1];
         if (last) {
           setActiveSection(last.id);
-          setKnotProgress(last.idx / Math.max(1, SECTIONS.length - 1));
+          setKnotProgress(last.idx / Math.max(1, sections.length - 1));
         }
         return;
       }
@@ -77,7 +81,7 @@ export function Thread() {
       }
 
       const interpolatedIdx = current.idx + subProgress * ((next ? next.idx : current.idx) - current.idx);
-      setKnotProgress(Math.min(1, Math.max(0, interpolatedIdx / Math.max(1, SECTIONS.length - 1))));
+      setKnotProgress(Math.min(1, Math.max(0, interpolatedIdx / Math.max(1, sections.length - 1))));
     };
 
     window.addEventListener('scroll', updateProgress, { passive: true });
@@ -88,7 +92,7 @@ export function Thread() {
       window.removeEventListener('scroll', updateProgress);
       window.removeEventListener('resize', updateProgress);
     };
-  }, []);
+  }, [sections]);
 
   return (
     <>
@@ -105,13 +109,16 @@ export function Thread() {
 
       {/* Desktop Fixed Left Thread Navigation */}
       <aside
-        className="fixed left-6 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-center xl:flex"
+        className="fixed left-5 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-center xl:flex"
         aria-label="Section Navigation"
       >
-        <nav aria-label="Page sections" className="relative flex flex-col items-center">
+        <nav
+          aria-label="Page sections"
+          className="relative flex flex-col items-center rounded-full border border-border/80 bg-surface/80 px-2.5 py-3 shadow-sm backdrop-blur-md"
+        >
           {/* Thread Track & Active Fill Line (from center of first knot to center of last knot) */}
           <div
-            className="absolute top-3.5 bottom-3.5 w-0.5 bg-border rounded-full overflow-hidden"
+            className="absolute top-5 bottom-5 w-0.5 bg-border-strong rounded-full overflow-hidden"
             aria-hidden="true"
           >
             <div
@@ -121,8 +128,8 @@ export function Thread() {
           </div>
 
           {/* Knots on the Thread */}
-          <div className="relative flex flex-col gap-6 py-2">
-            {SECTIONS.map((section) => {
+          <div className="relative flex flex-col gap-6 py-1">
+            {sections.map((section) => {
               const isActive = activeSection === section.id;
               return (
                 <a
@@ -137,7 +144,7 @@ export function Thread() {
                     className={`h-3 w-3 rounded-full border-2 transition-all duration-200 ${
                       isActive
                         ? 'border-primary bg-primary scale-125 shadow-sm'
-                        : 'border-border bg-surface hover:border-primary/60'
+                        : 'border-border-strong bg-surface hover:border-primary'
                     }`}
                   />
 

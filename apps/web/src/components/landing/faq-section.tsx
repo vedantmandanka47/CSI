@@ -17,9 +17,6 @@ export function FaqSection() {
           </summary>
           <div className="mt-3 border-t border-border/50 pt-3 text-xs leading-relaxed text-text-muted">
             <p>{item.answer}</p>
-            <span className="mt-2 inline-block rounded bg-surface-raised px-2 py-0.5 text-[10px] uppercase tracking-wider text-text-muted">
-              {item.category}
-            </span>
           </div>
         </details>
       ))}

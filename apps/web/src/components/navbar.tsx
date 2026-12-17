@@ -12,6 +12,8 @@ export function Navbar() {
   const { user, isAuthenticated, isLoading, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const isAdmin = Boolean(user && user.roles.includes(RoleCode.ADMIN));
+
   const isExecutive =
     user &&
     (user.roles.includes(RoleCode.PRESIDENT) ||
@@ -36,7 +38,7 @@ export function Navbar() {
     ...(isVolunteerOrExecutive ? [{ href: '/admin/venues', label: 'Venues' }] : []),
     { href: '/team', label: 'Team' },
     { href: '/about', label: 'About' },
-    { href: '/health', label: 'Status' },
+    ...(isAdmin ? [{ href: '/health', label: 'Status' }] : []),
   ];
 
   return (

@@ -88,40 +88,40 @@ export const landingContent: LandingContent = {
     statsHeading: 'Student Branch Operational Metrics',
   },
   activities: {
-    title: 'Core Technical Activities & Programs',
-    subtitle: 'Practical, rigorous, and student-driven technical tracks',
+    title: 'Technical Activities',
+    subtitle: 'Student-led workshops, hackathons, talks, and verified certificates.',
     items: [
       {
         id: 'workshops',
-        title: 'Developer Masterclasses & Lab Bootcamps',
-        category: 'Applied Engineering',
+        title: 'Workshops & Labs',
+        category: 'Engineering',
         description:
-          'Deep-dive, full-day laboratory workshops focused on distributed systems, Linux internals, full-stack architecture, and containerized deployment.',
-        deliverables: ['Production-grade source repositories', 'Automated testing and CI/CD pipelines', 'Peer code reviews'],
+          'Hands-on lab sessions covering full-stack development, Linux, and cloud deployment.',
+        deliverables: ['Guided lab projects', 'Code reviews', 'Completion certificates'],
       },
       {
         id: 'sprints',
-        title: 'Code Sprints & Hackathons',
-        category: 'Problem Solving',
+        title: 'Hackathons & Coding',
+        category: 'Competitions',
         description:
-          'Time-constrained collegiate hackathons and algorithmic competitions tackling real-world problem statements and institutional automation.',
-        deliverables: ['Working minimum viable products', 'Jury defense presentations', 'Verifiable repository milestones'],
+          'Team hackathons and coding contests focused on solving practical engineering problems.',
+        deliverables: ['Working prototypes', 'Project demos', 'Merit awards'],
       },
       {
         id: 'keynotes',
-        title: 'Technology Keynotes & Alumni Dialogues',
-        category: 'Industry Knowledge',
+        title: 'Tech Talks & Alumni',
+        category: 'Industry',
         description:
-          'Technical lectures and architecture briefings delivered by alumni engineers, researchers, and distinguished technical fellows from industry.',
-        deliverables: ['Architecture walkthroughs', 'Career progression frameworks', 'Direct technical Q&A'],
+          'Guest sessions and career guidance from alumni engineers and industry speakers.',
+        deliverables: ['System design talks', 'Career guidance', 'Live Q&A'],
       },
       {
         id: 'credentials',
-        title: 'Cryptographic Credentials & Audit Logs',
-        category: 'Institutional Trust',
+        title: 'Verified Certificates',
+        category: 'Credentials',
         description:
-          'Tamper-evident, single-use verifiable credentials for symposium participation, workshop completion, and executive committee service.',
-        deliverables: ['Ed25519-signed credentials', 'Immutable append-only audit trail', 'Public instant verification'],
+          'Digital certificates and participation records for events, workshops, and committee roles.',
+        deliverables: ['Digital ID & passport', 'QR verification', 'Downloadable PDFs'],
       },
     ],
   },

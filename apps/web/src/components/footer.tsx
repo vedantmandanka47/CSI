@@ -31,9 +31,8 @@ export function Footer() {
               </div>
             </div>
             <p className="max-w-md text-xs leading-relaxed text-text-muted">
-              Computer Society of India Student Branch at G H Patel College of Engineering &
-              Technology, Vallabh Vidyanagar. Advancing computing education, technical symposiums,
-              peer engineering, and verified credentials across Gujarat.
+              Computer Society of India Student Branch at G H Patel College of Engineering &amp;
+              Technology, Vallabh Vidyanagar.
             </p>
             <div className="text-xs text-text-muted">
               Charutar Vidyamandal (CVM) Educational Hub
@@ -98,11 +97,6 @@ export function Footer() {
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-wider text-text">Governance</h3>
             <ul className="mt-3 space-y-2 text-xs">
-              <li>
-                <Link href="/health" className="text-text-muted transition-colors hover:text-text">
-                  System Diagnostics
-                </Link>
-              </li>
               <li>
                 <Link href="/privacy" className="text-text-muted transition-colors hover:text-text">
                   Data Protection &amp; Privacy

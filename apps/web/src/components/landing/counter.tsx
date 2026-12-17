@@ -6,7 +6,7 @@ interface MetricItem {
   label: string;
   value: number;
   suffix?: string;
-  description: string;
+  description?: string;
 }
 
 interface CounterProps {
@@ -28,7 +28,9 @@ export function Counter({ metrics }: CounterProps) {
           <div className="mt-1 text-xs font-semibold uppercase tracking-wider text-primary">
             {item.label}
           </div>
-          <div className="mt-1 text-xs text-text-muted">{item.description}</div>
+          {item.description && (
+            <div className="mt-1 text-xs text-text-muted">{item.description}</div>
+          )}
         </div>
       ))}
     </div>
