@@ -27,6 +27,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "test:e2e": "npm run test:e2e --workspaces --if-present",
+    "test:browser": "playwright test",
     "db:generate": "npm run db:generate --workspace=apps/api",
     "db:migrate": "npm run db:migrate --workspace=apps/api",
     "db:migrate:deploy": "npm run db:migrate:deploy --workspace=apps/api",
@@ -47,6 +48,7 @@
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
+    "@playwright/test": "1.66.0",
     "concurrently": "9.1.2",
     "eslint": "9.39.5",
     "eslint-config-prettier": "10.1.1",
