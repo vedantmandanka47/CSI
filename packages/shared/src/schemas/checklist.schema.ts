@@ -62,6 +62,8 @@ export type CreateChecklistRunInput = z.infer<typeof CreateChecklistRunSchema>;
 
 export const SignOffChecklistRunSchema = z.object({
   signOffNotes: z.string().trim().max(2000).optional().nullable(),
+  overrideIncomplete: z.boolean().optional(),
+  overrideReason: z.string().trim().min(5, 'Override reason must be at least 5 characters').max(500).optional().nullable(),
 });
 
 export type SignOffChecklistRunInput = z.infer<typeof SignOffChecklistRunSchema>;

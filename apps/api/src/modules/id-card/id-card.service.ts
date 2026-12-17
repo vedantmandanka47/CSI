@@ -4,6 +4,11 @@ import {
   ForbiddenException,
   Logger,
 } from '@nestjs/common';
+import { resolveAuthorizedPhotoUrl } from '../../common/utils/photo-consent.util.js';
+import {
+  buildActiveRoleAssignmentWhere,
+  extractActiveRoleCodes,
+} from '../../common/utils/role-tenure.util.js';
 import {
   createHmac,
   timingSafeEqual,
@@ -23,6 +28,7 @@ import {
   UserStatus,
 } from '@csi/shared';
 import { env } from '../../config/env.js';
+import { normalizeEd25519Key } from '../../common/crypto/keys.util.js';
 
 export interface QrPassPayload {
   sub: string;
@@ -32,6 +38,28 @@ export interface QrPassPayload {
   iat: number;
   exp: number;
   jti: string;
+}
+
+export interface VerifyQrPassOptions {
+  /**
+   * Trusted device capture timestamp when the QR pass was optically scanned.
+   * If provided (offline queue sync mode), the pass validity window is verified
+   * against this capture timestamp rather than current sync-time server clock,
+   * subject to the maximum offline sync retention window.
+   */
+  captureTimestamp?: Date | number | string;
+
+  /**
+   * Maximum allowed duration (in seconds) between device capture and cloud sync.
+   * Default: 24 hours (86,400 seconds).
+   */
+  maxSyncWindowSec?: number;
+
+  /**
+   * Permitted clock skew tolerance (in seconds) between attendee device and volunteer scanner device.
+   * Default: 30 seconds.
+   */
+  clockSkewToleranceSec?: number;
 }
 
 @Injectable()
@@ -76,17 +104,8 @@ export class IdCardService {
     if (!raw || raw === 'dev_qr_private_key' || raw === 'dev_qr_public_key') {
       return null;
     }
-    let str = raw.trim();
-    if (!str.startsWith('-----BEGIN')) {
-      try {
-        const decoded = Buffer.from(str, 'base64').toString('utf8');
-        if (decoded.includes('-----BEGIN')) {
-          str = decoded;
-        }
-      } catch {
-        // Ignore base64 decode failure and try raw string
-      }
-    }
+    const str = normalizeEd25519Key(raw);
+    if (!str) return null;
     try {
       return isPrivate ? createPrivateKey(str) : createPublicKey(str);
     } catch (e) {
@@ -112,10 +131,12 @@ export class IdCardService {
    * Issue dynamic digital membership ID card with time-sensitive signed QR pass (prompt.md §762).
    */
   async getIdCard(userId: string): Promise<IdCardData> {
+    const now = new Date();
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       include: {
         roleAssignments: {
+          where: buildActiveRoleAssignmentWhere(now),
           include: { role: true },
         },
       },
@@ -144,10 +165,9 @@ export class IdCardService {
       });
     }
 
-    const roles = user.roleAssignments.map((ra) => ra.role.code);
-    if (!roles.includes('member')) {
-      roles.push('member');
-    }
+    const roles = extractActiveRoleCodes(user.roleAssignments, now, {
+      ensureMember: true,
+    });
 
     // Term validity: academic session end
     const validUntil = new Date(user.createdAt);
@@ -180,14 +200,24 @@ export class IdCardService {
       issued_at: user.createdAt.toISOString(),
       valid_until: validUntil.toISOString(),
       qr_token: qrToken,
-      photo_url: user.photo,
+      photo_url: resolveAuthorizedPhotoUrl({
+        photo: user.photo,
+        photoConsent: user.photoConsent,
+        targetUserId: user.id,
+        viewerUserId: userId,
+        allowSelf: true,
+      }),
     };
   }
 
   /**
    * Server-side cryptographic verification of rotating QR pass tokens (Ed25519 asymmetric signature).
+   * Supports both online real-time verification and trusted offline capture verification (TASK-023 / B18 / F08).
    */
-  async verifyQrPass(token: string): Promise<VerifyQrPassResponse> {
+  async verifyQrPass(
+    token: string,
+    options?: VerifyQrPassOptions,
+  ): Promise<VerifyQrPassResponse> {
     const parts = token.split('.');
     if (parts.length !== 3 || parts[0] !== 'csi_pass') {
       return {
@@ -247,14 +277,77 @@ export class IdCardService {
       };
     }
 
-    // Expiration check
     const nowSec = Math.floor(Date.now() / 1000);
-    if (nowSec > payload.exp) {
-      return {
-        valid: false,
-        user_id: payload.sub,
-        message: 'QR pass expired. Please present refreshed digital card.',
-      };
+    const clockSkewSec = options?.clockSkewToleranceSec ?? 30;
+
+    // 3. Time validity verification (TASK-023 / B18 / F08)
+    if (options?.captureTimestamp !== undefined) {
+      // Offline queue capture mode: evaluate validity at the time the pass was optically scanned
+      let captureSec: number;
+      if (options.captureTimestamp instanceof Date) {
+        captureSec = Math.floor(options.captureTimestamp.getTime() / 1000);
+      } else if (typeof options.captureTimestamp === 'number') {
+        captureSec =
+          options.captureTimestamp > 1e11
+            ? Math.floor(options.captureTimestamp / 1000)
+            : Math.floor(options.captureTimestamp);
+      } else {
+        captureSec = Math.floor(new Date(options.captureTimestamp).getTime() / 1000);
+      }
+
+      if (Number.isNaN(captureSec)) {
+        return {
+          valid: false,
+          user_id: payload.sub,
+          message: 'Invalid capture timestamp provided for QR pass verification.',
+        };
+      }
+
+      // Check 3.1: Scanner device clock cannot claim scan occurred in the future
+      if (captureSec > nowSec + clockSkewSec) {
+        return {
+          valid: false,
+          user_id: payload.sub,
+          message: 'Capture timestamp cannot be in the future.',
+        };
+      }
+
+      // Check 3.2: Maximum offline sync retention window (24 hours)
+      const maxSyncWindowSec = options.maxSyncWindowSec ?? 24 * 3600;
+      if (nowSec - captureSec > maxSyncWindowSec) {
+        return {
+          valid: false,
+          user_id: payload.sub,
+          message: 'Captured QR pass exceeds maximum offline sync retention window (24 hours).',
+        };
+      }
+
+      // Check 3.3: Capture timestamp cannot predate token issuance
+      if (captureSec < payload.iat - clockSkewSec) {
+        return {
+          valid: false,
+          user_id: payload.sub,
+          message: 'QR pass capture timestamp predates token issuance.',
+        };
+      }
+
+      // Check 3.4: Token must have been active when scanned offline
+      if (captureSec > payload.exp + clockSkewSec) {
+        return {
+          valid: false,
+          user_id: payload.sub,
+          message: 'QR pass was expired at capture time.',
+        };
+      }
+    } else {
+      // Online evaluation mode: check against current server time
+      if (nowSec > payload.exp) {
+        return {
+          valid: false,
+          user_id: payload.sub,
+          message: 'QR pass expired. Please present refreshed digital card.',
+        };
+      }
     }
 
     // Database user check

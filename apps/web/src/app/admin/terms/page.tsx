@@ -22,9 +22,7 @@ import {
   ArrowLeft,
   ShieldAlert,
   CheckCircle2,
-  AlertTriangle,
   Users,
-  Lock,
   RefreshCw,
   FileText,
   Plus,
@@ -34,12 +32,15 @@ import {
   AlertCircle,
   Check,
 } from 'lucide-react';
-
-interface IncomingAppointmentState {
-  userId: string;
-  roleCode: string;
-  committeeCode: string;
-}
+import { CreateTermModal } from '@/components/admin/terms/create-term-modal';
+import {
+  RolloverWizardModal,
+  IncomingAppointmentState,
+} from '@/components/admin/terms/rollover-wizard-modal';
+import {
+  TermSnapshotModal,
+  RolloverHistoryModal,
+} from '@/components/admin/terms/term-snapshot-and-history-modals';
 
 export default function AdminTermsPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -69,6 +70,7 @@ export default function AdminTermsPage() {
   const [archiveOpenTasks, setArchiveOpenTasks] = useState(true);
   const [transitionGraduating, setTransitionGraduating] = useState(true);
   const [rolloverNotes, setRolloverNotes] = useState('');
+  const [passwordConfirmation, setPasswordConfirmation] = useState('');
   const [executeLoading, setExecuteLoading] = useState(false);
   const [executionResult, setExecutionResult] = useState<RolloverExecutionResponse | null>(null);
 
@@ -252,6 +254,10 @@ export default function AdminTermsPage() {
       setErrorMessage(`Please type the exact confirmation code: ${rolloverPreview.suggestedConfirmationCode}`);
       return;
     }
+    if (!passwordConfirmation) {
+      setErrorMessage('Please enter your account password to confirm rollover authorization.');
+      return;
+    }
 
     setExecuteLoading(true);
     setErrorMessage(null);
@@ -261,6 +267,7 @@ export default function AdminTermsPage() {
         fromTermId: activeTerm ? activeTerm.id : undefined,
         toTermId: selectedTargetTermId,
         confirmationCode: confirmationCodeInput,
+        password: passwordConfirmation || undefined,
         archiveOpenTasks,
         transitionGraduatingMembers: transitionGraduating,
         notes: rolloverNotes.trim() || undefined,
@@ -273,6 +280,7 @@ export default function AdminTermsPage() {
 
       setExecutionResult(res);
       setRolloverStep(4);
+      setPasswordConfirmation('');
       setSuccessMessage('Annual term rollover executed successfully!');
       void fetchTerms();
     } catch (err: unknown) {
@@ -623,709 +631,65 @@ export default function AdminTermsPage() {
         </div>
       </div>
 
-      {/* CREATE TERM MODAL */}
-      {createModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-text/40 p-4">
-          <div className="w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-xl">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <h3 className="font-display text-lg font-bold text-text">Create Academic Term</h3>
-              <button
-                type="button"
-                onClick={() => setCreateModalOpen(false)}
-                className="text-text-muted hover:text-text"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+      <CreateTermModal
+        isOpen={createModalOpen}
+        onClose={() => setCreateModalOpen(false)}
+        createForm={createForm}
+        setCreateForm={setCreateForm}
+        createLoading={createLoading}
+        onSubmit={handleCreateTerm}
+      />
 
-            <form onSubmit={handleCreateTerm} className="mt-4 space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-text">Term Name</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Academic Year 2027–2028"
-                  value={createForm.name}
-                  onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
-                  className="mt-1 block w-full rounded-md border border-border px-3 py-2 text-xs text-text shadow-sm focus:border-primary focus:outline-none"
-                />
-              </div>
+      <RolloverWizardModal
+        isOpen={rolloverWizardOpen}
+        onClose={() => setRolloverWizardOpen(false)}
+        user={user}
+        terms={terms}
+        rolloverStep={rolloverStep}
+        setRolloverStep={setRolloverStep}
+        selectedTargetTermId={selectedTargetTermId}
+        setSelectedTargetTermId={setSelectedTargetTermId}
+        newApptUserId={newApptUserId}
+        setNewApptUserId={setNewApptUserId}
+        newApptRoleCode={newApptRoleCode}
+        setNewApptRoleCode={setNewApptRoleCode}
+        newApptCommitteeCode={newApptCommitteeCode}
+        setNewApptCommitteeCode={setNewApptCommitteeCode}
+        incomingAppointments={incomingAppointments}
+        onAddIncomingAppointment={handleAddIncomingAppointment}
+        onRemoveIncomingAppointment={handleRemoveIncomingAppointment}
+        previewLoading={previewLoading}
+        onFetchPreview={handleFetchPreview}
+        rolloverPreview={rolloverPreview}
+        archiveOpenTasks={archiveOpenTasks}
+        setArchiveOpenTasks={setArchiveOpenTasks}
+        transitionGraduating={transitionGraduating}
+        setTransitionGraduating={setTransitionGraduating}
+        rolloverNotes={rolloverNotes}
+        setRolloverNotes={setRolloverNotes}
+        confirmationCodeInput={confirmationCodeInput}
+        setConfirmationCodeInput={setConfirmationCodeInput}
+        passwordConfirmation={passwordConfirmation}
+        setPasswordConfirmation={setPasswordConfirmation}
+        executeLoading={executeLoading}
+        onExecuteRollover={handleExecuteRollover}
+        executionResult={executionResult}
+        onViewSnapshot={handleViewSnapshot}
+      />
 
-              <div>
-                <label className="block text-xs font-semibold text-text">Term Code (Unique Identifier)</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. 2027-2028"
-                  value={createForm.code}
-                  onChange={(e) => setCreateForm({ ...createForm, code: e.target.value })}
-                  className="mt-1 block w-full rounded-md border border-border px-3 py-2 text-xs font-mono text-text shadow-sm focus:border-primary focus:outline-none"
-                />
-              </div>
+      <TermSnapshotModal
+        isOpen={snapshotModalOpen}
+        onClose={() => setSnapshotModalOpen(false)}
+        loading={snapshotLoading}
+        snapshot={viewingSnapshot}
+      />
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-text">Start Date</label>
-                  <input
-                    type="date"
-                    required
-                    value={createForm.startDate}
-                    onChange={(e) => setCreateForm({ ...createForm, startDate: e.target.value })}
-                    className="mt-1 block w-full rounded-md border border-border px-3 py-2 text-xs text-text shadow-sm focus:border-primary focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-text">End Date</label>
-                  <input
-                    type="date"
-                    required
-                    value={createForm.endDate}
-                    onChange={(e) => setCreateForm({ ...createForm, endDate: e.target.value })}
-                    className="mt-1 block w-full rounded-md border border-border px-3 py-2 text-xs text-text shadow-sm focus:border-primary focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="mt-6 flex items-center justify-end gap-3 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setCreateModalOpen(false)}
-                  className="rounded-md border border-border px-4 py-2 text-xs font-semibold text-text hover:bg-surface-raised"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={createLoading}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
-                >
-                  {createLoading && <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />}
-                  <span>Save Term</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ANNUAL ROLLOVER WIZARD MODAL */}
-      {rolloverWizardOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-text/40 p-4">
-          <div className="w-full max-w-3xl rounded-lg border border-border bg-surface p-6 shadow-2xl">
-            {/* Wizard Header */}
-            <div className="flex items-center justify-between border-b border-border pb-4">
-              <div>
-                <span className="text-xs font-semibold text-primary">Annual Rollover Process</span>
-                <h3 className="font-display text-xl font-bold text-text">
-                  Executive Committee Transition & Archival
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setRolloverWizardOpen(false)}
-                className="text-text-muted hover:text-text"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            {/* Stepper Header */}
-            <div className="mt-4 flex items-center justify-between border-b border-border pb-4 text-xs font-semibold">
-              <span className={rolloverStep === 1 ? 'text-primary' : 'text-text-muted'}>
-                1. Select Target Term
-              </span>
-              <span className="text-border">→</span>
-              <span className={rolloverStep === 2 ? 'text-primary' : 'text-text-muted'}>
-                2. Transition Preview & Health Check
-              </span>
-              <span className="text-border">→</span>
-              <span className={rolloverStep === 3 ? 'text-primary' : 'text-text-muted'}>
-                3. Safety Confirmation
-              </span>
-              <span className="text-border">→</span>
-              <span className={rolloverStep === 4 ? 'text-success' : 'text-text-muted'}>
-                4. Execution Summary
-              </span>
-            </div>
-
-            {/* STEP 1: SELECT TARGET TERM & INCOMING APPOINTMENTS */}
-            {rolloverStep === 1 && (
-              <div className="mt-6 space-y-6">
-                <div>
-                  <label className="block text-xs font-semibold text-text">
-                    Choose Target Academic Term (to activate as current)
-                  </label>
-                  <select
-                    value={selectedTargetTermId}
-                    onChange={(e) => setSelectedTargetTermId(e.target.value)}
-                    className="mt-1 block w-full rounded-md border border-border px-3 py-2 text-xs text-text shadow-sm focus:border-primary focus:outline-none"
-                  >
-                    <option value="">-- Select Incoming Academic Term --</option>
-                    {terms
-                      .filter((t) => !t.isCurrent && t.status !== TermStatus.ARCHIVED)
-                      .map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.name} ({t.code}) [{t.status}]
-                        </option>
-                      ))}
-                  </select>
-                </div>
-
-                {/* Add Incoming Board Appointments Form */}
-                <div className="rounded-lg border border-border bg-surface-raised p-4">
-                  <h4 className="text-xs font-bold text-text">Designate Incoming Board Appointments</h4>
-                  <p className="mt-1 text-[11px] text-text-muted">
-                    Specify student users who will be appointed to executive and core committee roles for the incoming term.
-                  </p>
-
-                  <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-4">
-                    <input
-                      type="text"
-                      placeholder="User ID (UUID)"
-                      value={newApptUserId}
-                      onChange={(e) => setNewApptUserId(e.target.value)}
-                      className="rounded border border-border px-2.5 py-1.5 text-xs text-text focus:outline-none sm:col-span-2"
-                    />
-                    <select
-                      value={newApptRoleCode}
-                      onChange={(e) => setNewApptRoleCode(e.target.value)}
-                      className="rounded border border-border px-2.5 py-1.5 text-xs text-text focus:outline-none"
-                    >
-                      <option value={RoleCode.PRESIDENT}>President</option>
-                      <option value={RoleCode.VP}>Vice President</option>
-                      <option value={RoleCode.CORE}>Core Lead</option>
-                      <option value={RoleCode.SUBCORE}>Subcore Executive</option>
-                      <option value={RoleCode.COMMITTEE}>Committee Volunteer</option>
-                    </select>
-                    <input
-                      type="text"
-                      placeholder="Committee Code (e.g. technical)"
-                      value={newApptCommitteeCode}
-                      onChange={(e) => setNewApptCommitteeCode(e.target.value)}
-                      className="rounded border border-border px-2.5 py-1.5 text-xs text-text focus:outline-none"
-                    />
-                  </div>
-
-                  <div className="mt-2 flex justify-end">
-                    <button
-                      type="button"
-                      onClick={handleAddIncomingAppointment}
-                      className="inline-flex items-center gap-1 rounded bg-surface px-3 py-1 text-xs font-semibold text-primary border border-border hover:bg-surface-raised"
-                    >
-                      <Plus className="h-3 w-3" />
-                      <span>Add Appointment</span>
-                    </button>
-                  </div>
-
-                  {incomingAppointments.length > 0 && (
-                    <div className="mt-3 space-y-1">
-                      <span className="text-[11px] font-semibold text-text-muted">Incoming Appointments Queue:</span>
-                      <div className="max-h-28 overflow-y-auto divide-y divide-border rounded border border-border bg-surface text-xs">
-                        {incomingAppointments.map((a, idx) => (
-                          <div key={idx} className="flex items-center justify-between p-2">
-                            <div>
-                              <span className="font-mono text-text">{a.userId}</span>
-                              <span className="ml-2 font-semibold text-primary">[{a.roleCode}]</span>
-                              {a.committeeCode && <span className="ml-1 text-text-muted">({a.committeeCode})</span>}
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveIncomingAppointment(idx)}
-                              className="text-danger hover:opacity-75"
-                            >
-                              <X className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-end gap-3 pt-4">
-                  <button
-                    type="button"
-                    onClick={() => setRolloverWizardOpen(false)}
-                    className="rounded-md border border-border px-4 py-2 text-xs font-semibold text-text hover:bg-surface-raised"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleFetchPreview}
-                    disabled={!selectedTargetTermId || previewLoading}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
-                  >
-                    {previewLoading && <div className="h-3 w-3 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />}
-                    <span>Generate Transition Preview</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* STEP 2: TRANSITION PREVIEW */}
-            {rolloverStep === 2 && rolloverPreview && (
-              <div className="mt-4 max-h-[60vh] space-y-4 overflow-y-auto pr-1">
-                {/* Outgoing Roles to Close */}
-                <div className="rounded-lg border border-border p-4">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-bold text-text">
-                      Outgoing Role Appointments ({rolloverPreview.outgoingAppointments.length})
-                    </h4>
-                    <span className="text-[11px] text-text-muted">Tenure ends on execution</span>
-                  </div>
-                  <div className="mt-2 max-h-32 overflow-y-auto divide-y divide-border rounded border border-border bg-surface text-xs">
-                    {rolloverPreview.outgoingAppointments.length === 0 ? (
-                      <p className="p-3 text-center text-text-muted">No active committee role appointments found.</p>
-                    ) : (
-                      rolloverPreview.outgoingAppointments.map((appt) => (
-                        <div key={appt.id} className="flex items-center justify-between p-2">
-                          <div>
-                            <span className="font-semibold text-text">{appt.userName}</span>
-                            <span className="ml-1 text-text-muted">({appt.userEmail})</span>
-                          </div>
-                          <div>
-                            <span className="rounded bg-surface-raised px-2 py-0.5 text-[10px] font-semibold text-primary">
-                              {appt.roleName}
-                            </span>
-                            {appt.committeeName && (
-                              <span className="ml-1 text-text-muted text-[10px]">{appt.committeeName}</span>
-                            )}
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-
-                {/* Graduating 4th-Year Students */}
-                <div className="rounded-lg border border-border p-4">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-bold text-text">
-                      Graduating Members ({rolloverPreview.graduatingMembers.length})
-                    </h4>
-                    <span className="text-[11px] text-text-muted">Year 4+ students transitioning to alumni</span>
-                  </div>
-                  <div className="mt-2 max-h-28 overflow-y-auto divide-y divide-border rounded border border-border bg-surface text-xs">
-                    {rolloverPreview.graduatingMembers.length === 0 ? (
-                      <p className="p-3 text-center text-text-muted">No graduating 4th-year members detected on roster.</p>
-                    ) : (
-                      rolloverPreview.graduatingMembers.map((m) => (
-                        <div key={m.id} className="flex items-center justify-between p-2">
-                          <span className="font-medium text-text">{m.name}</span>
-                          <span className="text-text-muted text-[11px]">{m.branch} (Year {m.year})</span>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-
-                {/* Unresolved Operational Workflows Warnings */}
-                <div className="rounded-lg border border-border p-4">
-                  <h4 className="text-xs font-bold text-text">Operational Workflows Health Check</h4>
-                  <div className="mt-2 space-y-2 text-xs">
-                    <div className="flex items-center justify-between rounded bg-surface-raised p-2">
-                      <span>Open Committee Tasks:</span>
-                      <span className="font-bold text-text">{rolloverPreview.unresolvedWorkflows.openTasks.length}</span>
-                    </div>
-                    <div className="flex items-center justify-between rounded bg-surface-raised p-2">
-                      <span>In-Progress Pre-Event Checklist Runs:</span>
-                      <span className="font-bold text-text">{rolloverPreview.unresolvedWorkflows.openChecklistRuns.length}</span>
-                    </div>
-                    <div className="flex items-center justify-between rounded bg-surface-raised p-2">
-                      <span>Media Assets Pending Approval:</span>
-                      <span className="font-bold text-text">{rolloverPreview.unresolvedWorkflows.pendingAssets.length}</span>
-                    </div>
-                  </div>
-                  {rolloverPreview.warnings.length > 0 && (
-                    <div className="mt-3 rounded border border-warning/20 bg-warning/5 p-2 text-xs text-warning">
-                      {rolloverPreview.warnings.map((w, idx) => (
-                        <p key={idx} className="flex items-center gap-1.5">
-                          <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0" />
-                          <span>{w}</span>
-                        </p>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Navigation */}
-                <div className="flex items-center justify-between pt-4">
-                  <button
-                    type="button"
-                    onClick={() => setRolloverStep(1)}
-                    className="rounded-md border border-border px-4 py-2 text-xs font-semibold text-text hover:bg-surface-raised"
-                  >
-                    Back
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setRolloverStep(3)}
-                    disabled={!rolloverPreview.canExecute}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
-                  >
-                    <span>Proceed to Safety Confirmation</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* STEP 3: SAFETY CONFIRMATION */}
-            {rolloverStep === 3 && rolloverPreview && (
-              <div className="mt-6 space-y-4">
-                <div className="rounded-lg border border-danger/20 bg-danger/5 p-4 text-xs text-danger">
-                  <div className="flex items-start gap-2">
-                    <Lock className="h-4 w-4 flex-shrink-0" />
-                    <div>
-                      <p className="font-bold">High-Impact Governance Action</p>
-                      <p className="mt-1">
-                        Executing this transaction will archive the active academic term ({rolloverPreview.fromTerm?.code || 'None'}), terminate current student committee tenures, seat incoming board appointments, and capture a permanent audit snapshot.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-3 text-xs">
-                  <label className="flex items-center gap-2 text-text">
-                    <input
-                      type="checkbox"
-                      checked={archiveOpenTasks}
-                      onChange={(e) => setArchiveOpenTasks(e.target.checked)}
-                      className="rounded border-border text-primary focus:ring-0"
-                    />
-                    <span>Archive all unresolved open tasks across committees</span>
-                  </label>
-
-                  <label className="flex items-center gap-2 text-text">
-                    <input
-                      type="checkbox"
-                      checked={transitionGraduating}
-                      onChange={(e) => setTransitionGraduating(e.target.checked)}
-                      className="rounded border-border text-primary focus:ring-0"
-                    />
-                    <span>Transition verified 4th-year students to Alumni status</span>
-                  </label>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-text">Executive Transition Notes (Optional)</label>
-                  <textarea
-                    rows={2}
-                    placeholder="Document justification, handover meeting reference, or board approval notes..."
-                    value={rolloverNotes}
-                    onChange={(e) => setRolloverNotes(e.target.value)}
-                    className="mt-1 block w-full rounded-md border border-border p-2 text-xs text-text shadow-sm focus:border-primary focus:outline-none"
-                  />
-                </div>
-
-                <div className="rounded-lg border border-border bg-surface-raised p-4">
-                  <label className="block text-xs font-bold text-text">
-                    Type Confirmation Code to Authorize:
-                  </label>
-                  <p className="mt-0.5 text-[11px] font-mono text-primary">
-                    {rolloverPreview.suggestedConfirmationCode}
-                  </p>
-                  <input
-                    type="text"
-                    required
-                    placeholder={rolloverPreview.suggestedConfirmationCode}
-                    value={confirmationCodeInput}
-                    onChange={(e) => setConfirmationCodeInput(e.target.value)}
-                    className="mt-2 block w-full rounded-md border border-border px-3 py-2 text-xs font-mono text-text shadow-sm focus:border-danger focus:outline-none"
-                  />
-                </div>
-
-                <div className="flex items-center justify-between pt-4">
-                  <button
-                    type="button"
-                    onClick={() => setRolloverStep(2)}
-                    className="rounded-md border border-border px-4 py-2 text-xs font-semibold text-text hover:bg-surface-raised"
-                  >
-                    Back
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleExecuteRollover}
-                    disabled={
-                      confirmationCodeInput !== rolloverPreview.suggestedConfirmationCode || executeLoading
-                    }
-                    className="inline-flex items-center gap-1.5 rounded-md bg-danger px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
-                  >
-                    {executeLoading && <div className="h-3 w-3 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />}
-                    <span>Confirm & Execute Rollover</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* STEP 4: EXECUTION SUMMARY */}
-            {rolloverStep === 4 && executionResult && (
-              <div className="mt-6 space-y-4 text-center">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-success/10 text-success">
-                  <CheckCircle2 className="h-8 w-8" />
-                </div>
-                <h4 className="font-display text-lg font-bold text-text">
-                  Rollover Executed Successfully!
-                </h4>
-                <p className="text-xs text-text-muted">
-                  The CSI GCET Student Branch is now operating under Academic Term {executionResult.summary.toTermCode}.
-                </p>
-
-                <div className="mx-auto grid max-w-lg grid-cols-2 gap-3 text-left text-xs sm:grid-cols-4">
-                  <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-[10px] text-text-muted">Roles Closed</span>
-                    <p className="text-lg font-bold text-text">{executionResult.summary.outgoingRolesClosedCount}</p>
-                  </div>
-                  <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-[10px] text-text-muted">Alumni Transitioned</span>
-                    <p className="text-lg font-bold text-text">{executionResult.summary.graduatingMembersCount}</p>
-                  </div>
-                  <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-[10px] text-text-muted">Incoming Seated</span>
-                    <p className="text-lg font-bold text-text">{executionResult.summary.incomingRolesCreatedCount}</p>
-                  </div>
-                  <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-[10px] text-text-muted">Tasks Archived</span>
-                    <p className="text-lg font-bold text-text">{executionResult.summary.tasksArchivedCount}</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-center gap-3 pt-4">
-                  {executionResult.summary.snapshotId && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRolloverWizardOpen(false);
-                        void handleViewSnapshot(executionResult.summary.fromTermId || '');
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-4 py-2 text-xs font-semibold text-primary hover:bg-surface-raised"
-                    >
-                      <FileText className="h-4 w-4" />
-                      <span>View Captured Snapshot</span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setRolloverWizardOpen(false)}
-                    className="rounded-md bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
-                  >
-                    Done
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* HISTORICAL TERM SNAPSHOT MODAL */}
-      {snapshotModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-text/40 p-4">
-          <div className="w-full max-w-4xl rounded-lg border border-border bg-surface p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-border pb-4">
-              <div>
-                <span className="rounded bg-surface-raised px-2 py-0.5 text-[10px] font-semibold text-text-muted">
-                  IMMUTABLE HISTORICAL ARCHIVE
-                </span>
-                <h3 className="mt-1 font-display text-xl font-bold text-text">
-                  {viewingSnapshot ? `Term Snapshot: ${viewingSnapshot.termName} (${viewingSnapshot.termCode})` : 'Loading Snapshot...'}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSnapshotModalOpen(false)}
-                className="text-text-muted hover:text-text"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            {snapshotLoading ? (
-              <div className="p-12 text-center text-sm text-text-muted">
-                <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                <p className="mt-3">Retrieving immutable term snapshot...</p>
-              </div>
-            ) : viewingSnapshot ? (
-              <div className="mt-6 max-h-[70vh] space-y-6 overflow-y-auto pr-1">
-                {/* Frozen Metrics Grid */}
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-[11px] text-text-muted">Events Held</span>
-                    <p className="text-xl font-bold text-text">{viewingSnapshot.metrics.totalEvents}</p>
-                  </div>
-                  <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-[11px] text-text-muted">Total Verified Attendance</span>
-                    <p className="text-xl font-bold text-text">{viewingSnapshot.metrics.totalAttendance}</p>
-                  </div>
-                  <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-[11px] text-text-muted">Certificates Issued</span>
-                    <p className="text-xl font-bold text-text">{viewingSnapshot.metrics.totalCertificatesIssued}</p>
-                  </div>
-                  <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-[11px] text-text-muted">Passports Generated</span>
-                    <p className="text-xl font-bold text-text">{viewingSnapshot.metrics.totalPassportsGenerated}</p>
-                  </div>
-                  <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-[11px] text-text-muted">Tasks Completed</span>
-                    <p className="text-xl font-bold text-text">{viewingSnapshot.metrics.totalTasksCompleted}</p>
-                  </div>
-                  <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-[11px] text-text-muted">Tasks Archived</span>
-                    <p className="text-xl font-bold text-text">{viewingSnapshot.metrics.totalTasksArchived}</p>
-                  </div>
-                  <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-[11px] text-text-muted">Checklists Signed Off</span>
-                    <p className="text-xl font-bold text-text">{viewingSnapshot.metrics.totalChecklistsSignedOff}</p>
-                  </div>
-                  <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-[11px] text-text-muted">Assets Approved</span>
-                    <p className="text-xl font-bold text-text">{viewingSnapshot.metrics.totalAssetsApproved}</p>
-                  </div>
-                </div>
-
-                {/* Frozen Roster Table */}
-                <div>
-                  <h4 className="font-display text-sm font-bold text-text">
-                    Historical Roster Snapshot ({viewingSnapshot.rosterSnapshot.length} Appointments Recorded)
-                  </h4>
-                  <div className="mt-3 overflow-hidden rounded-lg border border-border">
-                    <div className="max-h-60 overflow-y-auto">
-                      <table className="min-w-full divide-y divide-border text-left text-xs">
-                        <thead className="sticky top-0 bg-surface-raised font-semibold text-text">
-                          <tr>
-                            <th scope="col" className="px-4 py-2">Member</th>
-                            <th scope="col" className="px-4 py-2">Role</th>
-                            <th scope="col" className="px-4 py-2">Committee</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border bg-surface">
-                          {viewingSnapshot.rosterSnapshot.map((r, idx) => (
-                            <tr key={idx} className="hover:bg-surface-raised/40">
-                              <td className="whitespace-nowrap px-4 py-2">
-                                <span className="font-medium text-text">{r.memberName}</span>
-                                <span className="ml-1 text-[11px] text-text-muted">({r.memberEmail})</span>
-                              </td>
-                              <td className="whitespace-nowrap px-4 py-2">
-                                <span className="rounded bg-surface-raised px-2 py-0.5 text-[10px] font-semibold text-primary">
-                                  {r.roleName}
-                                </span>
-                              </td>
-                              <td className="whitespace-nowrap px-4 py-2 text-text-muted">
-                                {r.committeeName || 'Branch-Wide'}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between border-t border-border pt-4 text-xs text-text-muted">
-                  <span>Captured on {new Date(viewingSnapshot.capturedAt).toLocaleString()}</span>
-                  <button
-                    type="button"
-                    onClick={() => setSnapshotModalOpen(false)}
-                    className="rounded-md border border-border px-4 py-1.5 font-semibold text-text hover:bg-surface-raised"
-                  >
-                    Close
-                  </button>
-                </div>
-              </div>
-            ) : null}
-          </div>
-        </div>
-      )}
-
-      {/* ROLLOVER HISTORY MODAL */}
-      {historyModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-text/40 p-4">
-          <div className="w-full max-w-4xl rounded-lg border border-border bg-surface p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-border pb-4">
-              <div>
-                <span className="text-xs font-semibold text-primary">Audit Trail</span>
-                <h3 className="font-display text-xl font-bold text-text">Annual Rollover Execution History</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setHistoryModalOpen(false)}
-                className="text-text-muted hover:text-text"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            {historyLoading ? (
-              <div className="p-8 text-center text-sm text-text-muted">
-                <div className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                <p className="mt-2">Loading rollover history...</p>
-              </div>
-            ) : rolloverHistory.length === 0 ? (
-              <div className="p-8 text-center text-sm text-text-muted">
-                <History className="mx-auto h-8 w-8 text-text-muted opacity-50" />
-                <p className="mt-2 font-medium">No annual rollover executions recorded yet.</p>
-              </div>
-            ) : (
-              <div className="mt-4 max-h-96 overflow-y-auto">
-                <table className="min-w-full divide-y divide-border text-left text-xs">
-                  <thead className="sticky top-0 bg-surface-raised font-semibold text-text">
-                    <tr>
-                      <th scope="col" className="px-4 py-2.5">Date</th>
-                      <th scope="col" className="px-4 py-2.5">Transition</th>
-                      <th scope="col" className="px-4 py-2.5">Status</th>
-                      <th scope="col" className="px-4 py-2.5 text-right">Closed</th>
-                      <th scope="col" className="px-4 py-2.5 text-right">Seated</th>
-                      <th scope="col" className="px-4 py-2.5 text-right">Archived Tasks</th>
-                      <th scope="col" className="px-4 py-2.5">Executed By</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {rolloverHistory.map((h) => (
-                      <tr key={h.id} className="hover:bg-surface-raised/40">
-                        <td className="whitespace-nowrap px-4 py-3 text-text-muted">
-                          {new Date(h.executedAt).toLocaleDateString()}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 font-semibold text-text">
-                          {h.fromTermCode || 'Initial'} → {h.toTermCode}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3">
-                          <span className="rounded-pill bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
-                            {h.status.toUpperCase()}
-                          </span>
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right text-text-muted">
-                          {(h.summary as Record<string, number>)?.outgoingRolesClosedCount ?? 0}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right text-text-muted">
-                          {(h.summary as Record<string, number>)?.incomingRolesCreatedCount ?? 0}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right text-text-muted">
-                          {(h.summary as Record<string, number>)?.tasksArchivedCount ?? 0}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-text-muted">
-                          {h.executedByName || h.executedById}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            <div className="mt-4 flex justify-end border-t border-border pt-4">
-              <button
-                type="button"
-                onClick={() => setHistoryModalOpen(false)}
-                className="rounded-md border border-border px-4 py-1.5 text-xs font-semibold text-text hover:bg-surface-raised"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <RolloverHistoryModal
+        isOpen={historyModalOpen}
+        onClose={() => setHistoryModalOpen(false)}
+        loading={historyLoading}
+        history={rolloverHistory}
+      />
     </main>
   );
 }

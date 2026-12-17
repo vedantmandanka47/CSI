@@ -1,0 +1,31 @@
+[Unit]
+Description=CSI GCET Student Branch Web Frontend (Next.js)
+After=network-online.target csi-api.service
+Wants=network-online.target csi-api.service
+
+[Service]
+Type=simple
+User=csi
+Group=csi
+WorkingDirectory=/opt/csi-gcet-sb
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/csi-gcet/web.env
+ExecStart=/usr/bin/npm run start --workspace=apps/web
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=30s
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=csi-web
+
+[Install]
+WantedBy=multi-user.target

@@ -1,24 +1,25 @@
-Copyright © 2026 CSI GCET SB. All Rights Reserved.
+Copyright © 2026 Computer Society of India — GCET Student Branch (CSI GCET SB),
+G H Patel College of Engineering & Technology (GCET), Vallabh Vidyanagar.
+All Rights Reserved.
 
-1. Restrictions on Modification, Updating, and Forking
+1. Institutional Ownership & Governance Authority
 
-No person or entity is allowed to change, update, modify, alter, or fork this website or its associated software code under any circumstances. Any unauthorized modification or branching of this source code is strictly prohibited and constitutes an infringement of copyright.
+This software and its associated documentation (the "Software") are the institutional property of the Computer Society of India — GCET Student Branch (CSI GCET SB) under the supervision of the Department / Faculty Advisor at G H Patel College of Engineering & Technology (GCET).
 
-2. Authorized Exceptions and Information Recording
+Authority over this repository, production deployments, and contributor access is vested in the acting CSI GCET SB Faculty Advisor and the duly appointed CSI GCET SB Executive Committee in office.
 
-Permission to perform any of the restricted actions listed in Section 1 may only be granted on a strict case-by-case basis. If explicit permission is granted to an individual or entity, their selective background and identification information must be formally noted and documented by the following designated authorities:
-• Advisor: Prof. Hetal Gaudani
-• Mentors: Shruti Patel and Krushal Bhadiyadra
-• Running President: Vedant Mandanka
+2. Permitted Audit, Inspection & Academic Evaluation
 
-3. License Tenure and Renewal
+Permission is hereby granted, free of charge, to any person obtaining a copy of this Software to view, clone, and execute the Software locally for security auditing, academic review, or evaluation purposes, provided that this copyright and governance notice is preserved in all copies.
 
-This license and its active permissions remain valid exclusively during the tenure of the current President and Mentors. Upon any change in leadership, this license must be formally reviewed and renewed by the then-current Advisor, Mentor(s), and President to retain legal validity.
+3. Restrictions on Unauthorized Production Use & Redistribution
 
-4. General Distribution Conditions
+Except as authorized in Section 2 or in writing by the acting CSI GCET SB Faculty Advisor and Executive Committee, no external party may deploy, redistribute, sublicense, or commercially exploit the Software or its branding ("CSI GCET SB", institutional emblems, and verification endpoints).
 
-Subject to the absolute restrictions in Section 1, permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to view and use the Software without modification. The above copyright notice, this restriction notice, and the following liability disclaimers must be included in all copies or substantial portions of the Software.
+4. Sustainable Leadership Handover
+
+All governance, maintenance, and modification rights automatically transfer to each incoming CSI GCET SB Faculty Advisor and duly elected/appointed Executive Committee upon formal academic term rollover, ensuring uninterrupted institutional continuity without requiring per-student consent or license re-execution.
 
 5. Disclaimer of Warranty and Limitation of Liability
 
-THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS, FACULTY ADVISORS, OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

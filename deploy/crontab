@@ -1,0 +1,19 @@
+# CSI GCET SB — Production Operational Cron Schedule
+# Install under the dedicated `csi` service account:
+#   sudo crontab -u csi /opt/csi-gcet-sb/deploy/crontab
+
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+APP_DIR=/opt/csi-gcet-sb
+
+# 1. Daily database + storage backup at 02:15 IST (02:15 local server time)
+15 2 * * * cd "$APP_DIR" && set -a && source /etc/csi-gcet/api.env && set +a && npx tsx scripts/database/backup.ts --database csi_gcet_prod --output /var/backups/csi-gcet >> /var/log/csi-gcet/backup.log 2>&1
+
+# 2. Weekly backup archive verification (--verify-only) every Sunday at 03:00
+0 3 * * 0 cd "$APP_DIR" && set -a && source /etc/csi-gcet/api.env && set +a && npx tsx scripts/database/restore-drill.ts --backups-dir /var/backups/csi-gcet --reports-dir /var/backups/csi-gcet/drill_reports --verify-only >> /var/log/csi-gcet/restore-drill.log 2>&1
+
+# 3. Weekly DPDP retention purge (expired sessions, tokens, concluded guest PII) every Sunday at 03:30
+30 3 * * 0 cd "$APP_DIR" && set -a && source /etc/csi-gcet/api.env && set +a && npm run maintenance:retention-purge >> /var/log/csi-gcet/retention-purge.log 2>&1
+
+# 4. Healthcheck probe every 5 minutes (logs failures to syslog / journald)
+*/5 * * * * curl -fsS -m 5 http://127.0.0.1:4000/api/health/ready >/dev/null || logger -t csi-health -p user.err "CSI API readiness probe failed"

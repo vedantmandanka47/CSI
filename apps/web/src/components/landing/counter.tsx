@@ -4,7 +4,7 @@ import React from 'react';
 
 interface MetricItem {
   label: string;
-  value: number;
+  value: number | null;
   suffix?: string;
   description: string;
 }
@@ -22,8 +22,14 @@ export function Counter({ metrics }: CounterProps) {
           className="rounded-lg border border-border bg-surface p-5 text-center shadow-sm"
         >
           <div className="font-display text-3xl font-bold tracking-tight text-text">
-            {item.value}
-            {item.suffix}
+            {item.value !== null ? (
+              <>
+                {item.value}
+                {item.suffix}
+              </>
+            ) : (
+              <span className="text-lg text-text-muted">Temporarily unavailable</span>
+            )}
           </div>
           <div className="mt-1 text-xs font-semibold uppercase tracking-wider text-primary">
             {item.label}

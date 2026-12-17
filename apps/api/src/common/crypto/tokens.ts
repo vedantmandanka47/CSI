@@ -36,3 +36,48 @@ export function hashToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
+/**
+ * Returns the host-only CSRF cookie name in production (`__Host-csi_csrf`)
+ * and `csi_csrf` in non-HTTPS local/test environments.
+ */
+export function getCsrfCookieName(isProduction: boolean): string {
+  return isProduction ? '__Host-csi_csrf' : 'csi_csrf';
+}
+
+/**
+ * Compares two strings in constant time to prevent timing side-channels.
+ */
+export function constantTimeEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+/**
+ * Issues an HMAC-SHA256 signed CSRF token (`<nonce>.<hmacHex>`) bound to CSRF_SECRET.
+ */
+export function signCsrfToken(secret: string, nonce: string = generateSecureToken()): string {
+  const sig = crypto.createHmac('sha256', secret).update(nonce).digest('hex');
+  return `${nonce}.${sig}`;
+}
+
+/**
+ * Verifies an HMAC-SHA256 signed CSRF token (`<nonce>.<hmacHex>`) using constant-time comparison.
+ */
+export function verifyCsrfToken(token: string, secret: string): boolean {
+  const dotIdx = token.indexOf('.');
+  if (dotIdx <= 0 || dotIdx === token.length - 1) {
+    return false;
+  }
+  const nonce = token.slice(0, dotIdx);
+  const sig = token.slice(dotIdx + 1);
+  if (!nonce || !sig) {
+    return false;
+  }
+  const expectedSig = crypto.createHmac('sha256', secret).update(nonce).digest('hex');
+  return constantTimeEqual(sig, expectedSig);
+}
+

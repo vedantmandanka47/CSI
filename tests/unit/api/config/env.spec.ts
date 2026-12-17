@@ -1,4 +1,5 @@
 import { EnvSchema } from '../../../../apps/api/src/config/env.js';
+import { normalizeEd25519Key } from '../../../../apps/api/src/common/crypto/keys.util.js';
 import { generateKeyPairSync } from 'crypto';
 
 describe('Environment Schema Validation (ARCH-16, DEP-14, AUD-SEC-01)', () => {
@@ -44,6 +45,36 @@ describe('Environment Schema Validation (ARCH-16, DEP-14, AUD-SEC-01)', () => {
   it('validates a complete, hardened production environment configuration', () => {
     const result = EnvSchema.safeParse(validProdEnv);
     expect(result.success).toBe(true);
+  });
+
+  it('validates base64-encoded Ed25519 keys emitted by gen-secrets.mjs in production (TASK-009 / B10)', () => {
+    const b64Priv = Buffer.from(validEd25519Priv).toString('base64');
+    const b64Pub = Buffer.from(validEd25519Pub).toString('base64');
+    const result = EnvSchema.safeParse({
+      ...validProdEnv,
+      QR_SIGNING_PRIVATE_KEY: b64Priv,
+      QR_SIGNING_PUBLIC_KEY: b64Pub,
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('validates Ed25519 keys with literal escaped newlines and outer quotes', () => {
+    const escapedPriv = `"${validEd25519Priv.replace(/\n/g, '\\n')}"`;
+    const escapedPub = `'${validEd25519Pub.replace(/\n/g, '\\n')}'`;
+    const result = EnvSchema.safeParse({
+      ...validProdEnv,
+      QR_SIGNING_PRIVATE_KEY: escapedPriv,
+      QR_SIGNING_PUBLIC_KEY: escapedPub,
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('normalizes various key representations via normalizeEd25519Key', () => {
+    expect(normalizeEd25519Key(undefined)).toBeNull();
+    expect(normalizeEd25519Key('')).toBeNull();
+    const b64 = Buffer.from(validEd25519Priv).toString('base64');
+    expect(normalizeEd25519Key(b64)).toBe(validEd25519Priv.trim());
+    expect(normalizeEd25519Key(`"${validEd25519Priv.trim()}"`)).toBe(validEd25519Priv.trim());
   });
 
   it('rejects short session or CSRF secrets (< 32 characters)', () => {
@@ -147,16 +178,30 @@ describe('Environment Schema Validation (ARCH-16, DEP-14, AUD-SEC-01)', () => {
       }
     });
 
-    it('rejects unsupported S3 storage driver in production', () => {
+    it('rejects S3 storage driver in production if S3 credentials/bucket are missing', () => {
       const s3Prod = {
         ...validProdEnv,
         STORAGE_DRIVER: 's3',
+        S3_BUCKET: undefined,
       };
       const result = EnvSchema.safeParse(s3Prod);
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues.some((i) => i.path.includes('STORAGE_DRIVER'))).toBe(true);
+        expect(result.error.issues.some((i) => i.path.includes('S3_BUCKET'))).toBe(true);
       }
+    });
+
+    it('accepts S3 storage driver in production with complete S3 configuration', () => {
+      const validS3Prod = {
+        ...validProdEnv,
+        STORAGE_DRIVER: 's3',
+        S3_BUCKET: 'csi-production-storage',
+        S3_REGION: 'ap-south-1',
+        S3_ACCESS_KEY_ID: 'AKIAIOSFODNN7EXAMPLE',
+        S3_SECRET_ACCESS_KEY: 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
+      };
+      const result = EnvSchema.safeParse(validS3Prod);
+      expect(result.success).toBe(true);
     });
 
     it('rejects invalid, non-ed25519, or mismatched Ed25519 key-pair in production', () => {

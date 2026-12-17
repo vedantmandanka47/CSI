@@ -4,9 +4,10 @@ import request from 'supertest';
 import cookieParser from 'cookie-parser';
 import { AppModule } from '../../apps/api/src/app.module.js';
 import { PrismaService } from '../../apps/api/src/infra/prisma/prisma.service.js';
-import { hashPassword, generateSecureToken, hashToken } from '../../apps/api/src/common/crypto/tokens.js';
+import { hashPassword, generateSecureToken, hashToken, signCsrfToken } from '../../apps/api/src/common/crypto/tokens.js';
+import { env } from '../../apps/api/src/config/env.js';
 import { assertStrictTestDatabase } from '../../apps/api/src/common/guards/test-db-guard.js';
-import { RoleCode, UserStatus } from '@csi/shared';
+import { RoleCode, UserStatus, RegistrationStatus, ErrorCode } from '@csi/shared';
 
 describe('RBAC & Audit Trail Subsystem (E2E) (ARCH-05, ARCH-06, SEC-23)', () => {
   let app: INestApplication;
@@ -51,6 +52,7 @@ describe('RBAC & Audit Trail Subsystem (E2E) (ARCH-05, ARCH-06, SEC-23)', () => 
     await prisma.registration.deleteMany();
     await prisma.eventGuest.deleteMany();
     await prisma.event.deleteMany();
+    await prisma.venue.deleteMany();
     await prisma.session.deleteMany();
     await prisma.verificationToken.deleteMany();
     await prisma.passwordResetToken.deleteMany();
@@ -242,6 +244,559 @@ describe('RBAC & Audit Trail Subsystem (E2E) (ARCH-05, ARCH-06, SEC-23)', () => 
     });
   });
 
+  describe('5. Member Event Registration & Cancellation Authorization (TASK-002 / B02 / F05)', () => {
+    let testEventId: string;
+    const csrfToken = signCsrfToken(env.CSRF_SECRET);
+    const csrfCookie = `csi_csrf=${csrfToken}`;
+
+    beforeAll(async () => {
+      const venue = await prisma.venue.create({
+        data: {
+          name: 'Main Auditorium E2E',
+          capacity: 100,
+          isActive: true,
+        },
+      });
+
+      const event = await prisma.event.create({
+        data: {
+          title: 'Cybersecurity Symposium 2026',
+          slug: 'cybersecurity-symposium-2026',
+          category: 'workshop',
+          description: 'Hands-on defense workshop.',
+          state: 'published',
+          startsAt: new Date(Date.now() + 86400000),
+          endsAt: new Date(Date.now() + 90000000),
+          registrationOpensAt: new Date(Date.now() - 3600000),
+          registrationClosesAt: new Date(Date.now() + 80000000),
+          capacity: 50,
+          venueId: venue.id,
+        },
+      });
+      testEventId = event.id;
+    });
+
+    it('rejects unauthenticated caller on POST /api/events/:id/register with 401', async () => {
+      await request(app.getHttpServer())
+        .post(`/api/events/${testEventId}/register`)
+        .set('Cookie', [csrfCookie])
+        .set('x-csrf-token', csrfToken)
+        .send({})
+        .expect(401);
+    });
+
+    it('allows authenticated member to register for event without 403 route misconfiguration', async () => {
+      const res = await request(app.getHttpServer())
+        .post(`/api/events/${testEventId}/register`)
+        .set('Cookie', [memberSessionCookie, csrfCookie])
+        .set('x-csrf-token', csrfToken)
+        .send({ notes: 'Attending symposium' })
+        .expect(200);
+
+      expect(res.body.data).toBeDefined();
+      expect(res.body.data.status).toBe('registered');
+      expect(res.body.data.event_id).toBe(testEventId);
+      expect(res.body.data.user_id).toBe(memberUserId);
+    });
+
+    it('allows authenticated member to cancel their event registration', async () => {
+      const res = await request(app.getHttpServer())
+        .post(`/api/events/${testEventId}/cancel`)
+        .set('Cookie', [memberSessionCookie, csrfCookie])
+        .set('x-csrf-token', csrfToken)
+        .send({})
+        .expect(200);
+
+      expect(res.body.message).toContain('cancelled');
+    });
+
+    it('blocks attendee who has already attended from cancelling with 400 CANNOT_CANCEL_ATTENDED (TASK-014 / B18 / F10)', async () => {
+      // 1. Re-register member
+      await request(app.getHttpServer())
+        .post(`/api/events/${testEventId}/register`)
+        .set('Cookie', [memberSessionCookie, csrfCookie])
+        .set('x-csrf-token', csrfToken)
+        .send({ notes: 'Attending symposium' })
+        .expect(200);
+
+      // 2. Simulate attendance check-in (status = attended)
+      await prisma.registration.updateMany({
+        where: { eventId: testEventId, userId: memberUserId },
+        data: { status: RegistrationStatus.ATTENDED },
+      });
+
+      // 3. Attempting to cancel must be blocked
+      const cancelRes = await request(app.getHttpServer())
+        .post(`/api/events/${testEventId}/cancel`)
+        .set('Cookie', [memberSessionCookie, csrfCookie])
+        .set('x-csrf-token', csrfToken)
+        .send({})
+        .expect(400);
+
+      expect(cancelRes.body.error.code).toBe(ErrorCode.CANNOT_CANCEL_ATTENDED);
+    });
+
+    it('blocks attendee who has already attended from re-registering with 409 ALREADY_ATTENDED (TASK-014 / B18 / F10)', async () => {
+      // Member is currently marked ATTENDED
+      const regRes = await request(app.getHttpServer())
+        .post(`/api/events/${testEventId}/register`)
+        .set('Cookie', [memberSessionCookie, csrfCookie])
+        .set('x-csrf-token', csrfToken)
+        .send({ notes: 'Attempting duplicate registration' })
+        .expect(409);
+
+      expect(regRes.body.error.code).toBe(ErrorCode.ALREADY_ATTENDED);
+    });
+
+    it('enforces capacity when attendee is ATTENDED and places subsequent registrant on waitlist (TASK-014 / B18 / F10)', async () => {
+      // 1. Set event capacity to 1 so the attended member saturates the event
+      await prisma.event.update({
+        where: { id: testEventId },
+        data: { capacity: 1 },
+      });
+
+      // 2. Create second member user
+      const user2 = await prisma.user.create({
+        data: {
+          email: 'member2.capacity@gcet.ac.in',
+          name: 'Second Member',
+          passwordHash: 'dummy',
+          status: UserStatus.ACTIVE,
+        },
+      });
+
+      await prisma.roleAssignment.create({
+        data: {
+          userId: user2.id,
+          roleId: memberRoleId,
+        },
+      });
+
+      // 3. Create session for user2
+      const rawToken2 = generateSecureToken();
+      const tokenHash2 = hashToken(rawToken2);
+      await prisma.session.create({
+        data: {
+          userId: user2.id,
+          tokenHash: tokenHash2,
+          expiresAt: new Date(Date.now() + 86400000),
+        },
+      });
+      const cookie2 = `csi_session=${rawToken2}; Path=/; HttpOnly; SameSite=Strict`;
+
+      // 4. User 2 registers: since capacity = 1 and user 1 is ATTENDED (which consumes a seat),
+      // User 2 must be placed on WAITLISTED, NOT registered!
+      const res = await request(app.getHttpServer())
+        .post(`/api/events/${testEventId}/register`)
+        .set('Cookie', [cookie2, csrfCookie])
+        .set('x-csrf-token', csrfToken)
+        .send({})
+        .expect(200);
+
+      expect(res.body.data.status).toBe(RegistrationStatus.WAITLISTED);
+      expect(res.body.data.message).toContain('waitlist');
+    });
+
+    it('prevents capacity overflow during concurrent registrations with active attendees (TASK-014 / B18 / F10)', async () => {
+      // 1. Create dedicated event with capacity = 3
+      const concEvent = await prisma.event.create({
+        data: {
+          title: 'Concurrency Capacity Event',
+          slug: 'concurrency-capacity-event',
+          category: 'workshop',
+          description: 'Testing concurrency capacity limits',
+          state: 'published',
+          startsAt: new Date(Date.now() + 86400000),
+          endsAt: new Date(Date.now() + 90000000),
+          capacity: 3,
+        },
+      });
+
+      // 2. User 1 is already checked in (ATTENDED) - consuming 1 of the 3 seats
+      const attendedUser = await prisma.user.create({
+        data: {
+          email: 'attended.conc@gcet.ac.in',
+          name: 'Attended Member',
+          passwordHash: 'dummy',
+          status: UserStatus.ACTIVE,
+        },
+      });
+      await prisma.registration.create({
+        data: {
+          eventId: concEvent.id,
+          userId: attendedUser.id,
+          status: RegistrationStatus.ATTENDED,
+        },
+      });
+
+      // 3. Create 4 distinct candidate members
+      const candidates: { cookie: string; id: string }[] = [];
+      for (let i = 1; i <= 4; i++) {
+        const cand = await prisma.user.create({
+          data: {
+            email: `candidate${i}.conc@gcet.ac.in`,
+            name: `Candidate ${i}`,
+            passwordHash: 'dummy',
+            status: UserStatus.ACTIVE,
+          },
+        });
+        await prisma.roleAssignment.create({
+          data: {
+            userId: cand.id,
+            roleId: memberRoleId,
+          },
+        });
+        const token = generateSecureToken();
+        await prisma.session.create({
+          data: {
+            userId: cand.id,
+            tokenHash: hashToken(token),
+            expiresAt: new Date(Date.now() + 86400000),
+          },
+        });
+        candidates.push({
+          id: cand.id,
+          cookie: `csi_session=${token}; Path=/; HttpOnly; SameSite=Strict`,
+        });
+      }
+
+      // 4. Fire 4 simultaneous registration requests under load
+      const results = await Promise.all(
+        candidates.map((cand) =>
+          request(app.getHttpServer())
+            .post(`/api/events/${concEvent.id}/register`)
+            .set('Cookie', [cand.cookie, csrfCookie])
+            .set('x-csrf-token', csrfToken)
+            .send({}),
+        ),
+      );
+
+      for (const res of results) {
+        expect(res.status).toBe(200);
+      }
+
+      const registeredCount = results.filter((r) => r.body.data.status === RegistrationStatus.REGISTERED).length;
+      const waitlistedCount = results.filter((r) => r.body.data.status === RegistrationStatus.WAITLISTED).length;
+
+      // Exactly 2 of the 4 could be seated (since capacity = 3 and 1 seat was ATTENDED)
+      expect(registeredCount).toBe(2);
+      expect(waitlistedCount).toBe(2);
+
+      // Verify total seat-consuming records in DB equals exactly event capacity (3)
+      const totalSeatConsuming = await prisma.registration.count({
+        where: {
+          eventId: concEvent.id,
+          status: { in: [RegistrationStatus.REGISTERED, RegistrationStatus.ATTENDED] },
+        },
+      });
+      expect(totalSeatConsuming).toBe(3);
+    });
+
+    it('rejects member registration for event in terminal state COMPLETED (TASK-016 / F12)', async () => {
+      const completedEvent = await prisma.event.create({
+        data: {
+          title: 'Member Audit Completed Event',
+          slug: 'member-audit-completed-event',
+          category: 'workshop',
+          description: 'Testing member terminal state',
+          state: 'completed',
+          startsAt: new Date(Date.now() - 86400000),
+          endsAt: new Date(Date.now() - 3600000),
+          capacity: 10,
+        },
+      });
+
+      const res = await request(app.getHttpServer())
+        .post(`/api/events/${completedEvent.id}/register`)
+        .set('Cookie', [memberSessionCookie, csrfCookie])
+        .set('x-csrf-token', csrfToken)
+        .send({})
+        .expect(400);
+
+      expect(res.body.error.code).toBe(ErrorCode.EVENT_NOT_LIVE);
+      expect(res.body.error.message).toContain('not accepted');
+    });
+
+    it('rejects member registration for past concluded event without explicit windows (TASK-016 / F12)', async () => {
+      const pastEvent = await prisma.event.create({
+        data: {
+          title: 'Member Audit Past Event',
+          slug: 'member-audit-past-event',
+          category: 'workshop',
+          description: 'Testing member concluded event without windows',
+          state: 'published',
+          startsAt: new Date(Date.now() - 86400000),
+          endsAt: new Date(Date.now() - 10000),
+          capacity: 10,
+        },
+      });
+
+      const res = await request(app.getHttpServer())
+        .post(`/api/events/${pastEvent.id}/register`)
+        .set('Cookie', [memberSessionCookie, csrfCookie])
+        .set('x-csrf-token', csrfToken)
+        .send({})
+        .expect(400);
+
+      expect(res.body.error.code).toBe(ErrorCode.EVENT_NOT_LIVE);
+      expect(res.body.error.message).toContain('already ended');
+    });
+
+    it('promotes earliest waitlisted guest when guest was queued chronologically before member upon seat cancellation (TASK-017 / F13)', async () => {
+      // 1. Create dedicated event with capacity = 1
+      const promoEvent = await prisma.event.create({
+        data: {
+          title: 'Waitlist FIFO Event',
+          slug: 'waitlist-fifo-event',
+          category: 'workshop',
+          description: 'Testing FIFO waitlist promotion',
+          state: 'published',
+          startsAt: new Date(Date.now() + 86400000),
+          endsAt: new Date(Date.now() + 90000000),
+          capacity: 1,
+        },
+      });
+
+      // 2. Member 1 registers and takes the only seat
+      const regRes = await request(app.getHttpServer())
+        .post(`/api/events/${promoEvent.id}/register`)
+        .set('Cookie', [memberSessionCookie, csrfCookie])
+        .set('x-csrf-token', csrfToken)
+        .send({})
+        .expect(200);
+      expect(regRes.body.data.status).toBe(RegistrationStatus.REGISTERED);
+
+      // 3. Guest A registers (event is at capacity 1/1) -> placed on waitlist at T1
+      const guestRes = await request(app.getHttpServer())
+        .post(`/api/events/${promoEvent.id}/guests`)
+        .send({
+          name: 'Early Guest',
+          email: 'early.guest.fifo@example.com',
+          college: 'GCET',
+          phone: '+919876543210',
+          consent_data_processing: true,
+        })
+        .expect(200);
+      expect(guestRes.body.data.status).toBe(RegistrationStatus.WAITLISTED);
+
+      // 4. Member 2 registers at T2 (later) -> placed on waitlist at T2
+      await new Promise((r) => setTimeout(r, 50));
+      const user2 = await prisma.user.create({
+        data: {
+          email: 'member.later.fifo@gcet.ac.in',
+          name: 'Later Member',
+          passwordHash: 'dummy',
+          status: UserStatus.ACTIVE,
+        },
+      });
+      await prisma.roleAssignment.create({
+        data: { userId: user2.id, roleId: memberRoleId },
+      });
+      const rawToken2 = generateSecureToken();
+      await prisma.session.create({
+        data: {
+          userId: user2.id,
+          tokenHash: hashToken(rawToken2),
+          expiresAt: new Date(Date.now() + 86400000),
+        },
+      });
+      const cookie2 = `csi_session=${rawToken2}; Path=/; HttpOnly; SameSite=Strict`;
+
+      const member2Res = await request(app.getHttpServer())
+        .post(`/api/events/${promoEvent.id}/register`)
+        .set('Cookie', [cookie2, csrfCookie])
+        .set('x-csrf-token', csrfToken)
+        .send({})
+        .expect(200);
+      expect(member2Res.body.data.status).toBe(RegistrationStatus.WAITLISTED);
+
+      // 5. Member 1 cancels registration: should promote Guest A (earlier) instead of Member 2 (later)
+      const cancelRes = await request(app.getHttpServer())
+        .post(`/api/events/${promoEvent.id}/cancel`)
+        .set('Cookie', [memberSessionCookie, csrfCookie])
+        .set('x-csrf-token', csrfToken)
+        .send({})
+        .expect(200);
+
+      expect(cancelRes.body.promoted_waitlist_id).toBe(guestRes.body.data.id);
+
+      // 6. Verify in database: Guest A is REGISTERED, Member 2 remains WAITLISTED
+      const promotedGuest = await prisma.eventGuest.findUnique({
+        where: { id: guestRes.body.data.id },
+      });
+      expect(promotedGuest?.status).toBe(RegistrationStatus.REGISTERED);
+
+      const remainingWaitlistMember = await prisma.registration.findUnique({
+        where: { id: member2Res.body.data.id },
+      });
+      expect(remainingWaitlistMember?.status).toBe(RegistrationStatus.WAITLISTED);
+    });
+  });
+
+  describe('Guest Event Registration Windows & Terminal State Enforcement (TASK-015 / B18 / F11)', () => {
+    it('rejects guest registration for event in terminal state COMPLETED', async () => {
+      const completedEvent = await prisma.event.create({
+        data: {
+          title: 'Guest Audit Completed Event',
+          slug: 'guest-audit-completed-event',
+          category: 'workshop',
+          description: 'Testing guest terminal state',
+          state: 'completed',
+          startsAt: new Date(Date.now() - 86400000),
+          endsAt: new Date(Date.now() - 3600000),
+          capacity: 10,
+        },
+      });
+
+      const res = await request(app.getHttpServer())
+        .post(`/api/events/${completedEvent.id}/guests`)
+        .send({
+          name: 'Guest Tester',
+          email: 'guest.completed@example.com',
+          college: 'GCET',
+          phone: '+919876543210',
+          consent_data_processing: true,
+        })
+        .expect(400);
+
+      expect(res.body.error.code).toBe(ErrorCode.EVENT_NOT_LIVE);
+      expect(res.body.error.message).toContain('not accepted');
+    });
+
+    it('rejects guest registration for past concluded event', async () => {
+      const pastEvent = await prisma.event.create({
+        data: {
+          title: 'Guest Audit Past Event',
+          slug: 'guest-audit-past-event',
+          category: 'workshop',
+          description: 'Testing guest concluded event',
+          state: 'published',
+          startsAt: new Date(Date.now() - 86400000),
+          endsAt: new Date(Date.now() - 10000),
+          capacity: 10,
+        },
+      });
+
+      const res = await request(app.getHttpServer())
+        .post(`/api/events/${pastEvent.id}/guests`)
+        .send({
+          name: 'Guest Tester',
+          email: 'guest.past@example.com',
+          college: 'GCET',
+          phone: '+919876543210',
+          consent_data_processing: true,
+        })
+        .expect(400);
+
+      expect(res.body.error.code).toBe(ErrorCode.EVENT_NOT_LIVE);
+      expect(res.body.error.message).toContain('already ended');
+    });
+
+    it('rejects guest registration before registration window opens', async () => {
+      const futureWindow = await prisma.event.create({
+        data: {
+          title: 'Guest Audit Future Window Event',
+          slug: 'guest-audit-future-window-event',
+          category: 'workshop',
+          description: 'Testing guest window open',
+          state: 'published',
+          startsAt: new Date(Date.now() + 86400000),
+          endsAt: new Date(Date.now() + 90000000),
+          registrationOpensAt: new Date(Date.now() + 3600000),
+          capacity: 10,
+        },
+      });
+
+      const res = await request(app.getHttpServer())
+        .post(`/api/events/${futureWindow.id}/guests`)
+        .send({
+          name: 'Guest Tester',
+          email: 'guest.future@example.com',
+          college: 'GCET',
+          phone: '+919876543210',
+          consent_data_processing: true,
+        })
+        .expect(400);
+
+      expect(res.body.error.code).toBe(ErrorCode.REGISTRATION_CLOSED);
+      expect(res.body.error.message).toContain('not opened yet');
+    });
+
+    it('rejects guest registration after registration window closes', async () => {
+      const closedWindow = await prisma.event.create({
+        data: {
+          title: 'Guest Audit Closed Window Event',
+          slug: 'guest-audit-closed-window-event',
+          category: 'workshop',
+          description: 'Testing guest window close',
+          state: 'published',
+          startsAt: new Date(Date.now() + 86400000),
+          endsAt: new Date(Date.now() + 90000000),
+          registrationOpensAt: new Date(Date.now() - 7200000),
+          registrationClosesAt: new Date(Date.now() - 3600000),
+          capacity: 10,
+        },
+      });
+
+      const res = await request(app.getHttpServer())
+        .post(`/api/events/${closedWindow.id}/guests`)
+        .send({
+          name: 'Guest Tester',
+          email: 'guest.closed@example.com',
+          college: 'GCET',
+          phone: '+919876543210',
+          consent_data_processing: true,
+        })
+        .expect(400);
+
+      expect(res.body.error.code).toBe(ErrorCode.REGISTRATION_CLOSED);
+      expect(res.body.error.message).toContain('closed');
+    });
+
+    it('accepts guest registration within open registration window', async () => {
+      const activeEvent = await prisma.event.create({
+        data: {
+          title: 'Guest Audit Active Event',
+          slug: 'guest-audit-active-event',
+          category: 'workshop',
+          description: 'Testing guest successful registration',
+          state: 'published',
+          startsAt: new Date(Date.now() + 86400000),
+          endsAt: new Date(Date.now() + 90000000),
+          registrationOpensAt: new Date(Date.now() - 3600000),
+          registrationClosesAt: new Date(Date.now() + 3600000),
+          capacity: 10,
+        },
+      });
+
+      const res = await request(app.getHttpServer())
+        .post(`/api/events/${activeEvent.id}/guests`)
+        .send({
+          name: 'Guest Tester',
+          email: 'guest.active@example.com',
+          college: 'GCET',
+          phone: '+919876543210',
+          consent_data_processing: true,
+        })
+        .expect(200);
+
+      expect(res.body.data.status).toBe(RegistrationStatus.REGISTERED);
+      expect(res.body.data.message).toContain('confirmed successfully');
+
+      // Verify guest record exists in database
+      const guest = await prisma.eventGuest.findUnique({
+        where: {
+          event_guest_unique: {
+            eventId: activeEvent.id,
+            email: 'guest.active@example.com',
+          },
+        },
+      });
+      expect(guest).not.toBeNull();
+      expect(guest?.status).toBe(RegistrationStatus.REGISTERED);
+    });
+  });
+
   afterAll(async () => {
     await prisma.termRollover.deleteMany();
     await prisma.termSnapshot.deleteMany();
@@ -259,6 +814,7 @@ describe('RBAC & Audit Trail Subsystem (E2E) (ARCH-05, ARCH-06, SEC-23)', () => 
     await prisma.registration.deleteMany();
     await prisma.eventGuest.deleteMany();
     await prisma.event.deleteMany();
+    await prisma.venue.deleteMany();
     await prisma.session.deleteMany();
     await prisma.verificationToken.deleteMany();
     await prisma.passwordResetToken.deleteMany();

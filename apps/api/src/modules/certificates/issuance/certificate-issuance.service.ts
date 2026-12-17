@@ -145,9 +145,9 @@ export class CertificateIssuanceService {
         day: 'numeric',
       });
 
-    // 6. Transactional Batch and Certificate Records Creation
-    const { batch, createdCount } = await this.prisma.$transaction(async (tx) => {
-      const newBatch = await tx.certificateBatch.create({
+    // 6. Transactional Batch, Certificate Records, Audit Log & Idempotency Key Creation (TASK-030 / F23)
+    const { batch, response } = await this.prisma.$transaction(async (tx) => {
+      let currentBatch = await tx.certificateBatch.create({
         data: {
           eventId: input.eventId,
           templateId: input.templateId,
@@ -168,90 +168,111 @@ export class CertificateIssuanceService {
           input.certificateType,
         );
 
+        const isMember = p.recipientType === 'member';
+
         return {
-          batchId: newBatch.id,
+          batchId: currentBatch.id,
           eventId: input.eventId,
           recipientType: p.recipientType,
-          recipientId: p.recipientId,
+          recipientId: isMember ? (p.recipientId ?? null) : null,
+          guestRecipientId: !isMember ? (p.guestRecipientId ?? null) : null,
           recipientEmail: p.recipientEmail,
           recipientName: p.recipientName,
           certificateType: input.certificateType,
           certificateNumber: certNumber,
           issueDate,
           achievement: p.achievement,
-          metadata: p.customPlaceholders ? (p.customPlaceholders as unknown as Prisma.InputJsonValue) : undefined,
+          metadata: {
+            collegeName: p.collegeName,
+            ...(p.customPlaceholders || {}),
+          } as unknown as Prisma.InputJsonValue,
           status: CertificateStatus.PENDING,
         };
       });
 
-      // Insert certificate records in bulk
-      await tx.certificate.createMany({
+      // Insert certificate records in bulk and capture actual inserted count
+      const insertResult = await tx.certificate.createMany({
         data: certRecords,
         skipDuplicates: true,
       });
+      const createdCount = insertResult?.count ?? 0;
 
-      // Create Audit Log
+      if (createdCount === 0) {
+        throw new BadRequestException(
+          `All ${participants.length} eligible participants already have a certificate of type '${input.certificateType}' for this event.`,
+        );
+      }
+
+      // Reconcile persisted batch totalCount if any concurrent duplicates were skipped
+      if (createdCount !== eligibleToCreate.length) {
+        currentBatch = await tx.certificateBatch.update({
+          where: { id: currentBatch.id },
+          data: { totalCount: createdCount },
+        });
+      }
+
+      // Create Audit Log with actual inserted count
       await tx.auditLog.create({
         data: {
           actorId,
           action: 'CERTIFICATE_BATCH_CREATED',
           targetType: 'certificate_batch',
-          targetId: newBatch.id,
+          targetId: currentBatch.id,
           ip: clientIp,
           afterJson: {
-            batch_id: newBatch.id,
+            batch_id: currentBatch.id,
             event_id: input.eventId,
             event_title: event.title,
             certificate_type: input.certificateType,
-            recipient_count: eligibleToCreate.length,
+            recipient_count: createdCount,
             eligibility_mode: input.eligibilityMode,
           },
         },
       });
 
-      return { batch: newBatch, createdCount: eligibleToCreate.length };
+      const batchResponse: CertificateBatchResponse = {
+        id: currentBatch.id,
+        eventId: currentBatch.eventId,
+        templateId: currentBatch.templateId,
+        certificateType: currentBatch.certificateType,
+        status: BatchStatus.PENDING,
+        totalCount: createdCount,
+        successCount: 0,
+        failedCount: 0,
+        progressPercent: 0,
+        createdById: currentBatch.createdById,
+        failureReason: null,
+        createdAt: currentBatch.createdAt.toISOString(),
+        updatedAt: currentBatch.updatedAt.toISOString(),
+        completedAt: null,
+      };
+
+      // Store Idempotency Key response atomically inside the primary transaction
+      if (input.idempotencyKey) {
+        const requestHash = createHash('sha256')
+          .update(JSON.stringify(input))
+          .digest('hex');
+
+        await tx.idempotencyKey.upsert({
+          where: { key: input.idempotencyKey },
+          update: {
+            response: batchResponse as unknown as Prisma.InputJsonValue,
+            statusCode: 201,
+          },
+          create: {
+            key: input.idempotencyKey,
+            userId: actorId,
+            route: '/api/certificates/batches',
+            requestHash,
+            response: batchResponse as unknown as Prisma.InputJsonValue,
+            statusCode: 201,
+            expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours TTL
+          },
+        });
+      }
+
+      return { batch: currentBatch, response: batchResponse };
     });
-
-    const response: CertificateBatchResponse = {
-      id: batch.id,
-      eventId: batch.eventId,
-      templateId: batch.templateId,
-      certificateType: batch.certificateType,
-      status: BatchStatus.PENDING,
-      totalCount: createdCount,
-      successCount: 0,
-      failedCount: 0,
-      progressPercent: 0,
-      createdById: batch.createdById,
-      failureReason: null,
-      createdAt: batch.createdAt.toISOString(),
-      updatedAt: batch.updatedAt.toISOString(),
-      completedAt: null,
-    };
-
-    // Store Idempotency Key response if requested
-    if (input.idempotencyKey) {
-      const requestHash = createHash('sha256')
-        .update(JSON.stringify(input))
-        .digest('hex');
-
-      await this.prisma.idempotencyKey.upsert({
-        where: { key: input.idempotencyKey },
-        update: {
-          response: response as unknown as Prisma.InputJsonValue,
-          statusCode: 201,
-        },
-        create: {
-          key: input.idempotencyKey,
-          userId: actorId,
-          route: '/api/certificates/batches',
-          requestHash,
-          response: response as unknown as Prisma.InputJsonValue,
-          statusCode: 201,
-          expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours TTL
-        },
-      });
-    }
 
     // 7. Dispatch Asynchronous Background Processing
     this.batchProcessor.dispatchBatch(batch.id);
@@ -501,6 +522,7 @@ export class CertificateIssuanceService {
       eventId: c.eventId,
       recipientType: c.recipientType,
       recipientId: c.recipientId,
+      guestRecipientId: (c as { guestRecipientId?: string | null }).guestRecipientId ?? null,
       recipientEmail: c.recipientEmail,
       recipientName: c.recipientName,
       certificateType: c.certificateType,

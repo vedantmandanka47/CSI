@@ -4,6 +4,7 @@ import {
   Post,
   Body,
   Param,
+  ParseUUIDPipe,
   Query,
   Headers,
   Req,
@@ -29,6 +30,7 @@ import {
   Authenticated,
   ReqUser,
 } from '../../../common/decorators/index.js';
+import { buildContentDispositionHeader } from '../../../common/utils/content-disposition.util.js';
 import { CertificateTemplateEngineService } from '../templates/certificate-template-engine.service.js';
 import { CertificateIssuanceService } from '../issuance/certificate-issuance.service.js';
 import { CertificateBatchProcessorService } from '../batches/certificate-batch-processor.service.js';
@@ -141,7 +143,10 @@ export class CertificatesController {
     );
 
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', 'inline; filename="certificate-preview.pdf"');
+    res.setHeader(
+      'Content-Disposition',
+      buildContentDispositionHeader('certificate-preview.pdf', 'inline'),
+    );
     res.setHeader('Content-Length', rendered.pdfBuffer.length);
     return res.status(HttpStatus.OK).send(rendered.pdfBuffer);
   }
@@ -170,7 +175,10 @@ export class CertificatesController {
 
     const safeName = data.recipient_name.replace(/[^a-zA-Z0-9_-]/g, '_');
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="certificate-${safeName}.pdf"`);
+    res.setHeader(
+      'Content-Disposition',
+      buildContentDispositionHeader(`certificate-${safeName}.pdf`, 'attachment'),
+    );
     res.setHeader('Content-Length', rendered.pdfBuffer.length);
     return res.status(HttpStatus.OK).send(rendered.pdfBuffer);
   }
@@ -228,7 +236,7 @@ export class CertificatesController {
    */
   @RequirePermission(PermissionCode.CERT_GENERATE)
   @Get('batches/:id')
-  async getBatchDetails(@Param('id') id: string) {
+  async getBatchDetails(@Param('id', ParseUUIDPipe) id: string) {
     return this.issuanceService.getBatchDetails(id);
   }
 
@@ -238,7 +246,7 @@ export class CertificatesController {
   @RequirePermission(PermissionCode.CERT_GENERATE)
   @Get('batches/:id/certificates')
   async listBatchCertificates(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
@@ -253,7 +261,7 @@ export class CertificatesController {
   @RequirePermission(PermissionCode.CERT_GENERATE)
   @Post('batches/:id/retry')
   async retryBatch(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() body: unknown,
   ) {
     const parseResult = RetryBatchInputSchema.safeParse(body || {});
@@ -285,7 +293,7 @@ export class CertificatesController {
   @Authenticated()
   @Get(':id/download')
   async downloadCertificate(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @ReqUser() currentUser: CurrentUser,
     @Res() res: Response,
   ) {
@@ -295,7 +303,10 @@ export class CertificatesController {
     );
 
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader(
+      'Content-Disposition',
+      buildContentDispositionHeader(filename, 'attachment'),
+    );
     res.setHeader('Content-Length', pdfBuffer.length);
     return res.status(HttpStatus.OK).send(pdfBuffer);
   }

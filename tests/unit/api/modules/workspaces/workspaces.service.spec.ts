@@ -356,5 +356,89 @@ describe('WorkspacesService (Unit)', () => {
       expect(result.currentUserAccess.capabilities.canManageRoster).toBe(true);
       expect(result.currentUserAccess.capabilities.canExportData).toBe(true);
     });
+
+    it('redacts member avatarUrl in workspace roster when photoConsent is false for other users (TASK-043 / F32)', async () => {
+      mockPrisma.committee.findUnique.mockResolvedValue(mockTechnicalCommittee);
+      mockPrisma.user.findUnique.mockResolvedValue({ id: 'user-viewer', status: 'active' });
+      mockPrisma.roleAssignment.findMany
+        .mockResolvedValueOnce([
+          {
+            id: 'ra-viewer',
+            committeeId: mockTechnicalCommittee.id,
+            role: { code: RoleCode.CORE },
+            termStart: new Date('2026-08-01T00:00:00Z'),
+            termEnd: null,
+          },
+        ])
+        .mockResolvedValueOnce([
+          {
+            id: 'ra-viewer',
+            userId: 'user-viewer',
+            role: { code: RoleCode.CORE },
+            termStart: new Date('2026-08-01T00:00:00Z'),
+            termEnd: null,
+            user: {
+              id: 'user-viewer',
+              name: 'Viewer Self',
+              email: 'viewer@gcet.edu.in',
+              branch: 'IT',
+              year: 3,
+              photo: 'https://storage.gcet.ac.in/viewer.jpg',
+              photoConsent: false,
+              status: 'active',
+            },
+          },
+          {
+            id: 'ra-no-consent',
+            userId: 'user-no-consent',
+            role: { code: RoleCode.COMMITTEE },
+            termStart: new Date('2026-08-01T00:00:00Z'),
+            termEnd: null,
+            user: {
+              id: 'user-no-consent',
+              name: 'No Consent Member',
+              email: 'noconsent@gcet.edu.in',
+              branch: 'CE',
+              year: 2,
+              photo: 'https://storage.gcet.ac.in/private.jpg',
+              photoConsent: false,
+              status: 'active',
+            },
+          },
+          {
+            id: 'ra-consented',
+            userId: 'user-consented',
+            role: { code: RoleCode.COMMITTEE },
+            termStart: new Date('2026-08-01T00:00:00Z'),
+            termEnd: null,
+            user: {
+              id: 'user-consented',
+              name: 'Consented Member',
+              email: 'consented@gcet.edu.in',
+              branch: 'CE',
+              year: 2,
+              photo: 'https://storage.gcet.ac.in/public.jpg',
+              photoConsent: true,
+              status: 'active',
+            },
+          },
+        ]);
+      mockPrisma.event.findMany.mockResolvedValue([]);
+      mockPrisma.attendanceSession.findMany.mockResolvedValue([]);
+
+      const result = await service.getWorkspaceDetails(
+        'user-viewer',
+        [RoleCode.CORE],
+        'technical',
+      );
+
+      const viewerMember = result.members.find((m) => m.userId === 'user-viewer');
+      const noConsentMember = result.members.find((m) => m.userId === 'user-no-consent');
+      const consentedMember = result.members.find((m) => m.userId === 'user-consented');
+
+      expect(viewerMember?.avatarUrl).toBe('https://storage.gcet.ac.in/viewer.jpg');
+      expect(noConsentMember?.avatarUrl).toBeNull();
+      expect(consentedMember?.avatarUrl).toBe('https://storage.gcet.ac.in/public.jpg');
+    });
   });
 });

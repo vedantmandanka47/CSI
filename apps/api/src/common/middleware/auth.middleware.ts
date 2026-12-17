@@ -3,6 +3,11 @@ import { Request, Response, NextFunction } from 'express';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { hashToken } from '../crypto/tokens.js';
 import { RoleCode, computeEffectivePermissions } from '@csi/shared';
+import { resolveAuthorizedPhotoUrl } from '../utils/photo-consent.util.js';
+import {
+  buildActiveRoleAssignmentWhere,
+  extractActiveRoleCodes,
+} from '../utils/role-tenure.util.js';
 
 @Injectable()
 export class AuthMiddleware implements NestMiddleware {
@@ -17,6 +22,7 @@ export class AuthMiddleware implements NestMiddleware {
         return next();
       }
 
+      const now = new Date();
       const tokenHash = hashToken(token);
       const session = await this.prisma.session.findUnique({
         where: { tokenHash },
@@ -24,10 +30,7 @@ export class AuthMiddleware implements NestMiddleware {
           user: {
             include: {
               roleAssignments: {
-                where: {
-                  termStart: { lte: new Date() },
-                  OR: [{ termEnd: null }, { termEnd: { gte: new Date() } }],
-                },
+                where: buildActiveRoleAssignmentWhere(now),
                 include: { role: true },
               },
             },
@@ -35,7 +38,7 @@ export class AuthMiddleware implements NestMiddleware {
         },
       });
 
-      if (!session || session.revokedAt || session.expiresAt < new Date()) {
+      if (!session || session.revokedAt || session.expiresAt < now) {
         return next();
       }
 
@@ -44,8 +47,9 @@ export class AuthMiddleware implements NestMiddleware {
         return next();
       }
 
-      const activeRoles = user.roleAssignments.map((ra) => ra.role.code as RoleCode);
-      const roles: RoleCode[] = activeRoles.length > 0 ? activeRoles : [RoleCode.MEMBER];
+      const roles = extractActiveRoleCodes(user.roleAssignments, now, {
+        fallbackToMember: true,
+      }) as RoleCode[];
       const permissions = Array.from(computeEffectivePermissions(roles));
 
       const reqWithAuth = req as Request & { user?: unknown; sessionId?: string };
@@ -55,7 +59,13 @@ export class AuthMiddleware implements NestMiddleware {
         full_name: user.name,
         status: user.status,
         enrollment_no: user.enrollmentNo,
-        avatar_url: user.photo,
+        avatar_url: resolveAuthorizedPhotoUrl({
+          photo: user.photo,
+          photoConsent: user.photoConsent,
+          targetUserId: user.id,
+          viewerUserId: user.id,
+          allowSelf: true,
+        }),
         roles,
         permissions,
       };

@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Param,
+  ParseUUIDPipe,
   Body,
   Res,
   Req,
@@ -18,6 +19,7 @@ import {
   RequirePermission,
   ReqUser,
 } from '../../../common/decorators/index.js';
+import { buildContentDispositionHeader } from '../../../common/utils/content-disposition.util.js';
 import {
   CurrentUser,
   PermissionCode,
@@ -30,6 +32,7 @@ import { PassportAggregationService } from '../services/passport-aggregation.ser
 import { PassportExportService } from '../services/passport-export.service.js';
 import { PassportVerificationService } from '../services/passport-verification.service.js';
 import { PublicVerificationRateLimitGuard } from '../../certificates/verification/public-verification-rate-limit.guard.js';
+import { RateLimiterService } from '../../../common/services/rate-limiter.service.js';
 
 @Controller('passports')
 export class PassportsController {
@@ -37,6 +40,7 @@ export class PassportsController {
     private readonly aggregationService: PassportAggregationService,
     private readonly exportService: PassportExportService,
     private readonly verificationService: PassportVerificationService,
+    private readonly rateLimiter: RateLimiterService,
   ) {}
 
   /**
@@ -60,7 +64,7 @@ export class PassportsController {
   @Authenticated()
   @Get('user/:userId')
   async getStudentPassport(
-    @Param('userId') userId: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
     @ReqUser() currentUser: CurrentUser,
   ): Promise<StudentPassportResponse> {
     const isOwner = currentUser.id === userId;
@@ -86,7 +90,7 @@ export class PassportsController {
   @Authenticated()
   @Post('user/:userId/export')
   async exportStudentPassport(
-    @Param('userId') userId: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
     @ReqUser() currentUser: CurrentUser,
     @Res() res: Response,
   ) {
@@ -102,13 +106,18 @@ export class PassportsController {
       });
     }
 
+    await this.rateLimiter.assertLimit(`passport-export:${currentUser.id}`, 10, 60 * 1000);
+
     const { pdfBuffer, filename } = await this.exportService.exportPassport(
       userId,
       currentUser,
     );
 
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader(
+      'Content-Disposition',
+      buildContentDispositionHeader(filename, 'attachment'),
+    );
     res.setHeader('Content-Length', pdfBuffer.length);
     return res.status(HttpStatus.OK).send(pdfBuffer);
   }
@@ -120,7 +129,7 @@ export class PassportsController {
   @Authenticated()
   @Get('download/:id')
   async downloadPassportById(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @ReqUser() currentUser: CurrentUser,
     @Res() res: Response,
   ) {
@@ -130,7 +139,10 @@ export class PassportsController {
     );
 
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader(
+      'Content-Disposition',
+      buildContentDispositionHeader(filename, 'attachment'),
+    );
     res.setHeader('Content-Length', pdfBuffer.length);
     return res.status(HttpStatus.OK).send(pdfBuffer);
   }
@@ -143,7 +155,7 @@ export class PassportsController {
   @RequirePermission(PermissionCode.CERT_GENERATE)
   @Post(':id/revoke')
   async revokePassport(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() body: unknown,
     @ReqUser() currentUser: CurrentUser,
     @Req() req: Request,

@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     'Official web platform of Computer Society of India Student Branch at G H Patel College of Engineering & Technology, Vallabh Vidyanagar.',
 };
 
-async function getPublicStatus(): Promise<PublicStatusResponse> {
+async function getPublicStatus(): Promise<PublicStatusResponse | null> {
   const apiUrl = process.env.API_INTERNAL_URL || 'http://localhost:4000';
   try {
     const res = await fetch(`${apiUrl}/api/public/status`, {
@@ -29,22 +29,10 @@ async function getPublicStatus(): Promise<PublicStatusResponse> {
       return (await res.json()) as PublicStatusResponse;
     }
   } catch {
-    // Fallback for static build or offline environment
+    // Graceful degradation when backend is unreachable
   }
 
-  return {
-    aggregates: {
-      active_members: 120,
-      total_events: 15,
-      certificates_issued: 95,
-    },
-    membership_drive: {
-      is_open: true,
-      opens_at: '2026-07-15T00:00:00.000Z',
-      closes_at: '2026-10-31T23:59:59.000Z',
-      message: 'Annual student branch membership drive is currently open for GCET students.',
-    },
-  };
+  return null;
 }
 
 export default async function HomePage() {
@@ -53,21 +41,27 @@ export default async function HomePage() {
   const metrics = [
     {
       label: 'Active Student Members',
-      value: status.aggregates.active_members,
+      value: status ? status.aggregates.active_members : null,
       suffix: '+',
-      description: 'Verified engineering undergraduates',
+      description: status
+        ? 'Verified engineering undergraduates'
+        : 'Live metrics temporarily unavailable',
     },
     {
       label: 'Technical Sessions & Labs',
-      value: status.aggregates.total_events > 0 ? status.aggregates.total_events : 14,
+      value: status ? status.aggregates.total_events : null,
       suffix: '+',
-      description: 'Hands-on symposiums & sprints',
+      description: status
+        ? 'Hands-on symposiums & sprints'
+        : 'Live metrics temporarily unavailable',
     },
     {
       label: 'Issued Credentials',
-      value: status.aggregates.certificates_issued > 0 ? status.aggregates.certificates_issued : 85,
+      value: status ? status.aggregates.certificates_issued : null,
       suffix: '+',
-      description: 'Cryptographically verifiable passes',
+      description: status
+        ? 'Cryptographically verifiable passes'
+        : 'Live metrics temporarily unavailable',
     },
   ];
 
@@ -167,7 +161,11 @@ export default async function HomePage() {
                     <div className="flex justify-between py-1">
                       <span className="text-text-muted">Drive Status:</span>
                       <span className="font-semibold text-primary">
-                        {status.membership_drive.is_open ? 'Open' : 'Closed'}
+                        {status
+                          ? status.membership_drive.is_open
+                            ? 'Open'
+                            : 'Closed'
+                          : 'Temporarily unavailable'}
                       </span>
                     </div>
                   </div>
@@ -413,11 +411,17 @@ export default async function HomePage() {
                   Active Enrollment Window
                 </span>
                 <span className="text-xs font-medium text-primary">
-                  {status.membership_drive.is_open ? 'Window Open' : 'Window Closed'}
+                  {status
+                    ? status.membership_drive.is_open
+                      ? 'Window Open'
+                      : 'Window Closed'
+                    : 'Status Unavailable'}
                 </span>
               </div>
               <p className="text-xs text-text leading-relaxed">
-                {status.membership_drive.message}
+                {status
+                  ? status.membership_drive.message
+                  : 'Live membership drive status is temporarily unavailable. Please check back shortly.'}
               </p>
             </div>
 

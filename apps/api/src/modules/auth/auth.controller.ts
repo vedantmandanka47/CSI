@@ -19,11 +19,12 @@ import {
   VerifyEmailPayloadSchema,
   CurrentUser,
 } from '@csi/shared';
-import { Public, Authenticated, ReqUser, ExemptCsrf } from '../../common/decorators/index.js';
+import { Public, Authenticated, ReqUser, ExemptCsrf, NoStore } from '../../common/decorators/index.js';
 import { RateLimiterService } from '../../common/services/rate-limiter.service.js';
-import { generateSecureToken } from '../../common/crypto/tokens.js';
+import { getCsrfCookieName, signCsrfToken } from '../../common/crypto/tokens.js';
 import { env } from '../../config/env.js';
 
+@NoStore()
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -37,10 +38,10 @@ export class AuthController {
   @Public()
   @Get('csrf')
   getCsrfToken(@Res({ passthrough: true }) res: Response): { csrfToken: string } {
-    const csrfToken = generateSecureToken();
+    const csrfToken = signCsrfToken(env.CSRF_SECRET);
     const isProduction = env.NODE_ENV === 'production';
 
-    res.cookie('csi_csrf', csrfToken, {
+    res.cookie(getCsrfCookieName(isProduction), csrfToken, {
       httpOnly: false,
       secure: isProduction,
       sameSite: 'lax',
@@ -72,7 +73,7 @@ export class AuthController {
 
     const ip = req.ip || 'unknown-ip';
     // Rate limit: 5 signups per 15 minutes per IP (SEC-05)
-    this.rateLimiter.assertLimit(`signup:${ip}`, 5, 15 * 60 * 1000);
+    await this.rateLimiter.assertLimit(`signup:${ip}`, 5, 15 * 60 * 1000);
 
     return this.authService.signup(result.data, ip);
   }
@@ -95,6 +96,8 @@ export class AuthController {
     }
 
     const ip = req.ip || 'unknown-ip';
+    // Rate limit: 10 email verification attempts per 15 minutes per IP (TASK-045)
+    await this.rateLimiter.assertLimit(`verify-email:${ip}`, 10, 15 * 60 * 1000);
     return this.authService.verifyEmail(result.data.token, ip);
   }
 
@@ -120,14 +123,16 @@ export class AuthController {
     }
 
     const ip = req.ip || 'unknown-ip';
-    // Rate limit: 5 login attempts per 15 minutes per IP (SEC-05)
-    this.rateLimiter.assertLimit(`login:${ip}`, 5, 15 * 60 * 1000);
+    const normalizedEmail = result.data.email.trim().toLowerCase();
+    // Rate limit: 5 attempts per 15 minutes per email and 20 per 15 minutes per IP (SEC-05, TASK-045)
+    await this.rateLimiter.assertLimit(`login:email:${normalizedEmail}`, 5, 15 * 60 * 1000);
+    await this.rateLimiter.assertLimit(`login:ip:${ip}`, 20, 15 * 60 * 1000);
 
     const userAgent = req.headers['user-agent'];
     const authResult = await this.authService.login(result.data, ip, userAgent);
 
-    // Reset rate limit on successful credentials
-    this.rateLimiter.reset(`login:${ip}`);
+    // Reset only the per-email counter on successful credentials; do not reset IP counter on single success
+    await this.rateLimiter.reset(`login:email:${normalizedEmail}`);
 
     const isProduction = env.NODE_ENV === 'production';
 
@@ -140,9 +145,9 @@ export class AuthController {
       expires: authResult.expiresAt,
     });
 
-    // Refresh CSRF cookie alongside session
-    const csrfToken = generateSecureToken();
-    res.cookie('csi_csrf', csrfToken, {
+    // Refresh HMAC-signed CSRF cookie alongside session
+    const csrfToken = signCsrfToken(env.CSRF_SECRET);
+    res.cookie(getCsrfCookieName(isProduction), csrfToken, {
       httpOnly: false,
       secure: isProduction,
       sameSite: 'lax',
@@ -153,7 +158,6 @@ export class AuthController {
     return {
       message: 'Login successful',
       user: authResult.user,
-      sessionToken: authResult.sessionToken, // Also return in response body for programmatic/mobile clients
     };
   }
 
@@ -183,8 +187,9 @@ export class AuthController {
     await this.authService.logout(sessionId, user.id, ip);
 
     // Clear session and CSRF cookies
+    const isProduction = env.NODE_ENV === 'production';
     res.clearCookie('csi_session', { path: '/' });
-    res.clearCookie('csi_csrf', { path: '/' });
+    res.clearCookie(getCsrfCookieName(isProduction), { path: '/', secure: isProduction });
 
     return { message: 'Successfully logged out' };
   }
@@ -207,8 +212,10 @@ export class AuthController {
     }
 
     const ip = req.ip || 'unknown-ip';
-    // Rate limit: 3 requests per hour per email/IP (SEC-06)
-    this.rateLimiter.assertLimit(`forgot:${result.data.email}`, 3, 60 * 60 * 1000);
+    const normalizedEmail = result.data.email.trim().toLowerCase();
+    // Rate limit: 3 requests per hour per email and 10 per hour per IP (SEC-06, TASK-045)
+    await this.rateLimiter.assertLimit(`forgot:${normalizedEmail}`, 3, 60 * 60 * 1000);
+    await this.rateLimiter.assertLimit(`forgot:ip:${ip}`, 10, 60 * 60 * 1000);
 
     return this.authService.forgotPassword(result.data.email, ip);
   }
@@ -231,6 +238,8 @@ export class AuthController {
     }
 
     const ip = req.ip || 'unknown-ip';
+    // Rate limit: 5 password reset attempts per 15 minutes per IP (TASK-045)
+    await this.rateLimiter.assertLimit(`reset-password:${ip}`, 5, 15 * 60 * 1000);
     return this.authService.resetPassword(result.data.token, result.data.new_password, ip);
   }
 }

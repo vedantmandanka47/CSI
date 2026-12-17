@@ -2,6 +2,8 @@ import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { CsrfGuard } from '../../../../../apps/api/src/common/guards/csrf.guard.js';
 import { CSRF_EXEMPT_KEY } from '../../../../../apps/api/src/common/decorators/csrf-exempt.decorator.js';
+import { signCsrfToken } from '../../../../../apps/api/src/common/crypto/tokens.js';
+import { env } from '../../../../../apps/api/src/config/env.js';
 import { Request } from 'express';
 
 describe('CsrfGuard (ARCH-14, SEC-04, AUD-SEC-02)', () => {
@@ -77,11 +79,31 @@ describe('CsrfGuard (ARCH-14, SEC-04, AUD-SEC-02)', () => {
     expect(() => guard.canActivate(mockContext)).toThrow(ForbiddenException);
   });
 
-  it('allows POST when x-csrf-token header matches csi_csrf cookie', () => {
+  it('rejects matching but unsigned/forged CSRF token (TASK-047)', () => {
     mockRequest.method = 'POST';
     jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
-    mockRequest.cookies = { csi_csrf: 'valid-secret-123' };
-    mockRequest.headers = { 'x-csrf-token': 'valid-secret-123' };
+    mockRequest.cookies = { csi_csrf: 'unsigned-forged-token' };
+    mockRequest.headers = { 'x-csrf-token': 'unsigned-forged-token' };
+
+    expect(() => guard.canActivate(mockContext)).toThrow(ForbiddenException);
+  });
+
+  it('allows POST when x-csrf-token header matches HMAC-signed csi_csrf cookie', () => {
+    const signedToken = signCsrfToken(env.CSRF_SECRET);
+    mockRequest.method = 'POST';
+    jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+    mockRequest.cookies = { csi_csrf: signedToken };
+    mockRequest.headers = { 'x-csrf-token': signedToken };
+
+    expect(guard.canActivate(mockContext)).toBe(true);
+  });
+
+  it('allows POST when x-csrf-token header matches HMAC-signed __Host-csi_csrf cookie', () => {
+    const signedToken = signCsrfToken(env.CSRF_SECRET);
+    mockRequest.method = 'POST';
+    jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+    mockRequest.cookies = { '__Host-csi_csrf': signedToken };
+    mockRequest.headers = { 'x-csrf-token': signedToken };
 
     expect(guard.canActivate(mockContext)).toBe(true);
   });

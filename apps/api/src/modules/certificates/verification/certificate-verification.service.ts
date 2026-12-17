@@ -91,23 +91,32 @@ export class CertificateVerificationService {
       };
     }
 
-    // 6. Document Tamper & Integrity Check (SHA-256 match against disk storage)
-    if (certificate.storagePath && certificate.fileHash) {
-      const integrityOk = await this.storageService.verifyFileIntegrity(
-        certificate.storagePath,
-        certificate.fileHash,
+    // 6. Document Tamper & Integrity Check (fail closed if metadata missing or file altered/absent) (TASK-034 / F41)
+    if (!certificate.storagePath || !certificate.fileHash) {
+      this.logger.warn(
+        `Verification refused for certificate '${certificate.id}' (${certificate.certificateNumber}): missing storagePath or fileHash.`,
       );
+      return {
+        status: VerificationOutcome.INTEGRITY_MISMATCH,
+        isAuthentic: false,
+        message: 'Certificate integrity verification metadata is incomplete or unavailable.',
+      };
+    }
 
-      if (!integrityOk) {
-        this.logger.warn(
-          `Integrity mismatch detected during verification for certificate '${certificate.id}' (${certificate.certificateNumber})`,
-        );
-        return {
-          status: VerificationOutcome.INTEGRITY_MISMATCH,
-          isAuthentic: false,
-          message: 'Certificate integrity check failed. The document has been modified or corrupted.',
-        };
-      }
+    const integrityOk = await this.storageService.verifyFileIntegrity(
+      certificate.storagePath,
+      certificate.fileHash,
+    );
+
+    if (!integrityOk) {
+      this.logger.warn(
+        `Integrity mismatch detected during verification for certificate '${certificate.id}' (${certificate.certificateNumber})`,
+      );
+      return {
+        status: VerificationOutcome.INTEGRITY_MISMATCH,
+        isAuthentic: false,
+        message: 'Certificate integrity check failed. The document has been modified or corrupted.',
+      };
     }
 
     // 7. Authentic Verification Result

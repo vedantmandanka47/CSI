@@ -183,6 +183,28 @@ describe('M13 Certificate Verification & Revocation Services', () => {
       expect(result.message).toContain('integrity check failed');
     });
 
+    it('should fail closed with INTEGRITY_MISMATCH when storagePath or fileHash is missing (TASK-034 / F41)', async () => {
+      mockPrisma.certificate.findUnique.mockResolvedValueOnce({
+        ...mockCertRecord,
+        storagePath: null,
+      });
+
+      const resNoPath = await verificationService.verifyCertificate(rawValidCode);
+      expect(resNoPath.status).toBe(VerificationOutcome.INTEGRITY_MISMATCH);
+      expect(resNoPath.isAuthentic).toBe(false);
+      expect(mockStorage.verifyFileIntegrity).not.toHaveBeenCalled();
+
+      mockPrisma.certificate.findUnique.mockResolvedValueOnce({
+        ...mockCertRecord,
+        fileHash: null,
+      });
+
+      const resNoHash = await verificationService.verifyCertificate(rawValidCode);
+      expect(resNoHash.status).toBe(VerificationOutcome.INTEGRITY_MISMATCH);
+      expect(resNoHash.isAuthentic).toBe(false);
+      expect(mockStorage.verifyFileIntegrity).not.toHaveBeenCalled();
+    });
+
     it('should return REVOKED outcome when certificate status is revoked', async () => {
       const revokedRecord = {
         ...mockCertRecord,

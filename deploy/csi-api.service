@@ -1,0 +1,35 @@
+[Unit]
+Description=CSI GCET Student Branch API Service (NestJS)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=csi
+Group=csi
+WorkingDirectory=/opt/csi-gcet-sb
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/csi-gcet/api.env
+ExecStart=/usr/bin/node apps/api/dist/main.js
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=30s
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/csi-gcet/storage
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+
+# Resource Limits
+LimitNOFILE=65535
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=csi-api
+
+[Install]
+WantedBy=multi-user.target

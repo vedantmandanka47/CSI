@@ -3,15 +3,20 @@ import {
   ConflictException,
   UnauthorizedException,
   BadRequestException,
+  ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
+import { EmailService } from '../../infra/email/email.service.js';
+import { DriveWindowsService } from '../admin/drives/drive-windows.service.js';
+import { resolveAuthorizedPhotoUrl } from '../../common/utils/photo-consent.util.js';
 import {
   SignupPayload,
   LoginPayload,
   CurrentUser,
   RoleCode,
   UserStatus,
+  ErrorCode,
   computeEffectivePermissions,
 } from '@csi/shared';
 import {
@@ -23,7 +28,11 @@ import {
 
 @Injectable()
 export class AuthService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private emailService: EmailService,
+    private driveWindowsService: DriveWindowsService,
+  ) {}
 
   /**
    * User Registration / Signup
@@ -31,7 +40,36 @@ export class AuthService {
   async signup(
     payload: SignupPayload,
     ip?: string,
-  ): Promise<{ message: string; verificationRequired: boolean; verificationToken: string; userId: string }> {
+  ): Promise<{ message: string; verificationRequired: boolean; userId: string }> {
+    // 1. Enforce active recruitment drive window (TASK-018 / F04)
+    const isDriveOpen = await this.driveWindowsService.isDriveOpen('membership');
+    if (!isDriveOpen) {
+      throw new ForbiddenException({
+        code: ErrorCode.DRIVE_CLOSED,
+        message: 'Annual student branch membership recruitment drive is currently closed.',
+      });
+    }
+
+    // 2. Enforce institutional email domain (TASK-018 / F04)
+    const institutionalDomainPattern = /^[a-zA-Z0-9._%+-]+@(gcet\.edu\.in|gcet\.ac\.in)$/i;
+    if (!institutionalDomainPattern.test(payload.email)) {
+      throw new BadRequestException({
+        code: ErrorCode.INVALID_INSTITUTIONAL_EMAIL,
+        message: 'Registration requires a valid GCET institutional email address (@gcet.edu.in or @gcet.ac.in).',
+      });
+    }
+
+    // 3. Enforce enrollment number format if provided (TASK-018 / F04)
+    if (payload.enrollment_no) {
+      const enrollmentPattern = /^[0-9A-Za-z]{6,20}$/;
+      if (!enrollmentPattern.test(payload.enrollment_no)) {
+        throw new BadRequestException({
+          code: ErrorCode.INVALID_ENROLLMENT_FORMAT,
+          message: 'Enrollment number must be between 6 and 20 alphanumeric characters.',
+        });
+      }
+    }
+
     const existing = await this.prisma.user.findUnique({
       where: { email: payload.email },
     });
@@ -107,16 +145,25 @@ export class AuthService {
       return { user, token };
     });
 
+    // Send transactional verification email (TASK-003)
+    await this.emailService.sendVerificationEmail(
+      result.user.email,
+      result.user.name,
+      result.token,
+    );
+
     return {
-      message: 'Registration successful. Please verify your email.',
+      message: 'Registration successful. Please check your email inbox to verify your account.',
       verificationRequired: true,
-      verificationToken: result.token,
       userId: result.user.id,
     };
   }
 
   /**
    * Email Verification
+   * Validates single-use token, ensures the account is strictly in PENDING state,
+   * atomically transitions account from PENDING to ACTIVE, and marks token as used.
+   * Prevents re-activation of rejected or deactivated accounts (TASK-004 / B04 / F03).
    */
   async verifyEmail(token: string, ip?: string): Promise<{ message: string }> {
     const tokenHash = hashToken(token);
@@ -133,17 +180,48 @@ export class AuthService {
       });
     }
 
+    if (!verification.user || verification.user.status !== UserStatus.PENDING) {
+      throw new BadRequestException({
+        code: 'ACCOUNT_NOT_ELIGIBLE',
+        message: 'Account cannot be verified in its current status',
+      });
+    }
+
     await this.prisma.$transaction(async (tx) => {
-      await tx.verificationToken.update({
-        where: { id: verification.id },
+      // 1. Conditionally mark token as consumed (TASK-006 / HR-011 / F34)
+      const tokenConsumeResult = await tx.verificationToken.updateMany({
+        where: {
+          id: verification.id,
+          usedAt: null,
+          expiresAt: { gt: new Date() },
+        },
         data: { usedAt: new Date() },
       });
 
-      await tx.user.update({
-        where: { id: verification.userId },
+      if (tokenConsumeResult.count === 0) {
+        throw new BadRequestException({
+          code: 'INVALID_TOKEN',
+          message: 'Verification token is invalid, expired, or already used',
+        });
+      }
+
+      // 2. Conditionally update user status: ONLY allow transition from PENDING -> ACTIVE (TASK-004)
+      const updateResult = await tx.user.updateMany({
+        where: {
+          id: verification.userId,
+          status: UserStatus.PENDING,
+        },
         data: { status: UserStatus.ACTIVE },
       });
 
+      if (updateResult.count === 0) {
+        throw new BadRequestException({
+          code: 'ACCOUNT_NOT_ELIGIBLE',
+          message: 'Account cannot be verified in its current status',
+        });
+      }
+
+      // 3. Immutable audit trail
       await tx.auditLog.create({
         data: {
           actorId: verification.userId,
@@ -269,7 +347,13 @@ export class AuthService {
       full_name: user.name,
       status: user.status as UserStatus,
       enrollment_no: user.enrollmentNo,
-      avatar_url: user.photo,
+      avatar_url: resolveAuthorizedPhotoUrl({
+        photo: user.photo,
+        photoConsent: user.photoConsent,
+        targetUserId: user.id,
+        viewerUserId: user.id,
+        allowSelf: true,
+      }),
       roles,
       permissions,
     };
@@ -308,11 +392,14 @@ export class AuthService {
 
   /**
    * Forgot Password — Token Request
+   * Generates a single-use password reset token, persists its hash, and logs the request.
+   * NEVER returns the raw token in the response (B01 / F01 / CR-002 remediation).
+   * Response is strictly uniform to prevent email enumeration.
    */
   async forgotPassword(
     email: string,
     ip?: string,
-  ): Promise<{ message: string; resetToken?: string }> {
+  ): Promise<{ message: string }> {
     const user = await this.prisma.user.findUnique({
       where: { email },
     });
@@ -325,6 +412,11 @@ export class AuthService {
     if (!user || user.status !== UserStatus.ACTIVE) {
       return genericResponse;
     }
+
+    // Invalidate any existing unused reset tokens for this user before generating a new one
+    await this.prisma.passwordResetToken.deleteMany({
+      where: { userId: user.id },
+    });
 
     const resetToken = generateSecureToken();
     const tokenHash = hashToken(resetToken);
@@ -348,10 +440,14 @@ export class AuthService {
       },
     });
 
-    return {
-      ...genericResponse,
-      resetToken, // Returned in dev/test for verification
-    };
+    // Send transactional password reset email (TASK-003)
+    await this.emailService.sendPasswordResetEmail(
+      user.email,
+      user.name,
+      resetToken,
+    );
+
+    return genericResponse;
   }
 
   /**
@@ -376,20 +472,48 @@ export class AuthService {
       });
     }
 
+    if (resetRecord.user && resetRecord.user.status !== UserStatus.ACTIVE) {
+      throw new BadRequestException({
+        code: 'ACCOUNT_NOT_ELIGIBLE',
+        message: 'Account cannot reset password in its current status',
+      });
+    }
+
     const newPasswordHash = await hashPassword(newPassword);
 
     await this.prisma.$transaction(async (tx) => {
-      // 1. Mark token as consumed
-      await tx.passwordResetToken.update({
-        where: { id: resetRecord.id },
+      // 1. Conditionally mark token as consumed (TASK-006 / HR-011 / F34)
+      const tokenConsumeResult = await tx.passwordResetToken.updateMany({
+        where: {
+          id: resetRecord.id,
+          usedAt: null,
+          expiresAt: { gt: new Date() },
+        },
         data: { usedAt: new Date() },
       });
 
-      // 2. Update user's password
-      await tx.user.update({
-        where: { id: resetRecord.userId },
+      if (tokenConsumeResult.count === 0) {
+        throw new BadRequestException({
+          code: 'INVALID_TOKEN',
+          message: 'Password reset token is invalid, expired, or already used',
+        });
+      }
+
+      // 2. Conditionally update user's password: only allow if account is ACTIVE
+      const userUpdateResult = await tx.user.updateMany({
+        where: {
+          id: resetRecord.userId,
+          status: UserStatus.ACTIVE,
+        },
         data: { passwordHash: newPasswordHash },
       });
+
+      if (userUpdateResult.count === 0) {
+        throw new BadRequestException({
+          code: 'ACCOUNT_NOT_ELIGIBLE',
+          message: 'Account cannot reset password in its current status',
+        });
+      }
 
       // 3. SEC-08: Invalidate all active sessions for this user immediately
       await tx.session.updateMany({
@@ -447,7 +571,13 @@ export class AuthService {
       full_name: user.name,
       status: user.status as UserStatus,
       enrollment_no: user.enrollmentNo,
-      avatar_url: user.photo,
+      avatar_url: resolveAuthorizedPhotoUrl({
+        photo: user.photo,
+        photoConsent: user.photoConsent,
+        targetUserId: user.id,
+        viewerUserId: user.id,
+        allowSelf: true,
+      }),
       roles,
       permissions,
     };

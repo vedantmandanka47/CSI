@@ -1,8 +1,13 @@
 -- ============================================================================
 -- CSI GCET SB — One-Time Database Setup (Section 4.1)
--- Run this as PostgreSQL superuser (e.g. postgres) on Port 5432.
--- Replace '<choose-locally>' with your secure local passwords.
+-- Run this via psql CLI as PostgreSQL superuser (e.g. postgres) on Port 5432:
+--   psql -v ON_ERROR_STOP=1 -U postgres -f scripts/database/db-setup.sql
+-- Replace '<choose-locally>' with your secure local passwords before running.
+-- Note: Uses psql '\c' connection switches; in GUI tools (pgAdmin), run each
+-- block separately against its target database.
 -- ============================================================================
+
+\set ON_ERROR_STOP on
 
 -- ----------------------------------------------------------------------------
 -- BLOCK 1: Run while connected to the default maintenance DB ('postgres')
@@ -14,10 +19,10 @@ CREATE DATABASE csi_gcet_dev  OWNER csi_migrator;
 CREATE DATABASE csi_gcet_test OWNER csi_migrator;
 
 -- ----------------------------------------------------------------------------
--- BLOCK 2: Run while connected to 'csi_gcet_dev'
--- In pgAdmin / GUI: open a Query Tool connected to csi_gcet_dev.
--- In psql CLI: \c csi_gcet_dev
+-- BLOCK 2: Switch to 'csi_gcet_dev' and configure extensions & privileges
 -- ----------------------------------------------------------------------------
+\c csi_gcet_dev
+
 CREATE EXTENSION IF NOT EXISTS citext;
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 GRANT CONNECT ON DATABASE csi_gcet_dev TO csi_app;
@@ -28,10 +33,10 @@ ALTER DEFAULT PRIVILEGES FOR ROLE csi_migrator IN SCHEMA public
   GRANT USAGE, SELECT ON SEQUENCES TO csi_app;
 
 -- ----------------------------------------------------------------------------
--- BLOCK 3: Run while connected to 'csi_gcet_test'
--- In pgAdmin / GUI: open a Query Tool connected to csi_gcet_test.
--- In psql CLI: \c csi_gcet_test
+-- BLOCK 3: Switch to 'csi_gcet_test' and configure extensions & privileges
 -- ----------------------------------------------------------------------------
+\c csi_gcet_test
+
 CREATE EXTENSION IF NOT EXISTS citext;
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 GRANT CONNECT ON DATABASE csi_gcet_test TO csi_app;
