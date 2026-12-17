@@ -1093,15 +1093,12 @@ This document is the unified, authoritative remediation master plan for the CSI 
     - `tests/unit/api/modules/public/public.service.spec.ts`
   - **Completed:** Updated `PublicService.getStatus()` to query real `prisma.certificate.count({ where: { status: 'issued' } })` totals instead of hardcoded `0`, removed all fabricated fallback statistics (`120`, `15`, `95`, `14`, `85`) from `apps/web/src/app/page.tsx`, updated `Counter` to display `"Temporarily unavailable"` when API status is unavailable, and added unit tests in `tests/unit/api/modules/public/public.service.spec.ts`.
 
-- [ ] **TASK-063 [MEDIUM] [B20 / F53]: Audit & Reconcile README Claims (WCAG, DPDP, Permissions)**
+- [x] **TASK-063 [MEDIUM] [B20 / F53]: Audit & Reconcile README Claims (WCAG, DPDP, Permissions)**
   - **Severity:** Medium (Documentation Accuracy / Legal & Governance Risk)
   - **Affected Files:**
     - `README.md`
     - `SETUP.md`
-  - **Problem:** README claims strict WCAG 2.2 AA compliance (only 6 color pairs are checked), DPDP alignment, enterprise-grade security, and refers to non-existent guard names (`PermissionsGuard`).
-  - **Remediation Plan:**
-    1. Reconcile README to state only what is actually implemented and verified.
-    2. Correct guard names and architecture diagrams.
+  - **Completed:** Reconciled `README.md` and `SETUP.md` to accurately reflect `DenyByDefaultGuard` and `@RequirePermission()` / `@Authenticated()` / `@Public()` decorators, HMAC-SHA256 `CsrfGuard` protection, token-pair contrast verification (`check:contrast`), privacy/data-minimization safeguards, and `npm run test:browser` (Playwright), removing overstated "enterprise-grade" and blanket WCAG/DPDP compliance claims.
 
 - [ ] **TASK-064 [HIGH] [B15 / F50 / HR-006]: Reproducible Production Deployment Assets (Systemd/Docker, Caddy/Nginx, Cron, Alerts)**
   - **Severity:** High (Production Reproducibility)

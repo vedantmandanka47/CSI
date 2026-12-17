@@ -24,15 +24,15 @@
 [![Prisma](https://img.shields.io/badge/Prisma-6.x-2D3748?logo=prisma&logoColor=white)](https://www.prisma.io/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%2B%20%7C%2018%2B-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8%20Strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![WCAG](https://img.shields.io/badge/WCAG%202.2-AA%20Compliant-4CAF50)](https://www.w3.org/WAI/standards-guidelines/wcag/)
-[![DPDP](https://img.shields.io/badge/DPDP%20Act%202023-Aligned-blue)](#security--data-privacy)
+[![WCAG](https://img.shields.io/badge/Contrast-Token%20Checked-4CAF50)](https://www.w3.org/WAI/standards-guidelines/wcag/)
+[![Privacy](https://img.shields.io/badge/Privacy-Data%20Minimization-blue)](#security--data-privacy)
 [![License](https://img.shields.io/badge/License-Proprietary%20%2F%20Restricted-red.svg)](./LICENSE)
 
 ---
 
 ## 🏛️ Executive Summary
 
-The **CSI GCET Student Branch Web Platform** is an enterprise-grade, secure, multi-tier digital operations system designed and engineered for the **Computer Society of India (CSI) Student Branch at G H Patel College of Engineering & Technology (GCET)**, Vallabh Vidyanagar, Gujarat.
+The **CSI GCET Student Branch Web Platform** is a secure, multi-tier digital operations system designed and engineered for the **Computer Society of India (CSI) Student Branch at G H Patel College of Engineering & Technology (GCET)**, Vallabh Vidyanagar, Gujarat.
 
 The platform provides end-to-end management of the student branch lifecycle, including:
 - **Identity & RBAC:** Zero-trust, deny-by-default role-based access control with granular permissions and tenure validation.
@@ -54,7 +54,7 @@ The platform is architected as an npm workspaces monorepo optimized for native, 
 ```
 csi-gcet-sb/
 ├── apps/
-│   ├── api/                    # NestJS 11 Enterprise REST API Backend
+│   ├── api/                    # NestJS 11 REST API Backend
 │   │   ├── prisma/             # Schema definitions, migrations, and seed scripts
 │   │   └── src/
 │   │       ├── common/         # Guards, interceptors, filters, decorators, crypto utilities
@@ -88,11 +88,11 @@ csi-gcet-sb/
 
 1. **Docker-Free Native Performance:** Developed and deployed directly against native operating system services (Node.js 24 + PostgreSQL 16+/18+), avoiding container virtualization overhead and maximizing I/O throughput.
 2. **Reverse Proxy Edge Architecture:** Next.js acts as the unified edge gateway, securely proxying `/api/*` traffic directly to NestJS on localhost. This eliminates cross-origin resource sharing (CORS) surface areas and simplifies cookie-based session management.
-3. **Deny-by-Default Server Authorization:** Every API endpoint is rejected by default by the global `PermissionsGuard` unless explicitly decorated with `@RequirePermissions()` or `@Public()`.
+3. **Deny-by-Default Server Authorization:** Every API endpoint is rejected by default by the global `DenyByDefaultGuard` unless explicitly decorated with `@RequirePermission()`, `@Authenticated()`, or `@Public()`.
 4. **PostgreSQL Trigger-Enforced Audit Immutability:** Audit records in `audit_log` cannot be altered or purged. PostgreSQL triggers reject all `UPDATE`, `DELETE`, or `TRUNCATE` operations at the database engine level.
 5. **Authenticated AES-256-GCM Secret Encryption:** Sensitive cryptographic secrets (such as rotating attendance TOTP session secrets) are encrypted at rest using authenticated AES-256-GCM with `APP_ENCRYPTION_KEY`. Standard student/guest contact fields (`phone` `VARCHAR(20)`) are protected via access controls, role-based minimization, and automated post-event DPDP retention anonymization.
-6. **Accessible "Indigo Lattice" Design System:** Strict WCAG 2.2 Level AA compliance. Permanent light mode with high-contrast color token pairings validated by automated CI color checkers.
-7. **DPDP Act (2023) Alignment:** Built on strict data minimization principles — zero placeholder accounts, explicit user consent recording, role-based tenure expiration, and automated data retention policies.
+6. **High-Contrast "Indigo Lattice" Design System:** Permanent light mode with core design-token color pairings validated against WCAG 2.2 AA contrast thresholds by `npm run check:contrast`.
+7. **Privacy & Data Minimization Safeguards:** Designed with DPDP Act (2023) data-minimization principles in mind — explicit `photo_consent` opt-in, role-based tenure expiration, and automated post-event guest PII anonymization.
 
 ---
 
@@ -167,12 +167,13 @@ The repository enforces strict continuous verification across code quality, secu
 | Command | Target / Scope | Description |
 |:---|:---|:---|
 | `npm run check:colors` | Frontend styling | Verifies zero hardcoded HEX/RGB/HSL color literals exist outside `tokens.css` |
-| `npm run check:contrast` | Accessibility | Validates WCAG 2.2 AA (4.5:1 text, 3.0:1 UI) contrast ratios for token pairs |
+| `npm run check:contrast` | Accessibility | Validates WCAG 2.2 AA contrast ratios (4.5:1 text, 3.0:1 UI) for configured color token pairs |
 | `npm run check:content` | Content integrity | Scans for banned placeholder tokens, lorem ipsum, or unverified claims |
 | `npm run lint` | Code quality | Runs ESLint across all workspaces, shared packages, and operational scripts |
 | `npm run typecheck` | Type safety | Strict TypeScript compilation across all workspaces without emitting files |
 | `npm run test` | Unit tests | Executes Jest and Vitest test suites across backend, frontend, and shared code |
 | `npm run test:e2e` | Integration tests | Executes full end-to-end API integration tests against `csi_gcet_test` |
+| `npm run test:browser` | Browser E2E tests | Executes Playwright Chromium browser journeys against live web & API servers |
 | `npm run build` | Production build | Compiles `packages/shared`, NestJS API bundle, and Next.js static/SSR pages |
 | `npm run backup` | Operational ops | Generates an authenticated, timestamped SQL backup with SHA-256 checksums |
 | `npm run restore:drill` | Disaster recovery | Validates backup restoration integrity safely against an isolated target |
@@ -185,14 +186,14 @@ The repository enforces strict continuous verification across code quality, secu
 ### Authentication & Session Lifecycle
 - **Session Tokens:** Cryptographically random (256-bit entropy) session identifiers stored in HTTP-only, `SameSite=Lax`, `Secure` cookies.
 - **Password Security:** Multi-pass Argon2id hashing with unique per-user salts, resistant to GPU/ASIC rainbow attacks.
-- **CSRF Protection:** Double-submit cookie pattern with cryptographic secret verification on all state-mutating requests (`POST`, `PUT`, `PATCH`, `DELETE`).
+- **CSRF Protection:** HMAC-SHA256 signed double-submit cookie pattern (`__Host-csi_csrf` in production) verified by `CsrfGuard` on all state-mutating requests (`POST`, `PUT`, `PATCH`, `DELETE`).
 
 ### Role-Based Access Control (RBAC)
-- **Deny-by-Default:** Every API route is inaccessible unless tagged with `@RequirePermissions()`.
+- **Deny-by-Default:** Every API route is inaccessible unless tagged with `@RequirePermission()`, `@Authenticated()`, or `@Public()`.
 - **Tenure Validation:** Committee workspace access automatically checks the active academic term and revokes expired privileges upon rollover.
-- **Least Privilege:** Granular permission flags (e.g., `events:create`, `attendance:scan`, `passport:verify`, `admin:rollover`).
+- **Least Privilege:** Granular permission flags (e.g., `events:create`, `attendance:take`, `cert:generate`, `term:rollover`).
 
-### DPDP Act (2023) Alignment & Safeguards
+### Privacy & Data Minimization Safeguards
 - **Zero Hardcoded Accounts:** No test or dummy user credentials exist in source code or database migrations.
 - **Secret Encryption & DPDP Minimization:** Attendance TOTP secrets are encrypted at rest using authenticated AES-256-GCM (`APP_ENCRYPTION_KEY`); user photographs require explicit `photo_consent` opt-in across all API surfaces; and expired guest PII is automatically anonymized after the configured retention window (`GUEST_RETENTION_DAYS`).
 - **Audit Logging:** Every administrative mutation, permission elevation, and data export is immutably logged with client IP, user agent, and timestamp.

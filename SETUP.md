@@ -107,7 +107,7 @@ Run all quality checks to verify the installation:
 
 ```bash
 npm run check:colors      # Zero color literals outside tokens.css
-npm run check:contrast    # WCAG 2.2 AA contrast ratios satisfied
+npm run check:contrast    # Configured color token contrast ratios pass
 npm run check:content     # No [CONTENT NEEDED] or banned compliance phrases
 npm run lint              # ESLint across all workspaces and scripts
 npm run typecheck         # TypeScript strict compilation
