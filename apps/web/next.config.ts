@@ -43,16 +43,27 @@ const nextConfig: NextConfig = {
           },
         ],
       },
-      {
-        // Token routes send no-referrer (SEC-02, SEC-22)
-        source: '/(auth)/:path*',
-        headers: [
-          {
-            key: 'Referrer-Policy',
-            value: 'no-referrer',
-          },
-        ],
-      },
+      // TASK-046 / B21 / HR-008 / F36: Token-bearing & auth-sensitive routes send no-referrer
+      ...['/reset-password', '/verify-email', '/register'].flatMap((route) => [
+        {
+          source: route,
+          headers: [
+            {
+              key: 'Referrer-Policy',
+              value: 'no-referrer',
+            },
+          ],
+        },
+        {
+          source: `${route}/:path*`,
+          headers: [
+            {
+              key: 'Referrer-Policy',
+              value: 'no-referrer',
+            },
+          ],
+        },
+      ]),
       {
         // TASK-020 / B09 / F14 / HR-003: Scope Permissions-Policy to permit camera=(self) specifically for /scanner
         source: '/scanner',

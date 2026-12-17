@@ -47,5 +47,21 @@ describe('Web Application Security Headers & Permissions-Policy (TASK-020 / B09 
     expect(headerKeys).toContain('Cross-Origin-Opener-Policy');
     expect(headerKeys).toContain('Permissions-Policy');
   });
+
+  it('applies Referrer-Policy: no-referrer to token-bearing routes (/reset-password, /verify-email, /register) (TASK-046)', async () => {
+    const headersList = await nextConfig.headers!();
+    const sources = headersList.map((h) => h.source);
+
+    expect(sources).not.toContain('/(auth)/:path*');
+
+    for (const route of ['/reset-password', '/verify-email', '/register']) {
+      for (const expectedSource of [route, `${route}/:path*`]) {
+        const rule = headersList.find((h) => h.source === expectedSource);
+        expect(rule).toBeDefined();
+        const referrerPolicy = rule?.headers.find((h) => h.key === 'Referrer-Policy');
+        expect(referrerPolicy?.value).toBe('no-referrer');
+      }
+    }
+  });
 });
 

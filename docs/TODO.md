@@ -939,14 +939,12 @@ This document is the unified, authoritative remediation master plan for the CSI 
     - `apps/api/src/modules/auth/auth.controller.ts`
   - **Completed:** Added `RateLimitEntry` Prisma model and migration (`20261114000000_rate_limit_entries`) for atomic PostgreSQL-backed distributed rate limiting in `RateLimiterService` (with in-memory fallback when `PrismaService` is not injected), updated all controllers and `PublicVerificationRateLimitGuard` to `await` rate-limit checks, split login rate limiting into separate per-email (`5/15m`) and per-IP (`20/15m`) counters without resetting the IP counter on a single success, and added IP rate limits to `/api/auth/verify-email`, `/api/auth/reset-password`, and `/api/auth/forgot-password`.
 
-- [ ] **TASK-046 [HIGH] [B21 / HR-008 / F36]: Correct Referrer-Policy Configuration for Token-Bearing Pages**
+- [x] **TASK-046 [HIGH] [B21 / HR-008 / F36]: Correct Referrer-Policy Configuration for Token-Bearing Pages**
   - **Severity:** High (Credential Leakage via Referer Header)
   - **Affected Files:**
     - `apps/web/next.config.ts`
-  - **Problem:** `next.config.ts` applies `Referrer-Policy: no-referrer` to pattern `/(auth)/:path*`. There is no `(auth)` folder in `apps/web/src/app`. The actual token routes are `/reset-password`, `/verify-email`, and `/register`. Tokens in query strings can leak via `Referer` headers.
-  - **Remediation Plan:**
-    1. Update route pattern in `next.config.ts` to explicitly cover `/reset-password`, `/verify-email`, and `/register`.
-    2. Add integration tests verifying headers on all sensitive routes.
+    - `tests/unit/web/security-headers.spec.ts`
+  - **Completed:** Replaced the non-existent `/(auth)/:path*` header rule in `apps/web/next.config.ts` with explicit `Referrer-Policy: no-referrer` rules for `/reset-password`, `/verify-email`, and `/register` (both exact routes and `/:path*` subpaths), and added verification tests in `tests/unit/web/security-headers.spec.ts`.
 
 - [ ] **TASK-047 [MEDIUM] [B22 / F33]: CSRF Protection Cryptographic Signing & Host-Only Cookie Hardening**
   - **Severity:** Medium (CSRF Hardening / Configuration Cleanup)
