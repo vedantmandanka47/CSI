@@ -23,6 +23,8 @@ import {
   CurrentUser,
   PermissionCode,
   ErrorCode,
+  RegistrationStatus,
+  SEAT_CONSUMING_STATUSES,
 } from '@csi/shared';
 
 describe('Certificate Batch Subsystem (M12 Unit Tests)', () => {
@@ -250,6 +252,54 @@ describe('Certificate Batch Subsystem (M12 Unit Tests)', () => {
 
       expect(result).toHaveLength(1);
       expect(result[0]?.recipientEmail).toBe('duplicate@gcet.ac.in');
+    });
+
+    it('should resolve both REGISTERED and ATTENDED members and guests for ALL_REGISTERED mode (TASK-031 / F24)', async () => {
+      mockPrisma.event.findUnique.mockResolvedValue(mockEvent);
+      mockPrisma.registration.findMany.mockResolvedValue([
+        {
+          status: RegistrationStatus.REGISTERED,
+          user: { id: 'user-reg', name: 'Registered Member', email: 'reg@gcet.ac.in' },
+        },
+        {
+          status: RegistrationStatus.ATTENDED,
+          user: { id: 'user-att', name: 'Attended Member', email: 'att@gcet.ac.in' },
+        },
+      ]);
+      mockPrisma.eventGuest.findMany.mockResolvedValue([
+        { id: 'guest-reg', name: 'Registered Guest', email: 'greg@external.edu', college: 'Uni A' },
+        { id: 'guest-att', name: 'Attended Guest', email: 'gatt@external.edu', college: 'Uni B' },
+      ]);
+
+      const result = await resolver.resolveEligibleParticipants(
+        mockEvent.id,
+        RecipientEligibilityMode.ALL_REGISTERED,
+      );
+
+      expect(mockPrisma.registration.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            eventId: mockEvent.id,
+            status: { in: [...SEAT_CONSUMING_STATUSES] },
+          },
+        }),
+      );
+      expect(mockPrisma.eventGuest.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            eventId: mockEvent.id,
+            status: { in: [...SEAT_CONSUMING_STATUSES] },
+          },
+        }),
+      );
+
+      expect(result).toHaveLength(4);
+      expect(result.map((r) => r.recipientEmail)).toEqual([
+        'reg@gcet.ac.in',
+        'att@gcet.ac.in',
+        'greg@external.edu',
+        'gatt@external.edu',
+      ]);
     });
   });
 

@@ -686,10 +686,14 @@ This document is the unified, authoritative remediation master plan for the CSI 
     1. Capture actual database insert count.
     2. Persist idempotency records inside the primary transaction.
 
-- [ ] **TASK-031 [MEDIUM] [F24]: Fix All-Registered Certificate Eligibility Logic**
+- [x] **TASK-031 [MEDIUM] [F24]: Fix All-Registered Certificate Eligibility Logic**
   - **Severity:** Medium (Certificate Issuance Logic Error)
+  - **Completed:**
+    - Updated `ParticipantResolverService.resolveFromAllRegistered` in `apps/api/src/modules/certificates/issuance/participant-resolver.service.ts` to query `status: { in: [...SEAT_CONSUMING_STATUSES] }` (`RegistrationStatus.REGISTERED` and `RegistrationStatus.ATTENDED`) for both `registration.findMany` and `eventGuest.findMany`, ensuring attendees who checked in are never disqualified from `ALL_REGISTERED` certificate batches.
+    - Added unit test in `tests/unit/api/modules/certificates/certificate-batch.service.spec.ts` (28/28 passed) verifying both `REGISTERED` and `ATTENDED` members and guests are resolved.
   - **Affected Files:**
     - `apps/api/src/modules/certificates/issuance/participant-resolver.service.ts`
+    - `tests/unit/api/modules/certificates/certificate-batch.service.spec.ts`
   - **Problem:** `resolveFromAllRegistered` queries `status = 'REGISTERED'`. Attendees who checked in have `status = 'ATTENDED'`, so marking attendance disqualifies students from receiving an "all registered" certificate.
   - **Remediation Plan:**
     1. Include both `REGISTERED` and `ATTENDED` in `resolveFromAllRegistered`.
