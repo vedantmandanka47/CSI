@@ -325,6 +325,29 @@ export class WorkspacesController {
     return this.checklistsService.getChecklistRuns(currentUser.id, roles, committeeCode);
   }
 
+  @Patch('workspaces/:committeeCode/checklist-runs/:runId/items/:itemId')
+  async updateChecklistRunItem(
+    @ReqUser() currentUser: CurrentUser,
+    @Param('committeeCode') committeeCode: string,
+    @Param('runId') runId: string,
+    @Param('itemId') itemId: string,
+    @Body() body: unknown,
+    @Req() req: Request,
+  ): Promise<ChecklistItemResponse> {
+    const input = UpdateChecklistItemSchema.parse(body);
+    const roles = currentUser.roles as RoleCode[];
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    return this.checklistsService.updateChecklistRunItem(
+      currentUser.id,
+      roles,
+      committeeCode,
+      runId,
+      itemId,
+      input,
+      ip,
+    );
+  }
+
   @Post('workspaces/:committeeCode/checklist-runs/:runId/sign-off')
   async signOffChecklistRun(
     @ReqUser() currentUser: CurrentUser,

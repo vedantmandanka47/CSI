@@ -806,11 +806,22 @@ This document is the unified, authoritative remediation master plan for the CSI 
     1. Add PostgreSQL partial unique index: `CREATE UNIQUE INDEX uq_terms_single_current ON academic_terms (is_current) WHERE is_current = true`.
     2. Acquire advisory lock during rollover execution.
 
-- [ ] **TASK-038 [HIGH] [F28]: Immutable Checklist Run Snapshots & Sign-Off Enforcement**
+- [x] **TASK-038 [HIGH] [F28]: Immutable Checklist Run Snapshots & Sign-Off Enforcement**
   - **Severity:** High (Audit Integrity Flaw)
+  - **Completed:**
+    - Added `ChecklistRunItem` model (`checklist_run_items`) in `apps/api/prisma/schema.prisma` and migration `20261113000000_checklist_run_items` (with `down.sql` and `csi_app` DML grants).
+    - Updated `ChecklistsService.createChecklistRun` (`apps/api/src/modules/workspaces/checklists.service.ts`) to snapshot all template `checklist.items` into isolated `ChecklistRunItem` records per run, and updated `getChecklistRuns` to return run-isolated snapshot items.
+    - Added `ChecklistsService.updateChecklistRunItem` and `PATCH /api/workspaces/:committeeCode/checklist-runs/:runId/items/:itemId` in `WorkspacesController`, rejecting edits to signed-off runs with `ConflictException` (`CHECKLIST_RUN_ALREADY_SIGNED`) to preserve snapshot immutability.
+    - Updated `SignOffChecklistRunSchema` (`packages/shared/src/schemas/checklist.schema.ts`) and `ChecklistsService.signOffChecklistRun` to block sign-off when run items remain incomplete unless `overrideIncomplete: true` and an explicit `overrideReason` (>= 5 chars) are provided and recorded in the audit log.
+    - Added unit tests in `tests/unit/api/modules/workspaces/checklists.service.spec.ts` (8/8 passed) verifying incomplete sign-off blocking, override audit logging, and signed-off snapshot immutability.
   - **Affected Files:**
     - `apps/api/prisma/schema.prisma`
+    - `apps/api/prisma/migrations/20261113000000_checklist_run_items/migration.sql` (new)
+    - `apps/api/prisma/migrations/20261113000000_checklist_run_items/down.sql` (new)
+    - `packages/shared/src/schemas/checklist.schema.ts`
     - `apps/api/src/modules/workspaces/checklists.service.ts`
+    - `apps/api/src/modules/workspaces/workspaces.controller.ts`
+    - `tests/unit/api/modules/workspaces/checklists.service.spec.ts`
   - **Problem:** Completion status lives on `ChecklistItem` linked to `Checklist`, not `ChecklistRun`. Different event runs share the same items. Sign-off does not verify that all required items are complete.
   - **Remediation Plan:**
     1. Create `ChecklistRunItem` model snapshotting item state per run.

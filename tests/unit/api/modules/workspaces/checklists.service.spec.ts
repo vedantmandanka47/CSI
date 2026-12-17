@@ -2,7 +2,7 @@ import { ChecklistsService } from '../../../../../apps/api/src/modules/workspace
 import { WorkspacesService } from '../../../../../apps/api/src/modules/workspaces/workspaces.service.js';
 import { PrismaService } from '../../../../../apps/api/src/infra/prisma/prisma.service.js';
 import { RoleCode, ChecklistRunStatus } from '@csi/shared';
-import { ForbiddenException, ConflictException } from '@nestjs/common';
+import { ForbiddenException, ConflictException, BadRequestException } from '@nestjs/common';
 
 type MockPrisma = {
   checklist: {
@@ -20,6 +20,10 @@ type MockPrisma = {
   checklistRun: {
     create: jest.Mock;
     findMany: jest.Mock;
+    findFirst: jest.Mock;
+    update: jest.Mock;
+  };
+  checklistRunItem: {
     findFirst: jest.Mock;
     update: jest.Mock;
   };
@@ -66,6 +70,10 @@ describe('ChecklistsService (Unit)', () => {
       checklistRun: {
         create: jest.fn(),
         findMany: jest.fn(),
+        findFirst: jest.fn(),
+        update: jest.fn(),
+      },
+      checklistRunItem: {
         findFirst: jest.fn(),
         update: jest.fn(),
       },
@@ -306,6 +314,128 @@ describe('ChecklistsService (Unit)', () => {
           }),
         }),
       );
+    });
+
+    it('should block sign-off when run items are incomplete unless explicit override with reason is provided (TASK-038 / F28)', async () => {
+      mockWorkspacesService.validateCommitteeAccess.mockResolvedValue({
+        committee: mockCommittee,
+        isExecutive: false,
+        activeRoleCode: RoleCode.CORE,
+        activeTermStart: '2026-08-01T00:00:00.000Z',
+        activeTermEnd: null,
+      });
+
+      mockPrisma.checklistRun.findFirst.mockResolvedValue({
+        id: 'run-incomplete-1',
+        committeeId: mockCommittee.id,
+        checklistId: 'chk-1',
+        status: ChecklistRunStatus.IN_PROGRESS,
+        checklist: { title: 'Stage Setup', items: [] },
+        runItems: [
+          {
+            id: 'ri-1',
+            runId: 'run-incomplete-1',
+            title: 'Check projector',
+            description: null,
+            isCompleted: false,
+            completedAt: null,
+            completedById: null,
+            completedBy: null,
+            assignedToId: null,
+            assignedTo: null,
+            orderIndex: 0,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          },
+        ],
+      });
+
+      await expect(
+        service.signOffChecklistRun(
+          'user-lead',
+          [RoleCode.CORE],
+          'logistics',
+          'run-incomplete-1',
+          { signOffNotes: 'Looks okay' },
+        ),
+      ).rejects.toThrow(BadRequestException);
+
+      // Override without reason should also be rejected
+      await expect(
+        service.signOffChecklistRun(
+          'user-lead',
+          [RoleCode.CORE],
+          'logistics',
+          'run-incomplete-1',
+          { overrideIncomplete: true },
+        ),
+      ).rejects.toThrow(BadRequestException);
+
+      // Override WITH valid reason should succeed and record in audit log
+      mockPrisma.checklistRun.update.mockResolvedValue({
+        id: 'run-incomplete-1',
+        checklistId: 'chk-1',
+        checklist: { title: 'Stage Setup' },
+        committeeId: mockCommittee.id,
+        committee: mockCommittee,
+        eventId: null,
+        event: null,
+        status: ChecklistRunStatus.SIGNED_OFF,
+        signedOffById: 'user-lead',
+        signedOffBy: { id: 'user-lead', name: 'Lead User', email: 'lead@gcet.edu.in' },
+        signedOffAt: new Date(),
+        signOffNotes: 'Approved with override',
+        createdById: 'user-lead',
+        createdBy: { id: 'user-lead', name: 'Lead User', email: 'lead@gcet.edu.in' },
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      const res = await service.signOffChecklistRun(
+        'user-lead',
+        [RoleCode.CORE],
+        'logistics',
+        'run-incomplete-1',
+        {
+          signOffNotes: 'Approved with override',
+          overrideIncomplete: true,
+          overrideReason: 'Projector replaced by backup LED wall',
+        },
+      );
+
+      expect(res.status).toBe(ChecklistRunStatus.SIGNED_OFF);
+      expect(mockPrisma.auditLog.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            afterJson: expect.objectContaining({
+              overrideIncomplete: true,
+              overrideReason: 'Projector replaced by backup LED wall',
+              incompleteCountAtSignOff: 1,
+            }),
+          }),
+        }),
+      );
+    });
+  });
+
+  describe('updateChecklistRunItem (TASK-038 / F28)', () => {
+    it('rejects edits to snapshotted items on an already signed-off run with ConflictException', async () => {
+      mockPrisma.checklistRun.findFirst.mockResolvedValue({
+        id: 'run-signed-1',
+        committeeId: mockCommittee.id,
+        status: ChecklistRunStatus.SIGNED_OFF,
+      });
+
+      await expect(
+        service.updateChecklistRunItem(
+          'user-lead',
+          [RoleCode.CORE],
+          'logistics',
+          'run-signed-1',
+          'ri-1',
+          { isCompleted: false },
+        ),
+      ).rejects.toThrow(ConflictException);
     });
   });
 });

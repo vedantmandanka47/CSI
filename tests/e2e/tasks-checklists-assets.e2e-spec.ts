@@ -315,6 +315,7 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
     let checklistId: string;
     let itemId: string;
     let runId: string;
+    let runItem2Id: string;
 
     it('should create a checklist with items', async () => {
       const res = await request(app.getHttpServer())
@@ -367,7 +368,9 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
       expect(res.status).toBe(201);
       expect(res.body.checklistId).toBe(checklistId);
       expect(res.body.status).toBe(ChecklistRunStatus.IN_PROGRESS);
+      expect(res.body.items).toHaveLength(2);
       runId = res.body.id;
+      runItem2Id = res.body.items[1].id;
     });
 
     it('should block regular volunteer from signing off on checklist run', async () => {
@@ -383,7 +386,30 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
       expect(res.body.error.code).toBe(ErrorCode.CHECKLIST_SIGN_OFF_UNAUTHORIZED);
     });
 
-    it('should allow CORE lead to sign off on checklist run', async () => {
+    it('should reject sign-off when run items remain incomplete without override (TASK-038 / F28)', async () => {
+      const res = await request(app.getHttpServer())
+        .post(`/api/workspaces/technical/checklist-runs/${runId}/sign-off`)
+        .set('Cookie', [techLeadCookie, csrfCookie])
+        .set('X-CSRF-Token', csrfToken)
+        .send({
+          signOffNotes: 'Attempting premature sign-off',
+        });
+
+      expect(res.status).toBe(400);
+    });
+
+    it('should complete remaining run item and allow CORE lead to sign off on checklist run', async () => {
+      const patchRes = await request(app.getHttpServer())
+        .patch(`/api/workspaces/technical/checklist-runs/${runId}/items/${runItem2Id}`)
+        .set('Cookie', [techMemberCookie, csrfCookie])
+        .set('X-CSRF-Token', csrfToken)
+        .send({
+          isCompleted: true,
+        });
+
+      expect(patchRes.status).toBe(200);
+      expect(patchRes.body.isCompleted).toBe(true);
+
       const res = await request(app.getHttpServer())
         .post(`/api/workspaces/technical/checklist-runs/${runId}/sign-off`)
         .set('Cookie', [techLeadCookie, csrfCookie])
@@ -396,6 +422,19 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
       expect(res.body.status).toBe(ChecklistRunStatus.SIGNED_OFF);
       expect(res.body.signedOffAt).not.toBeNull();
       expect(res.body.signOffNotes).toBe('All server clusters confirmed ready by Tech Head.');
+    });
+
+    it('should enforce immutability of snapshotted items after sign-off with 409 Conflict (TASK-038 / F28)', async () => {
+      const res = await request(app.getHttpServer())
+        .patch(`/api/workspaces/technical/checklist-runs/${runId}/items/${runItem2Id}`)
+        .set('Cookie', [techLeadCookie, csrfCookie])
+        .set('X-CSRF-Token', csrfToken)
+        .send({
+          isCompleted: false,
+        });
+
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe(ErrorCode.CHECKLIST_RUN_ALREADY_SIGNED);
     });
 
     it('should reject re-signing an already signed off run with 409 Conflict', async () => {

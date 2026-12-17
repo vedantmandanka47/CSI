@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ForbiddenException,
   ConflictException,
+  BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { WorkspacesService } from './workspaces.service.js';
@@ -572,12 +573,31 @@ export class ChecklistsService {
         eventId: input.eventId ?? checklist.eventId ?? null,
         status: ChecklistRunStatus.IN_PROGRESS,
         createdById: userId,
+        runItems: {
+          create: checklist.items.map((item) => ({
+            sourceItemId: item.id,
+            title: item.title,
+            description: item.description,
+            isCompleted: item.isCompleted,
+            completedAt: item.completedAt,
+            completedById: item.completedById,
+            assignedToId: item.assignedToId,
+            orderIndex: item.orderIndex,
+          })),
+        },
       },
       include: {
         checklist: true,
         committee: true,
         event: true,
         createdBy: { select: { id: true, name: true, email: true } },
+        runItems: {
+          include: {
+            assignedTo: { select: { id: true, name: true, email: true } },
+            completedBy: { select: { id: true, name: true, email: true } },
+          },
+          orderBy: { orderIndex: 'asc' },
+        },
       },
     });
 
@@ -593,9 +613,12 @@ export class ChecklistsService {
           checklistId: checklist.id,
           committeeCode: committee.code,
           eventId: run.eventId,
+          snapshottedItemCount: (run.runItems ?? checklist.items).length,
         },
       },
     });
+
+    const snapshotItems = run.runItems ?? checklist.items;
 
     return {
       id: run.id,
@@ -618,9 +641,9 @@ export class ChecklistsService {
       },
       createdAt: run.createdAt.toISOString(),
       updatedAt: run.updatedAt.toISOString(),
-      items: checklist.items.map((i) => ({
+      items: snapshotItems.map((i) => ({
         id: i.id,
-        checklistId: i.checklistId,
+        checklistId: run.checklistId,
         title: i.title,
         description: i.description,
         isCompleted: i.isCompleted,
@@ -662,6 +685,13 @@ export class ChecklistsService {
         event: true,
         createdBy: { select: { id: true, name: true, email: true } },
         signedOffBy: { select: { id: true, name: true, email: true } },
+        runItems: {
+          include: {
+            assignedTo: { select: { id: true, name: true, email: true } },
+            completedBy: { select: { id: true, name: true, email: true } },
+          },
+          orderBy: { orderIndex: 'asc' },
+        },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -689,7 +719,134 @@ export class ChecklistsService {
       },
       createdAt: r.createdAt.toISOString(),
       updatedAt: r.updatedAt.toISOString(),
+      items: (r.runItems ?? []).map((i) => ({
+        id: i.id,
+        checklistId: r.checklistId,
+        title: i.title,
+        description: i.description,
+        isCompleted: i.isCompleted,
+        completedAt: i.completedAt ? i.completedAt.toISOString() : null,
+        completedById: i.completedById,
+        completedBy: i.completedBy
+          ? { id: i.completedBy.id, fullName: i.completedBy.name, email: i.completedBy.email }
+          : null,
+        assignedToId: i.assignedToId,
+        assignedTo: i.assignedTo
+          ? { id: i.assignedTo.id, fullName: i.assignedTo.name, email: i.assignedTo.email }
+          : null,
+        orderIndex: i.orderIndex,
+        createdAt: i.createdAt.toISOString(),
+        updatedAt: i.updatedAt.toISOString(),
+      })),
     }));
+  }
+
+  /**
+   * Update a snapshotted item within an active (non-signed-off) checklist run.
+   * Signed-off runs are immutable and reject edits with 409 Conflict.
+   */
+  async updateChecklistRunItem(
+    userId: string,
+    userRoles: RoleCode[],
+    committeeCode: string,
+    runId: string,
+    itemId: string,
+    input: UpdateChecklistItemInput,
+    ip?: string,
+  ): Promise<ChecklistItemResponse> {
+    const { committee } = await this.workspacesService.validateCommitteeAccess(
+      userId,
+      userRoles,
+      committeeCode,
+    );
+
+    const run = await this.prisma.checklistRun.findFirst({
+      where: { id: runId, committeeId: committee.id },
+    });
+
+    if (!run) {
+      throw new NotFoundException({
+        code: ErrorCode.CHECKLIST_RUN_NOT_FOUND,
+        message: `Checklist run '${runId}' not found in committee '${committeeCode}'`,
+      });
+    }
+
+    if (run.status === ChecklistRunStatus.SIGNED_OFF) {
+      throw new ConflictException({
+        code: ErrorCode.CHECKLIST_RUN_ALREADY_SIGNED,
+        message: `Checklist run '${runId}' has already been signed off and its snapshot is immutable.`,
+      });
+    }
+
+    const existingItem = await this.prisma.checklistRunItem.findFirst({
+      where: { id: itemId, runId },
+    });
+
+    if (!existingItem) {
+      throw new NotFoundException({
+        code: ErrorCode.CHECKLIST_ITEM_NOT_FOUND,
+        message: `Checklist run item '${itemId}' not found in run '${runId}'`,
+      });
+    }
+
+    const updateData: Record<string, unknown> = {};
+    if (input.title !== undefined) updateData.title = input.title;
+    if (input.description !== undefined) updateData.description = input.description;
+    if (input.assignedToId !== undefined) updateData.assignedToId = input.assignedToId;
+    if (input.isCompleted !== undefined) {
+      updateData.isCompleted = input.isCompleted;
+      if (input.isCompleted) {
+        updateData.completedAt = new Date();
+        updateData.completedById = userId;
+      } else {
+        updateData.completedAt = null;
+        updateData.completedById = null;
+      }
+    }
+
+    const updated = await this.prisma.checklistRunItem.update({
+      where: { id: itemId },
+      data: updateData,
+      include: {
+        assignedTo: { select: { id: true, name: true, email: true } },
+        completedBy: { select: { id: true, name: true, email: true } },
+      },
+    });
+
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'checklist_run_item.updated',
+        targetType: 'checklist_run_item',
+        targetId: updated.id,
+        actorId: userId,
+        ip: ip ?? '127.0.0.1',
+        afterJson: {
+          runId,
+          itemId: updated.id,
+          isCompleted: updated.isCompleted,
+        },
+      },
+    });
+
+    return {
+      id: updated.id,
+      checklistId: run.checklistId,
+      title: updated.title,
+      description: updated.description,
+      isCompleted: updated.isCompleted,
+      completedAt: updated.completedAt ? updated.completedAt.toISOString() : null,
+      completedById: updated.completedById,
+      completedBy: updated.completedBy
+        ? { id: updated.completedBy.id, fullName: updated.completedBy.name, email: updated.completedBy.email }
+        : null,
+      assignedToId: updated.assignedToId,
+      assignedTo: updated.assignedTo
+        ? { id: updated.assignedTo.id, fullName: updated.assignedTo.name, email: updated.assignedTo.email }
+        : null,
+      orderIndex: updated.orderIndex,
+      createdAt: updated.createdAt.toISOString(),
+      updatedAt: updated.updatedAt.toISOString(),
+    };
   }
 
   /**
@@ -737,6 +894,13 @@ export class ChecklistsService {
             },
           },
         },
+        runItems: {
+          include: {
+            assignedTo: { select: { id: true, name: true, email: true } },
+            completedBy: { select: { id: true, name: true, email: true } },
+          },
+          orderBy: { orderIndex: 'asc' },
+        },
         committee: true,
         event: true,
         createdBy: { select: { id: true, name: true, email: true } },
@@ -755,6 +919,26 @@ export class ChecklistsService {
         code: ErrorCode.CHECKLIST_RUN_ALREADY_SIGNED,
         message: `Checklist run '${runId}' has already been signed off on ${run.signedOffAt?.toISOString()}`,
       });
+    }
+
+    // Enforce completion of all run items unless an explicit override with reason is recorded (TASK-038 / F28)
+    const snapshotItems = run.runItems ?? run.checklist.items;
+    const incompleteItems = snapshotItems.filter((item) => !item.isCompleted);
+
+    if (incompleteItems.length > 0) {
+      if (!input.overrideIncomplete) {
+        throw new BadRequestException({
+          code: ErrorCode.VALIDATION_ERROR,
+          message: `Cannot sign off checklist run: ${incompleteItems.length} item(s) remain incomplete. Complete all items or provide overrideIncomplete with an explicit overrideReason.`,
+        });
+      }
+
+      if (!input.overrideReason || input.overrideReason.trim().length < 5) {
+        throw new BadRequestException({
+          code: ErrorCode.VALIDATION_ERROR,
+          message: 'An explicit overrideReason (minimum 5 characters) is required when signing off with incomplete items.',
+        });
+      }
     }
 
     const updated = await this.prisma.checklistRun.update({
@@ -786,6 +970,9 @@ export class ChecklistsService {
           committeeCode: committee.code,
           signedOffById: userId,
           signOffNotes: updated.signOffNotes,
+          overrideIncomplete: Boolean(input.overrideIncomplete),
+          overrideReason: input.overrideReason ?? null,
+          incompleteCountAtSignOff: incompleteItems.length,
         },
       },
     });
@@ -813,9 +1000,9 @@ export class ChecklistsService {
       },
       createdAt: updated.createdAt.toISOString(),
       updatedAt: updated.updatedAt.toISOString(),
-      items: run.checklist.items.map((i) => ({
+      items: snapshotItems.map((i) => ({
         id: i.id,
-        checklistId: i.checklistId,
+        checklistId: run.checklistId,
         title: i.title,
         description: i.description,
         isCompleted: i.isCompleted,

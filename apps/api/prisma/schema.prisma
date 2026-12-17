@@ -67,6 +67,8 @@ model User {
   assignedChecklistItems    ChecklistItem[]      @relation("AssignedChecklistItems")
   createdChecklistRuns      ChecklistRun[]       @relation("CreatedChecklistRuns")
   signedOffChecklistRuns    ChecklistRun[]       @relation("SignedOffChecklistRuns")
+  completedChecklistRunItems ChecklistRunItem[]  @relation("CompletedChecklistRunItems")
+  assignedChecklistRunItems  ChecklistRunItem[]  @relation("AssignedChecklistRunItems")
   uploadedAssets            CommitteeAsset[]     @relation("UploadedAssets")
   reviewedAssets            CommitteeAsset[]     @relation("ReviewedAssets")
   createdAcademicTerms      AcademicTerm[]       @relation("CreatedAcademicTerms")
@@ -527,14 +529,38 @@ model ChecklistRun {
   checklist      Checklist @relation(fields: [checklistId], references: [id], onDelete: Cascade)
   committee      Committee @relation(fields: [committeeId], references: [id], onDelete: Cascade)
   event          Event?    @relation(fields: [eventId], references: [id], onDelete: SetNull)
-  signedOffBy    User?     @relation("SignedOffChecklistRuns", fields: [signedOffById], references: [id], onDelete: SetNull)
-  createdBy      User      @relation("CreatedChecklistRuns", fields: [createdById], references: [id], onDelete: Restrict)
+  signedOffBy    User?              @relation("SignedOffChecklistRuns", fields: [signedOffById], references: [id], onDelete: SetNull)
+  createdBy      User               @relation("CreatedChecklistRuns", fields: [createdById], references: [id], onDelete: Restrict)
+  runItems       ChecklistRunItem[]
 
   @@index([checklistId])
   @@index([committeeId])
   @@index([eventId])
   @@index([status])
   @@map("checklist_runs")
+}
+
+model ChecklistRunItem {
+  id            String       @id @default(uuid()) @db.Uuid
+  runId         String       @map("run_id") @db.Uuid
+  sourceItemId  String?      @map("source_item_id") @db.Uuid
+  title         String       @db.VarChar(255)
+  description   String?      @db.Text
+  isCompleted   Boolean      @default(false) @map("is_completed")
+  completedAt   DateTime?    @map("completed_at") @db.Timestamptz(6)
+  completedById String?      @map("completed_by_id") @db.Uuid
+  assignedToId  String?      @map("assigned_to_id") @db.Uuid
+  orderIndex    Int          @default(0) @map("order_index")
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  run           ChecklistRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  completedBy   User?        @relation("CompletedChecklistRunItems", fields: [completedById], references: [id], onDelete: SetNull)
+  assignedTo    User?        @relation("AssignedChecklistRunItems", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@index([runId, orderIndex])
+  @@index([assignedToId])
+  @@map("checklist_run_items")
 }
 
 model CommitteeAsset {
