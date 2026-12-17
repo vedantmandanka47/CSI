@@ -744,6 +744,217 @@ describe('Certificate Batch Subsystem (M12 Unit Tests)', () => {
       );
     });
 
+    it('should reconcile batch totalCount and audit log count with actual createMany inserted count (TASK-030 / F23)', async () => {
+      const eventId = 'e0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
+      mockPrisma.idempotencyKey.findUnique.mockResolvedValue(null);
+      mockPrisma.event.findUnique.mockResolvedValue({
+        id: eventId,
+        slug: 'ai-workshop',
+        title: 'AI Workshop',
+        category: 'workshop',
+      });
+
+      jest.spyOn(resolver, 'resolveEligibleParticipants').mockResolvedValue([
+        {
+          recipientType: 'member',
+          recipientId: 'u-1',
+          recipientEmail: 'one@gcet.ac.in',
+          recipientName: 'Student One',
+          collegeName: 'GCET Engineering College',
+        },
+        {
+          recipientType: 'member',
+          recipientId: 'u-2',
+          recipientEmail: 'two@gcet.ac.in',
+          recipientName: 'Student Two',
+          collegeName: 'GCET Engineering College',
+        },
+      ]);
+
+      mockPrisma.certificate.findMany.mockResolvedValue([]);
+      const now = new Date();
+      mockPrisma.certificateBatch.create.mockResolvedValue({
+        id: 'batch-reconcile-1',
+        eventId,
+        templateId: 'csi-default-participation',
+        certificateType: 'participation',
+        status: BatchStatus.PENDING,
+        totalCount: 2,
+        successCount: 0,
+        failedCount: 0,
+        createdById: 'admin-id',
+        createdAt: now,
+        updatedAt: now,
+        completedAt: null,
+      });
+
+      // Simulate 1 concurrent duplicate skipped by skipDuplicates: true -> only 1 inserted
+      mockPrisma.certificate.createMany.mockResolvedValue({ count: 1 });
+      mockPrisma.certificateBatch.update.mockResolvedValue({
+        id: 'batch-reconcile-1',
+        eventId,
+        templateId: 'csi-default-participation',
+        certificateType: 'participation',
+        status: BatchStatus.PENDING,
+        totalCount: 1,
+        successCount: 0,
+        failedCount: 0,
+        createdById: 'admin-id',
+        createdAt: now,
+        updatedAt: now,
+        completedAt: null,
+      });
+      mockPrisma.auditLog.create.mockResolvedValue({});
+      mockPrisma.idempotencyKey.upsert.mockResolvedValue({});
+
+      const result = await issuanceService.createBatch(
+        {
+          eventId,
+          templateId: 'csi-default-participation',
+          certificateType: 'participation',
+          eligibilityMode: RecipientEligibilityMode.VERIFIED_ATTENDANCE,
+          idempotencyKey: 'idem-reconcile-1',
+        },
+        'admin-id',
+      );
+
+      expect(result.totalCount).toBe(1);
+      expect(mockPrisma.certificateBatch.update).toHaveBeenCalledWith({
+        where: { id: 'batch-reconcile-1' },
+        data: { totalCount: 1 },
+      });
+      expect(mockPrisma.auditLog.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            afterJson: expect.objectContaining({
+              recipient_count: 1,
+            }),
+          }),
+        }),
+      );
+      expect(mockPrisma.idempotencyKey.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { key: 'idem-reconcile-1' },
+          create: expect.objectContaining({
+            response: expect.objectContaining({ totalCount: 1 }),
+          }),
+        }),
+      );
+    });
+
+    it('should abort transaction and throw BadRequestException when createMany inserts 0 rows (TASK-030 / F23)', async () => {
+      const eventId = 'e0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
+      mockPrisma.idempotencyKey.findUnique.mockResolvedValue(null);
+      mockPrisma.event.findUnique.mockResolvedValue({
+        id: eventId,
+        slug: 'ai-workshop',
+        title: 'AI Workshop',
+        category: 'workshop',
+      });
+
+      jest.spyOn(resolver, 'resolveEligibleParticipants').mockResolvedValue([
+        {
+          recipientType: 'member',
+          recipientId: 'u-1',
+          recipientEmail: 'one@gcet.ac.in',
+          recipientName: 'Student One',
+          collegeName: 'GCET Engineering College',
+        },
+      ]);
+
+      mockPrisma.certificate.findMany.mockResolvedValue([]);
+      mockPrisma.certificateBatch.create.mockResolvedValue({
+        id: 'batch-zero-1',
+        eventId,
+        templateId: 'csi-default-participation',
+        certificateType: 'participation',
+        status: BatchStatus.PENDING,
+        totalCount: 1,
+        successCount: 0,
+        failedCount: 0,
+        createdById: 'admin-id',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        completedAt: null,
+      });
+      mockPrisma.certificate.createMany.mockResolvedValue({ count: 0 });
+      const dispatchSpy = jest.spyOn(batchProcessor, 'dispatchBatch');
+
+      await expect(
+        issuanceService.createBatch(
+          {
+            eventId,
+            templateId: 'csi-default-participation',
+            certificateType: 'participation',
+            eligibilityMode: RecipientEligibilityMode.VERIFIED_ATTENDANCE,
+            idempotencyKey: 'idem-zero-1',
+          },
+          'admin-id',
+        ),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(mockPrisma.idempotencyKey.upsert).not.toHaveBeenCalled();
+      expect(dispatchSpy).not.toHaveBeenCalled();
+    });
+
+    it('should persist idempotencyKey inside the primary transaction and never dispatch on transaction failure (TASK-030 / F23)', async () => {
+      const eventId = 'e0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
+      mockPrisma.idempotencyKey.findUnique.mockResolvedValue(null);
+      mockPrisma.event.findUnique.mockResolvedValue({
+        id: eventId,
+        slug: 'ai-workshop',
+        title: 'AI Workshop',
+        category: 'workshop',
+      });
+
+      jest.spyOn(resolver, 'resolveEligibleParticipants').mockResolvedValue([
+        {
+          recipientType: 'member',
+          recipientId: 'u-1',
+          recipientEmail: 'one@gcet.ac.in',
+          recipientName: 'Student One',
+          collegeName: 'GCET Engineering College',
+        },
+      ]);
+
+      mockPrisma.certificate.findMany.mockResolvedValue([]);
+      mockPrisma.certificateBatch.create.mockResolvedValue({
+        id: 'batch-tx-idem-1',
+        eventId,
+        templateId: 'csi-default-participation',
+        certificateType: 'participation',
+        status: BatchStatus.PENDING,
+        totalCount: 1,
+        successCount: 0,
+        failedCount: 0,
+        createdById: 'admin-id',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        completedAt: null,
+      });
+      mockPrisma.certificate.createMany.mockResolvedValue({ count: 1 });
+      mockPrisma.auditLog.create.mockResolvedValue({});
+      mockPrisma.idempotencyKey.upsert.mockRejectedValue(new Error('DB constraint error'));
+
+      const dispatchSpy = jest.spyOn(batchProcessor, 'dispatchBatch');
+
+      await expect(
+        issuanceService.createBatch(
+          {
+            eventId,
+            templateId: 'csi-default-participation',
+            certificateType: 'participation',
+            eligibilityMode: RecipientEligibilityMode.VERIFIED_ATTENDANCE,
+            idempotencyKey: 'idem-tx-fail',
+          },
+          'admin-id',
+        ),
+      ).rejects.toThrow('DB constraint error');
+
+      expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(dispatchSpy).not.toHaveBeenCalled();
+    });
+
     it('should enforce download authorization checks', async () => {
       const certId = 'c0eebc99-9c0b-4ef8-bb6d-6bb9bd380a33';
       const mockCert = {

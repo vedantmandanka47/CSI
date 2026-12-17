@@ -671,10 +671,16 @@ This document is the unified, authoritative remediation master plan for the CSI 
     2. Implement lease timeouts and heartbeat renewals.
     3. Handle graceful shutdown by awaiting active worker completion.
 
-- [ ] **TASK-030 [MEDIUM] [F23]: Reconcile Certificate Batch Insert Counts & Idempotency Key Persistence**
+- [x] **TASK-030 [MEDIUM] [F23]: Reconcile Certificate Batch Insert Counts & Idempotency Key Persistence**
   - **Severity:** Medium (Inaccurate Batch Metrics)
+  - **Completed:**
+    - Captured actual inserted row count from `tx.certificate.createMany({ data: certRecords, skipDuplicates: true })` in `CertificateIssuanceService.createBatch` (`apps/api/src/modules/certificates/issuance/certificate-issuance.service.ts`).
+    - Added transactional guard throwing `BadRequestException` when `createdCount === 0` (rolling back the batch creation cleanly) and reconciling `certificateBatch.totalCount` and `auditLog.afterJson.recipient_count` when `createdCount !== eligibleToCreate.length`.
+    - Moved `idempotencyKey.upsert` into the primary `prisma.$transaction` so batch, certificates, audit log, and idempotency response commit atomically before background dispatch.
+    - Added 3 unit tests in `tests/unit/api/modules/certificates/certificate-batch.service.spec.ts` (27/27 passed) verifying insert count reconciliation, zero-insert rollback, and transactional idempotency persistence.
   - **Affected Files:**
     - `apps/api/src/modules/certificates/issuance/certificate-issuance.service.ts`
+    - `tests/unit/api/modules/certificates/certificate-batch.service.spec.ts`
   - **Problem:** `createMany` uses `skipDuplicates: true` but the service returns `eligibleToCreate.length` rather than the actual inserted count. Idempotency responses are saved outside the transaction.
   - **Remediation Plan:**
     1. Capture actual database insert count.
