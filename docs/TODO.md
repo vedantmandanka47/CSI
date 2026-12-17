@@ -1084,15 +1084,14 @@ This document is the unified, authoritative remediation master plan for the CSI 
 
 ### Phase 10: Production Operations, Documentation Integrity & Governance
 
-- [ ] **TASK-062 [MEDIUM] [B19 / F49]: Remove Fabricated Public Landing Page Statistics & Query Real Totals**
+- [x] **TASK-062 [MEDIUM] [B19 / F49]: Remove Fabricated Public Landing Page Statistics & Query Real Totals**
   - **Severity:** Medium (Truthfulness in Public Reporting)
   - **Affected Files:**
-    - `apps/web/src/app/page.tsx`
     - `apps/api/src/modules/public/public.service.ts`
-  - **Problem:** `PublicService` hardcodes `certificates_issued: 0`. When the API fails, `page.tsx` returns fallback fake stats: `active_members: 120, total_events: 15, certificates_issued: 95`. The site displays fabricated metrics.
-  - **Remediation Plan:**
-    1. Query real database counts in `PublicService`.
-    2. On API failure, display graceful "temporarily unavailable" indicators instead of fabricated statistics.
+    - `apps/web/src/app/page.tsx`
+    - `apps/web/src/components/landing/counter.tsx`
+    - `tests/unit/api/modules/public/public.service.spec.ts`
+  - **Completed:** Updated `PublicService.getStatus()` to query real `prisma.certificate.count({ where: { status: 'issued' } })` totals instead of hardcoded `0`, removed all fabricated fallback statistics (`120`, `15`, `95`, `14`, `85`) from `apps/web/src/app/page.tsx`, updated `Counter` to display `"Temporarily unavailable"` when API status is unavailable, and added unit tests in `tests/unit/api/modules/public/public.service.spec.ts`.
 
 - [ ] **TASK-063 [MEDIUM] [B20 / F53]: Audit & Reconcile README Claims (WCAG, DPDP, Permissions)**
   - **Severity:** Medium (Documentation Accuracy / Legal & Governance Risk)

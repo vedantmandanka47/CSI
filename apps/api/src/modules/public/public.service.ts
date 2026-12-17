@@ -7,17 +7,23 @@ export class PublicService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getStatus(): Promise<PublicStatusResponse> {
-    const [activeMembersCount, totalEventsCount, driveWindow] = await Promise.all([
-      this.prisma.user.count({
-        where: { status: 'active' },
-      }),
-      this.prisma.event.count({
-        where: { state: { in: ['published', 'registration_open', 'live', 'completed', 'certified'] } },
-      }),
-      this.prisma.driveWindow.findUnique({
-        where: { type: 'membership' },
-      }),
-    ]);
+    const [activeMembersCount, totalEventsCount, certificatesIssuedCount, driveWindow] =
+      await Promise.all([
+        this.prisma.user.count({
+          where: { status: 'active' },
+        }),
+        this.prisma.event.count({
+          where: {
+            state: { in: ['published', 'registration_open', 'live', 'completed', 'certified'] },
+          },
+        }),
+        this.prisma.certificate.count({
+          where: { status: 'issued' },
+        }),
+        this.prisma.driveWindow.findUnique({
+          where: { type: 'membership' },
+        }),
+      ]);
 
     const now = new Date();
     const isOpen = driveWindow
@@ -38,7 +44,7 @@ export class PublicService {
       aggregates: {
         active_members: activeMembersCount,
         total_events: totalEventsCount,
-        certificates_issued: 0,
+        certificates_issued: certificatesIssuedCount,
       },
       membership_drive: {
         is_open: isOpen,

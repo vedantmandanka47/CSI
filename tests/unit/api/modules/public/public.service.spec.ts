@@ -7,6 +7,7 @@ describe('PublicService', () => {
   let prisma: {
     user: { count: jest.Mock };
     event: { count: jest.Mock };
+    certificate: { count: jest.Mock };
     driveWindow: { findUnique: jest.Mock };
   };
 
@@ -17,6 +18,9 @@ describe('PublicService', () => {
       },
       event: {
         count: jest.fn().mockResolvedValue(12),
+      },
+      certificate: {
+        count: jest.fn().mockResolvedValue(42),
       },
       driveWindow: {
         findUnique: jest.fn().mockResolvedValue({
@@ -46,8 +50,8 @@ describe('PublicService', () => {
     const status = await service.getStatus();
     expect(status).toBeDefined();
     expect(status.aggregates.active_members).toBe(150);
-    expect(status.aggregates.total_events).toBeGreaterThanOrEqual(0);
-    expect(status.aggregates.certificates_issued).toBeGreaterThanOrEqual(0);
+    expect(status.aggregates.total_events).toBe(12);
+    expect(status.aggregates.certificates_issued).toBe(42);
     expect(status.membership_drive.is_open).toBe(true);
     expect(typeof status.membership_drive.message).toBe('string');
   });
