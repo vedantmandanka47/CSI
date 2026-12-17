@@ -17,7 +17,7 @@ export default function AboutPage() {
 
       {/* Two-Column Institutional Background */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div className="rounded-xl border border-border bg-surface p-6 sm:p-8 shadow-sm space-y-4">
+        <div className="rounded-xl border-[1.5px] border-border bg-surface p-6 sm:p-8 space-y-4">
           <div className="flex items-center gap-2 border-b border-border pb-3">
             <span className="font-display font-bold text-text text-lg">Computer Society of India</span>
           </div>
@@ -28,7 +28,7 @@ export default function AboutPage() {
           </p>
         </div>
 
-        <div className="rounded-xl border border-border bg-surface p-6 sm:p-8 shadow-sm space-y-4">
+        <div className="rounded-xl border-[1.5px] border-border bg-surface p-6 sm:p-8 space-y-4">
           <div className="flex items-center gap-2 border-b border-border pb-3">
             <span className="font-display font-bold text-text text-lg">The GCET Chapter</span>
           </div>
@@ -45,7 +45,7 @@ export default function AboutPage() {
         <h2 className="font-display text-2xl font-bold text-text">Strategic Branch Objectives</h2>
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-lg border border-border bg-surface p-6 shadow-sm space-y-2.5">
+          <div className="rounded-lg border-[1.5px] border-border bg-surface p-6 space-y-2.5">
             <span className="text-xs font-semibold uppercase tracking-wider text-primary block">Objective 1</span>
             <h3 className="font-display font-semibold text-text text-base">Industry Practice</h3>
             <p className="text-xs text-text-muted leading-relaxed">
@@ -54,7 +54,7 @@ export default function AboutPage() {
             </p>
           </div>
 
-          <div className="rounded-lg border border-border bg-surface p-6 shadow-sm space-y-2.5">
+          <div className="rounded-lg border-[1.5px] border-border bg-surface p-6 space-y-2.5">
             <span className="text-xs font-semibold uppercase tracking-wider text-accent block">Objective 2</span>
             <h3 className="font-display font-semibold text-text text-base">Hands-On Mastery</h3>
             <p className="text-xs text-text-muted leading-relaxed">
@@ -63,7 +63,7 @@ export default function AboutPage() {
             </p>
           </div>
 
-          <div className="rounded-lg border border-border bg-surface p-6 shadow-sm space-y-2.5">
+          <div className="rounded-lg border-[1.5px] border-border bg-surface p-6 space-y-2.5">
             <span className="text-xs font-semibold uppercase tracking-wider text-success block">Objective 3</span>
             <h3 className="font-display font-semibold text-text text-base">Student Leadership</h3>
             <p className="text-xs text-text-muted leading-relaxed">
@@ -72,7 +72,7 @@ export default function AboutPage() {
             </p>
           </div>
 
-          <div className="rounded-lg border border-border bg-surface p-6 shadow-sm space-y-2.5">
+          <div className="rounded-lg border-[1.5px] border-border bg-surface p-6 space-y-2.5">
             <span className="text-xs font-semibold uppercase tracking-wider text-text block">Objective 4</span>
             <h3 className="font-display font-semibold text-text text-base">Verifiable Records</h3>
             <p className="text-xs text-text-muted leading-relaxed">

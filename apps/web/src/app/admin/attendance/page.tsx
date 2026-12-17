@@ -1,5 +1,8 @@
 'use client';
 
+import { Input, Select } from '@/components/ui/field';
+import { Dialog } from '@/components/ui/dialog';
+
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/components/auth-context';
@@ -206,18 +209,18 @@ export default function AdminAttendancePage() {
 
   if (authLoading) {
     return (
-      <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-5xl items-center justify-center px-4 py-12">
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-5xl items-center justify-center px-4 py-12">
         <div className="flex flex-col items-center gap-3">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
           <p className="text-sm font-medium text-text-muted">Loading attendance operations...</p>
         </div>
-      </main>
+      </div>
     );
   }
 
   if (!isAuthenticated || !isAuthorized) {
     return (
-      <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-xl flex-col items-center justify-center px-4 py-12 text-center">
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-xl flex-col items-center justify-center px-4 py-12 text-center">
         <div className="rounded-full bg-danger/10 p-4 ring-8 ring-danger/5">
           <AlertCircle className="h-10 w-10 text-danger" />
         </div>
@@ -229,16 +232,16 @@ export default function AdminAttendancePage() {
         </p>
         <Link
           href="/"
-          className="mt-6 rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+          className="mt-6 rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
         >
           Return to Home
         </Link>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="mx-auto min-h-[calc(100vh-4rem)] max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto min-h-[calc(100vh-4rem)] max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       {/* Header */}
       <div className="flex flex-col items-start justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-center">
         <div>
@@ -253,7 +256,7 @@ export default function AdminAttendancePage() {
         <div className="flex items-center gap-3">
           <Link
             href="/scanner"
-            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
           >
             <QrCode className="h-4 w-4" />
             <span>Volunteer Scanner Station</span>
@@ -278,7 +281,7 @@ export default function AdminAttendancePage() {
       )}
 
       {/* Event Selector & Actions */}
-      <div className="mt-8 flex flex-col gap-4 rounded-xl border border-border bg-surface p-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-8 flex flex-col gap-4 rounded-xl border-[1.5px] border-border bg-surface p-6 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex-1">
           <label className="block text-xs font-semibold uppercase tracking-wider text-text-muted">
             Select Event
@@ -289,7 +292,7 @@ export default function AdminAttendancePage() {
               setSelectedEventId(e.target.value);
               setActiveSession(null);
             }}
-            className="mt-1 w-full max-w-md rounded-md border border-border bg-surface px-3 py-2 text-sm font-semibold text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            className="mt-1 w-full max-w-md rounded-md border-[1.5px] border-control bg-surface px-3 py-2 text-sm font-semibold text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
           >
             {events.map((evt) => (
               <option key={evt.id} value={evt.id}>
@@ -308,7 +311,7 @@ export default function AdminAttendancePage() {
             setStartsAt(now.toISOString().slice(0, 16));
             setEndsAt(in2Hours.toISOString().slice(0, 16));
           }}
-          className="inline-flex items-center gap-2 rounded-md border border-border bg-surface px-4 py-2 text-xs font-semibold text-text shadow-sm transition-colors hover:bg-surface-raised"
+          className="inline-flex items-center gap-2 rounded-md border-[1.5px] border-border bg-surface px-4 py-2 text-xs font-semibold text-text transition-colors hover:bg-surface-raised"
         >
           <Plus className="h-4 w-4 text-primary" />
           <span>New Attendance Session</span>
@@ -318,7 +321,7 @@ export default function AdminAttendancePage() {
       {/* Main Grid: Active Projector Display vs Sessions List */}
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Projector Display: Live 6-Digit TOTP & Stats (5 Cols) */}
-        <div className="rounded-xl border-2 border-primary/20 bg-surface p-6 shadow-sm sm:p-8 lg:col-span-5">
+        <div className="rounded-xl border-2 border-primary/20 bg-surface p-6 sm:p-8 lg:col-span-5">
           <div className="text-center">
             <div className="inline-flex items-center gap-1.5 rounded-pill bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
               <Sparkles className="h-3.5 w-3.5" />
@@ -335,7 +338,7 @@ export default function AdminAttendancePage() {
           {activeSession ? (
             <div className="mt-8 flex flex-col items-center">
               {/* TOTP 6-Digit Box */}
-              <div className="rounded-2xl border-2 border-primary bg-surface-raised px-8 py-6 text-center shadow-inner">
+              <div className="rounded-2xl border-2 border-primary bg-surface-raised px-8 py-6 text-center">
                 <span className="font-mono text-5xl font-black tracking-widest text-primary sm:text-6xl">
                   {activeSession.current_totp_code || '------'}
                 </span>
@@ -387,7 +390,7 @@ export default function AdminAttendancePage() {
               <p className="mt-2 text-xs font-medium text-text-muted">Fetching sessions...</p>
             </div>
           ) : sessions.length === 0 ? (
-            <div className="rounded-lg border border-border bg-surface p-8 text-center">
+            <div className="rounded-lg border-[1.5px] border-border bg-surface p-8 text-center">
               <CalendarCheck2 className="mx-auto h-10 w-10 text-text-muted opacity-40" />
               <h4 className="mt-2 font-display text-sm font-semibold text-text">
                 No Attendance Sessions Created
@@ -404,25 +407,25 @@ export default function AdminAttendancePage() {
                 return (
                   <div
                     key={session.id}
-                    className={`rounded-xl border p-5 shadow-sm transition-all ${
+                    className={`rounded-xl border-[1.5px] p-5 transition-all ${
                       isCurrentActive
-                        ? 'border-primary bg-primary/[0.02] shadow-md'
+                        ? 'border-primary bg-primary/[0.02]'
                         : 'border-border bg-surface hover:border-primary/40'
                     }`}
                   >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="rounded-pill bg-surface-raised px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-text-muted">
+                          <span className="rounded-pill bg-surface-raised px-2.5 py-0.5 font-mono text-xs font-semibold uppercase text-text-muted">
                             Audience: {session.audience}
                           </span>
                           {session.is_open ? (
-                            <span className="inline-flex items-center gap-1 rounded-pill bg-success/10 px-2 py-0.5 text-[11px] font-semibold text-success">
+                            <span className="inline-flex items-center gap-1 rounded-pill bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">
                               <span className="h-1.5 w-1.5 rounded-full bg-success" />
                               <span>OPEN</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 rounded-pill bg-surface-raised px-2 py-0.5 text-[11px] font-semibold text-text-muted">
+                            <span className="inline-flex items-center gap-1 rounded-pill bg-surface-raised px-2 py-0.5 text-xs font-semibold text-text-muted">
                               <span>CLOSED</span>
                             </span>
                           )}
@@ -454,7 +457,7 @@ export default function AdminAttendancePage() {
                           type="button"
                           onClick={() => void handleToggleSession(session.id)}
                           disabled={actionLoading === session.id}
-                          className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold shadow-sm ${
+                          className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold ${
                             session.is_open
                               ? 'border border-danger/30 bg-danger/10 text-danger hover:bg-danger/20'
                               : 'bg-success text-white hover:opacity-90'
@@ -506,8 +509,7 @@ export default function AdminAttendancePage() {
 
       {/* Create Session Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-xl border border-border bg-surface p-6 shadow-2xl">
+        <Dialog label="Create attendance session" className="max-w-lg" onDismiss={() => setShowCreateModal(false)} busy={actionLoading === 'create'}>
             <h3 className="font-display text-lg font-bold text-text">
               Create Attendance Session
             </h3>
@@ -517,57 +519,49 @@ export default function AdminAttendancePage() {
 
             <div className="mt-4 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-text-muted">Session Name</label>
-                <input
+                <Input id="sessionName" label="Session Name"
                   type="text"
                   placeholder="e.g. Morning Keynote & Track 1 Check-In"
                   value={sessionName}
                   onChange={(e) => setSessionName(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-text-muted">Eligible Audience</label>
-                <select
+                <Select id="audience" label="Eligible Audience"
                   value={sessionAudience}
                   onChange={(e) => setSessionAudience(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                 >
                   <option value={AttendanceAudience.ALL}>All Attendees & Core</option>
                   <option value={AttendanceAudience.PARTICIPANTS}>Registered Event Participants Only</option>
                   <option value={AttendanceAudience.VOLUNTEERS}>Volunteers & Committee Only</option>
                   <option value={AttendanceAudience.CORE}>Core Committee Only</option>
-                </select>
+                </Select>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-text-muted">Starts At</label>
-                  <input
+                  <Input id="startsAt" label="Starts At"
                     type="datetime-local"
                     value={startsAt}
                     onChange={(e) => setStartsAt(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-text-muted">Ends At</label>
-                  <input
+                  <Input id="endsAt" label="Ends At"
                     type="datetime-local"
                     value={endsAt}
                     onChange={(e) => setEndsAt(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="mt-6 flex items-center justify-end gap-2">
+            <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
-                className="rounded-md border border-border px-4 py-2 text-xs font-medium text-text hover:bg-surface-raised"
+                className="rounded-md border-[1.5px] border-border px-4 py-2 text-xs font-medium text-text hover:bg-surface-raised"
               >
                 Cancel
               </button>
@@ -575,14 +569,13 @@ export default function AdminAttendancePage() {
                 type="button"
                 onClick={() => void handleCreateSession()}
                 disabled={actionLoading === 'create'}
-                className="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+                className="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 {actionLoading === 'create' ? 'Creating...' : 'Create Session'}
               </button>
             </div>
-          </div>
-        </div>
+        </Dialog>
       )}
-    </main>
+    </div>
   );
 }

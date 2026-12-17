@@ -8,7 +8,7 @@ export function HeroIllustration() {
         viewBox="40 60 430 375"
         role="img"
         aria-label="CSI GCET Student Branch digital platform, coding, and collaboration illustration"
-        className="w-full max-w-lg xl:max-w-xl h-auto drop-shadow-sm"
+        className="w-full max-w-lg xl:max-w-xl h-auto"
       >
         <defs>
           {/* Background organic blob */}

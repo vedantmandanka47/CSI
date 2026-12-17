@@ -41,8 +41,8 @@ export default function VerifyIndexPage() {
         </div>
 
         {/* Header Block */}
-        <div className="bg-surface border border-border rounded-lg p-8 shadow-sm mb-8 text-center">
-          <div className="w-16 h-16 rounded-full bg-surface-raised border border-border flex items-center justify-center mx-auto mb-4 text-primary">
+        <div className="bg-surface border-[1.5px] border-border rounded-lg p-8 mb-8 text-center">
+          <div className="w-16 h-16 rounded-full bg-surface-raised border-[1.5px] border-border flex items-center justify-center mx-auto mb-4 text-primary">
             <svg
               className="w-8 h-8"
               fill="none"
@@ -84,7 +84,7 @@ export default function VerifyIndexPage() {
                   if (error) setError(null);
                 }}
                 placeholder="e.g. 4F7A-9B2K-M8NQ-W3R5"
-                className="w-full px-4 py-3 bg-surface border border-border rounded-md font-mono text-center text-lg tracking-widest text-text placeholder:text-text-muted/40 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all uppercase"
+                className="w-full px-4 py-3 bg-surface border-[1.5px] border-border rounded-md font-mono text-center text-lg tracking-widest text-text placeholder:text-text-muted/40 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all uppercase"
                 autoComplete="off"
                 spellCheck="false"
               />
@@ -96,7 +96,7 @@ export default function VerifyIndexPage() {
 
             <button
               type="submit"
-              className="mt-4 w-full py-3 px-4 bg-primary text-primary-foreground font-semibold rounded-md shadow hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2"
+              className="mt-4 w-full py-3 px-4 bg-primary text-primary-foreground font-semibold rounded-md hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2"
             >
               <svg
                 className="w-5 h-5"
@@ -119,7 +119,7 @@ export default function VerifyIndexPage() {
 
         {/* Anti-Forgery Explanatory Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="bg-surface border border-border rounded-md p-4 text-center">
+          <div className="bg-surface border-[1.5px] border-border rounded-md p-4 text-center">
             <div className="w-10 h-10 rounded-full bg-surface-raised flex items-center justify-center mx-auto mb-2 text-primary font-bold">
               80b
             </div>
@@ -129,7 +129,7 @@ export default function VerifyIndexPage() {
             </p>
           </div>
 
-          <div className="bg-surface border border-border rounded-md p-4 text-center">
+          <div className="bg-surface border-[1.5px] border-border rounded-md p-4 text-center">
             <div className="w-10 h-10 rounded-full bg-surface-raised flex items-center justify-center mx-auto mb-2 text-primary font-bold">
               SHA
             </div>
@@ -139,7 +139,7 @@ export default function VerifyIndexPage() {
             </p>
           </div>
 
-          <div className="bg-surface border border-border rounded-md p-4 text-center">
+          <div className="bg-surface border-[1.5px] border-border rounded-md p-4 text-center">
             <div className="w-10 h-10 rounded-full bg-surface-raised flex items-center justify-center mx-auto mb-2 text-primary font-bold">
               REV
             </div>

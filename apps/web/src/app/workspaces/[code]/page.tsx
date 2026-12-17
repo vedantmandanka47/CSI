@@ -380,18 +380,18 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
 
   if (authLoading || (loading && isAuthenticated)) {
     return (
-      <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-5xl items-center justify-center px-4 py-12">
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-5xl items-center justify-center px-4 py-12">
         <div className="flex flex-col items-center gap-3">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
           <p className="text-sm font-medium text-text-muted">Loading committee workspace shell...</p>
         </div>
-      </main>
+      </div>
     );
   }
 
   if (!isAuthenticated || !user) {
     return (
-      <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-xl flex-col items-center justify-center px-4 py-12 text-center">
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-xl flex-col items-center justify-center px-4 py-12 text-center">
         <div className="rounded-full bg-surface-raised p-4 ring-8 ring-surface-raised/50">
           <Users className="h-10 w-10 text-primary" />
         </div>
@@ -404,25 +404,25 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
         <div className="mt-6 flex items-center gap-3">
           <Link
             href="/login"
-            className="rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+            className="rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
           >
             Sign In
           </Link>
           <Link
             href="/dashboard"
-            className="rounded-md border border-border bg-surface px-5 py-2 text-sm font-medium text-text transition-colors hover:bg-surface-raised"
+            className="rounded-md border-[1.5px] border-border bg-surface px-5 py-2 text-sm font-medium text-text transition-colors hover:bg-surface-raised"
           >
             Return to Dashboard
           </Link>
         </div>
-      </main>
+      </div>
     );
   }
 
   if (errorStatus) {
     return (
-      <main className="mx-auto min-h-[calc(100vh-4rem)] max-w-3xl px-4 py-12">
-        <div className="rounded-lg border border-border bg-surface p-8 shadow-sm">
+      <div className="mx-auto min-h-[calc(100vh-4rem)] max-w-3xl px-4 py-12">
+        <div className="rounded-lg border-[1.5px] border-border bg-surface p-8">
           <div className="flex items-start gap-4">
             <div className="rounded-full bg-surface-raised p-3">
               {errorStatus.isForbidden ? (
@@ -445,13 +445,13 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
               <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-border pt-6">
                 <Link
                   href="/workspaces"
-                  className="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-sm hover:opacity-90"
+                  className="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
                 >
                   View My Authorized Workspaces
                 </Link>
                 <Link
                   href="/dashboard"
-                  className="rounded-md border border-border bg-surface px-4 py-2 text-xs font-medium text-text hover:bg-surface-raised"
+                  className="rounded-md border-[1.5px] border-border bg-surface px-4 py-2 text-xs font-medium text-text hover:bg-surface-raised"
                 >
                   Return to Dashboard
                 </Link>
@@ -459,7 +459,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
             </div>
           </div>
         </div>
-      </main>
+      </div>
     );
   }
 
@@ -476,7 +476,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
   const multiWorkspaces = (allWorkspaces?.workspaces.length ?? 0) > 1;
 
   return (
-    <main className="mx-auto min-h-[calc(100vh-4rem)] max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto min-h-[calc(100vh-4rem)] max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       {/* Workspace Header & Dual-Role Context Switcher */}
       <div className="border-b border-border pb-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -495,7 +495,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
               <button
                 type="button"
                 onClick={() => setSwitcherOpen(!switcherOpen)}
-                className="flex items-center gap-2 rounded-md border border-border bg-surface px-3.5 py-2 text-xs font-medium text-text shadow-sm hover:bg-surface-raised"
+                className="flex items-center gap-2 rounded-md border-[1.5px] border-border bg-surface px-3.5 py-2 text-xs font-medium text-text hover:bg-surface-raised"
               >
                 <Layers className="h-4 w-4 text-primary" />
                 <span>Switch Workspace ({allWorkspaces?.workspaces.length})</span>
@@ -508,7 +508,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                     className="fixed inset-0 z-20"
                     onClick={() => setSwitcherOpen(false)}
                   />
-                  <div className="absolute right-0 z-30 mt-2 w-64 rounded-md border border-border bg-surface py-1 shadow-lg">
+                  <div className="absolute right-0 z-30 mt-2 w-64 rounded-md border-[1.5px] border-border bg-surface py-1">
                     <div className="px-3 py-1.5 text-xs font-semibold uppercase text-text-muted border-b border-border">
                       Assigned Workspaces
                     </div>
@@ -525,7 +525,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                         >
                           <div>
                             <span className="block font-medium">{ws.name}</span>
-                            <span className="text-[11px] text-text-muted">{ws.userRoleName}</span>
+                            <span className="text-xs text-text-muted">{ws.userRoleName}</span>
                           </div>
                           {isCurrent && <CheckCircle2 className="h-4 w-4 text-primary" />}
                         </Link>
@@ -559,21 +559,21 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
 
         {/* Workspace Metrics Banner */}
         <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <div className="rounded-lg border border-border bg-surface p-4 shadow-sm">
+          <div className="rounded-lg border-[1.5px] border-border bg-surface p-4">
             <span className="text-xs font-medium text-text-muted">Team Members</span>
             <p className="mt-1 font-display text-2xl font-bold text-text">{metrics.totalMembers}</p>
           </div>
-          <div className="rounded-lg border border-border bg-surface p-4 shadow-sm">
+          <div className="rounded-lg border-[1.5px] border-border bg-surface p-4">
             <span className="text-xs font-medium text-text-muted">Active Tasks</span>
             <p className="mt-1 font-display text-2xl font-bold text-primary">
               {tasks.filter((t) => t.status !== TaskStatus.COMPLETED && t.status !== TaskStatus.CANCELLED).length}
             </p>
           </div>
-          <div className="rounded-lg border border-border bg-surface p-4 shadow-sm">
+          <div className="rounded-lg border-[1.5px] border-border bg-surface p-4">
             <span className="text-xs font-medium text-text-muted">Pre-Flight Runs</span>
             <p className="mt-1 font-display text-2xl font-bold text-text">{checklistRuns.length}</p>
           </div>
-          <div className="rounded-lg border border-border bg-surface p-4 shadow-sm">
+          <div className="rounded-lg border-[1.5px] border-border bg-surface p-4">
             <span className="text-xs font-medium text-text-muted">Media Assets</span>
             <p className="mt-1 font-display text-2xl font-bold text-text">{assets.length}</p>
           </div>
@@ -654,7 +654,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
       {activeTab === 'overview' && (
         <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-3">
           <div className="lg:col-span-2 space-y-6">
-            <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
+            <div className="rounded-lg border-[1.5px] border-border bg-surface p-6">
               <h2 className="font-display text-lg font-bold text-text">Operational Mandate</h2>
               <p className="mt-2 text-sm leading-relaxed text-text-muted">
                 {committee.description}
@@ -662,7 +662,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
             </div>
 
             {/* Quick Tasks Summary */}
-            <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
+            <div className="rounded-lg border-[1.5px] border-border bg-surface p-6">
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-lg font-bold text-text">Priority Tasks</h2>
                 <button
@@ -677,7 +677,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                   <div key={t.id} className="flex items-center justify-between rounded-md border border-border p-3">
                     <div>
                       <span className="font-medium text-sm text-text">{t.title}</span>
-                      <span className="ml-2 rounded-pill bg-surface-raised px-2 py-0.5 text-[10px] font-semibold text-primary uppercase">
+                      <span className="ml-2 rounded-pill bg-surface-raised px-2 py-0.5 text-xs font-semibold text-primary uppercase">
                         {t.priority}
                       </span>
                     </div>
@@ -695,7 +695,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
 
           <div className="space-y-6">
             {/* Active Sessions */}
-            <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
+            <div className="rounded-lg border-[1.5px] border-border bg-surface p-6">
               <h3 className="text-sm font-semibold text-text">Active Attendance Sessions</h3>
               <div className="mt-3 space-y-2">
                 {activeSessions.map((s) => (
@@ -711,7 +711,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
             </div>
 
             {/* Upcoming Events */}
-            <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
+            <div className="rounded-lg border-[1.5px] border-border bg-surface p-6">
               <h3 className="text-sm font-semibold text-text">Branch Events</h3>
               <div className="mt-3 space-y-2">
                 {recentEvents.slice(0, 3).map((e) => (
@@ -731,14 +731,14 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
         <div className="mt-8 space-y-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text">
+              <div className="flex items-center gap-1.5 rounded-md border-[1.5px] border-border bg-surface px-3 py-1.5 text-xs text-text">
                 <Filter className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
                 <label htmlFor="task-filter-status" className="font-medium text-text-muted">Status:</label>
                 <select
                   id="task-filter-status"
                   value={taskFilterStatus}
                   onChange={(e) => setTaskFilterStatus(e.target.value)}
-                  className="rounded bg-transparent font-medium text-text focus-visible:focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 focus-visible:ring-2 focus-visible:ring-primary"
+                  className="rounded bg-transparent font-medium text-text focus-visible:focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <option value="all">All</option>
                   <option value="todo">To Do</option>
@@ -747,14 +747,14 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                 </select>
               </div>
 
-              <div className="flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text">
+              <div className="flex items-center gap-1.5 rounded-md border-[1.5px] border-border bg-surface px-3 py-1.5 text-xs text-text">
                 <Flag className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
                 <label htmlFor="task-filter-priority" className="font-medium text-text-muted">Priority:</label>
                 <select
                   id="task-filter-priority"
                   value={taskFilterPriority}
                   onChange={(e) => setTaskFilterPriority(e.target.value)}
-                  className="rounded bg-transparent font-medium text-text focus-visible:focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 focus-visible:ring-2 focus-visible:ring-primary"
+                  className="rounded bg-transparent font-medium text-text focus-visible:focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <option value="all">All</option>
                   <option value="low">Low</option>
@@ -767,7 +767,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
 
             <button
               onClick={() => setShowNewTaskForm(!showNewTaskForm)}
-              className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-sm hover:opacity-90"
+              className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
             >
               <Plus className="h-4 w-4" />
               New Task
@@ -776,8 +776,8 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
 
           {/* New Task Form */}
           {showNewTaskForm && (
-            <form onSubmit={handleCreateTask} className="rounded-lg border border-border bg-surface p-6 shadow-sm space-y-4">
-              <h3 className="font-display text-md font-bold text-text">Create Committee Task</h3>
+            <form onSubmit={handleCreateTask} className="rounded-lg border-[1.5px] border-border bg-surface p-6 space-y-4">
+              <h3 className="font-display text-base font-bold text-text">Create Committee Task</h3>
               <div>
                 <label className="block text-xs font-semibold text-text mb-1">Title</label>
                 <input
@@ -786,7 +786,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                   placeholder="Task title (min 3 chars)"
                   value={taskTitle}
                   onChange={(e) => setTaskTitle(e.target.value)}
-                  className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                  className="w-full rounded-md border border-control bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
                 />
               </div>
               <div>
@@ -796,7 +796,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                   placeholder="Supporting instructions, links, or requirements"
                   value={taskDesc}
                   onChange={(e) => setTaskDesc(e.target.value)}
-                  className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                  className="w-full rounded-md border border-control bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -805,7 +805,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                   <select
                     value={taskPriority}
                     onChange={(e) => setTaskPriority(e.target.value)}
-                    className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="w-full rounded-md border border-control bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                   >
                     <option value="low">Low</option>
                     <option value="medium">Medium</option>
@@ -818,7 +818,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                   <select
                     value={taskAssignee}
                     onChange={(e) => setTaskAssignee(e.target.value)}
-                    className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="w-full rounded-md border border-control bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                   >
                     <option value="">Unassigned</option>
                     {workspace.members.map((m) => (
@@ -834,7 +834,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                     type="date"
                     value={taskDueDate}
                     onChange={(e) => setTaskDueDate(e.target.value)}
-                    className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="w-full rounded-md border border-control bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
               </div>
@@ -848,7 +848,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                 <button
                   type="button"
                   onClick={() => setShowNewTaskForm(false)}
-                  className="rounded-md border border-border bg-surface px-4 py-2 text-xs font-medium text-text hover:bg-surface-raised"
+                  className="rounded-md border-[1.5px] border-border bg-surface px-4 py-2 text-xs font-medium text-text hover:bg-surface-raised"
                 >
                   Cancel
                 </button>
@@ -859,16 +859,16 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
           {/* Tasks List */}
           <div className="space-y-3">
             {filteredTasks.map((t) => (
-              <div key={t.id} className="rounded-lg border border-border bg-surface p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div key={t.id} className="rounded-lg border-[1.5px] border-border bg-surface p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-sm text-text">{t.title}</span>
-                    <span className="rounded-pill bg-surface-raised px-2 py-0.5 text-[10px] font-semibold text-primary uppercase">
+                    <span className="rounded-pill bg-surface-raised px-2 py-0.5 text-xs font-semibold text-primary uppercase">
                       {t.priority}
                     </span>
                   </div>
                   {t.description && <p className="text-xs text-text-muted">{t.description}</p>}
-                  <div className="flex flex-wrap items-center gap-4 text-[11px] text-text-muted pt-1">
+                  <div className="flex flex-wrap items-center gap-4 text-xs text-text-muted pt-1">
                     {t.assignedTo && <span>Assigned: {t.assignedTo.fullName}</span>}
                     {t.dueDate && (
                       <span className="flex items-center gap-1">
@@ -902,7 +902,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
             ))}
 
             {filteredTasks.length === 0 && (
-              <div className="rounded-lg border border-border bg-surface p-8 text-center text-sm text-text-muted">
+              <div className="rounded-lg border-[1.5px] border-border bg-surface p-8 text-center text-sm text-text-muted">
                 No tasks match the active filters.
               </div>
             )}
@@ -920,7 +920,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
             </div>
             <button
               onClick={() => setShowNewChecklistForm(!showNewChecklistForm)}
-              className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-sm hover:opacity-90"
+              className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
             >
               <Plus className="h-4 w-4" />
               New Checklist
@@ -929,8 +929,8 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
 
           {/* New Checklist Form */}
           {showNewChecklistForm && (
-            <form onSubmit={handleCreateChecklist} className="rounded-lg border border-border bg-surface p-6 shadow-sm space-y-4">
-              <h3 className="font-display text-md font-bold text-text">Create Operational Protocol</h3>
+            <form onSubmit={handleCreateChecklist} className="rounded-lg border-[1.5px] border-border bg-surface p-6 space-y-4">
+              <h3 className="font-display text-base font-bold text-text">Create Operational Protocol</h3>
               <div>
                 <label className="block text-xs font-semibold text-text mb-1">Checklist Title</label>
                 <input
@@ -939,7 +939,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                   placeholder="e.g. Auditorium Audio/Visual Setup"
                   value={chkTitle}
                   onChange={(e) => setChkTitle(e.target.value)}
-                  className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                  className="w-full rounded-md border border-control bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
                 />
               </div>
               <div>
@@ -949,7 +949,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                   placeholder="Verify HDMI connection to projector&#10;Test stage wireless mics&#10;Confirm lighting presets"
                   value={chkItemsInput}
                   onChange={(e) => setChkItemsInput(e.target.value)}
-                  className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary font-mono"
+                  className="w-full rounded-md border border-control bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary font-mono"
                 />
               </div>
               <div className="flex items-center gap-2 pt-2">
@@ -962,7 +962,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                 <button
                   type="button"
                   onClick={() => setShowNewChecklistForm(false)}
-                  className="rounded-md border border-border bg-surface px-4 py-2 text-xs font-medium text-text hover:bg-surface-raised"
+                  className="rounded-md border-[1.5px] border-border bg-surface px-4 py-2 text-xs font-medium text-text hover:bg-surface-raised"
                 >
                   Cancel
                 </button>
@@ -975,13 +975,13 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
             {checklists.map((chk) => {
               const progressPct = chk.totalItems > 0 ? Math.round((chk.completedItems / chk.totalItems) * 100) : 0;
               return (
-                <div key={chk.id} className="rounded-lg border border-border bg-surface p-6 shadow-sm space-y-4">
+                <div key={chk.id} className="rounded-lg border-[1.5px] border-border bg-surface p-6 space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="font-display text-md font-bold text-text">{chk.title}</h3>
+                        <h3 className="font-display text-base font-bold text-text">{chk.title}</h3>
                         {chk.isTemplate && (
-                          <span className="rounded-pill bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary uppercase">
+                          <span className="rounded-pill bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary uppercase">
                             Protocol Template
                           </span>
                         )}
@@ -993,7 +993,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
 
                     <button
                       onClick={() => handleStartRun(chk.id)}
-                      className="rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text hover:bg-surface-raised"
+                      className="rounded-md border-[1.5px] border-border bg-surface px-3 py-1.5 text-xs font-medium text-text hover:bg-surface-raised"
                     >
                       Start Pre-Event Run
                     </button>
@@ -1010,7 +1010,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                       <div
                         key={item.id}
                         onClick={() => handleToggleItem(chk.id, item.id, item.isCompleted)}
-                        className="flex items-center gap-3 p-2.5 rounded-md border border-border bg-canvas cursor-pointer hover:bg-surface-raised transition-colors"
+                        className="flex items-center gap-3 p-2.5 rounded-md border-[1.5px] border-border bg-canvas cursor-pointer hover:bg-surface-raised transition-colors"
                       >
                         <input
                           type="checkbox"
@@ -1022,7 +1022,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                           {item.title}
                         </span>
                         {item.completedBy && (
-                          <span className="ml-auto text-[10px] text-text-muted">
+                          <span className="ml-auto text-xs text-text-muted">
                             Done by {item.completedBy.fullName}
                           </span>
                         )}
@@ -1034,7 +1034,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
             })}
 
             {checklists.length === 0 && (
-              <div className="rounded-lg border border-border bg-surface p-8 text-center text-sm text-text-muted">
+              <div className="rounded-lg border-[1.5px] border-border bg-surface p-8 text-center text-sm text-text-muted">
                 No checklists registered yet. Click &quot;New Checklist&quot; to define an operational protocol.
               </div>
             )}
@@ -1042,14 +1042,14 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
 
           {/* Checklist Runs Section */}
           <div className="pt-6 border-t border-border">
-            <h3 className="font-display text-md font-bold text-text mb-4">Pre-Event Runs & Sign-Offs</h3>
+            <h3 className="font-display text-base font-bold text-text mb-4">Pre-Event Runs & Sign-Offs</h3>
             <div className="space-y-3">
               {checklistRuns.map((run) => (
-                <div key={run.id} className="rounded-lg border border-border bg-surface p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div key={run.id} className="rounded-lg border-[1.5px] border-border bg-surface p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-sm text-text">{run.checklistTitle}</span>
-                      <span className={`rounded-pill px-2.5 py-0.5 text-[10px] font-semibold uppercase ${
+                      <span className={`rounded-pill px-2.5 py-0.5 text-xs font-semibold uppercase ${
                         run.status === 'signed_off'
                           ? 'bg-success/10 text-success'
                           : 'bg-primary/10 text-primary'
@@ -1060,7 +1060,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                     {run.signOffNotes && (
                       <p className="text-xs text-text-muted italic">&quot;{run.signOffNotes}&quot;</p>
                     )}
-                    <span className="text-[11px] text-text-muted block">
+                    <span className="text-xs text-text-muted block">
                       Started by {run.createdBy?.fullName} on {new Date(run.createdAt).toLocaleDateString()}
                     </span>
                   </div>
@@ -1074,7 +1074,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                             placeholder="Sign-off notes"
                             value={signOffNotes}
                             onChange={(e) => setSignOffNotes(e.target.value)}
-                            className="rounded-md border border-border bg-canvas px-2.5 py-1 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            className="rounded-md border border-control bg-canvas px-2.5 py-1 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                           />
                           <button
                             onClick={() => handleSignOffRun(run.id)}
@@ -1120,7 +1120,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
             </div>
             <button
               onClick={() => setShowNewAssetForm(!showNewAssetForm)}
-              className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-sm hover:opacity-90"
+              className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
             >
               <Upload className="h-4 w-4" />
               Upload Asset
@@ -1129,8 +1129,8 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
 
           {/* Upload Asset Form */}
           {showNewAssetForm && (
-            <form onSubmit={handleUploadAsset} className="rounded-lg border border-border bg-surface p-6 shadow-sm space-y-4">
-              <h3 className="font-display text-md font-bold text-text">Upload Media Asset</h3>
+            <form onSubmit={handleUploadAsset} className="rounded-lg border-[1.5px] border-border bg-surface p-6 space-y-4">
+              <h3 className="font-display text-base font-bold text-text">Upload Media Asset</h3>
               <div>
                 <label className="block text-xs font-semibold text-text mb-1">Title</label>
                 <input
@@ -1139,7 +1139,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                   placeholder="e.g. Annual Symposium Poster"
                   value={assetTitle}
                   onChange={(e) => setAssetTitle(e.target.value)}
-                  className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                  className="w-full rounded-md border border-control bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1148,7 +1148,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                   <select
                     value={assetCategory}
                     onChange={(e) => setAssetCategory(e.target.value)}
-                    className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="w-full rounded-md border border-control bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                   >
                     <option value="poster">Poster</option>
                     <option value="banner">Banner</option>
@@ -1178,7 +1178,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                 <button
                   type="button"
                   onClick={() => setShowNewAssetForm(false)}
-                  className="rounded-md border border-border bg-surface px-4 py-2 text-xs font-medium text-text hover:bg-surface-raised"
+                  className="rounded-md border-[1.5px] border-border bg-surface px-4 py-2 text-xs font-medium text-text hover:bg-surface-raised"
                 >
                   Cancel
                 </button>
@@ -1189,13 +1189,13 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
           {/* Assets Grid */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {assets.map((a) => (
-              <div key={a.id} className="rounded-lg border border-border bg-surface p-5 shadow-sm space-y-3 flex flex-col justify-between">
+              <div key={a.id} className="rounded-lg border-[1.5px] border-border bg-surface p-5 space-y-3 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="rounded-pill bg-surface-raised px-2.5 py-0.5 text-[10px] font-semibold text-primary uppercase">
+                    <span className="rounded-pill bg-surface-raised px-2.5 py-0.5 text-xs font-semibold text-primary uppercase">
                       {a.category}
                     </span>
-                    <span className={`rounded-pill px-2.5 py-0.5 text-[10px] font-semibold uppercase ${
+                    <span className={`rounded-pill px-2.5 py-0.5 text-xs font-semibold uppercase ${
                       a.status === 'approved'
                         ? 'bg-success/10 text-success'
                         : a.status === 'rejected'
@@ -1205,9 +1205,9 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                       {a.status}
                     </span>
                   </div>
-                  <h3 className="font-display text-md font-bold text-text mt-2">{a.title}</h3>
+                  <h3 className="font-display text-base font-bold text-text mt-2">{a.title}</h3>
                   <p className="text-xs text-text-muted mt-0.5 font-mono truncate">{a.fileName}</p>
-                  <p className="text-[11px] text-text-muted mt-1">
+                  <p className="text-xs text-text-muted mt-1">
                     {(a.fileSizeBytes / 1024).toFixed(1)} KB | Uploaded by {a.uploadedBy?.fullName}
                   </p>
                   {a.reviewNotes && (
@@ -1255,7 +1255,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
             ))}
 
             {assets.length === 0 && (
-              <div className="col-span-full rounded-lg border border-border bg-surface p-8 text-center text-sm text-text-muted">
+              <div className="col-span-full rounded-lg border-[1.5px] border-border bg-surface p-8 text-center text-sm text-text-muted">
                 No media assets in the pipeline. Click Upload Asset to submit creative assets.
               </div>
             )}
@@ -1279,22 +1279,22 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                 placeholder="Search member by name or role..."
                 value={memberSearch}
                 onChange={(e) => setMemberSearch(e.target.value)}
-                className="w-full rounded-md border border-border bg-surface pl-9 pr-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="w-full rounded-md border-[1.5px] border-control bg-surface pl-9 pr-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filteredMembers.map((m) => (
-              <div key={m.userId} className="rounded-lg border border-border bg-surface p-4 shadow-sm space-y-2">
+              <div key={m.userId} className="rounded-lg border-[1.5px] border-border bg-surface p-4 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-sm text-text">{m.name}</span>
-                  <span className="rounded-pill bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                  <span className="rounded-pill bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
                     {m.roleName}
                   </span>
                 </div>
                 <p className="text-xs text-text-muted font-mono">{m.email}</p>
-                <div className="pt-2 border-t border-border flex items-center justify-between text-[11px] text-text-muted">
+                <div className="pt-2 border-t border-border flex items-center justify-between text-xs text-text-muted">
                   <span>Term: {new Date(m.termStart).toLocaleDateString()}</span>
                   <span>{m.branch || 'Student Branch'}</span>
                 </div>
@@ -1306,14 +1306,14 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
 
       {/* Tab: Capabilities */}
       {activeTab === 'operations' && (
-        <div className="mt-8 rounded-lg border border-border bg-surface p-6 shadow-sm space-y-4">
+        <div className="mt-8 rounded-lg border-[1.5px] border-border bg-surface p-6 space-y-4">
           <h2 className="font-display text-lg font-bold text-text">Operational Capabilities</h2>
           <p className="text-xs text-text-muted">Authorization permissions granted to your role in this committee</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
             {Object.entries(userCaps).map(([key, val]) => (
               <div key={key} className="flex items-center justify-between p-3 rounded-md border border-border bg-canvas text-xs">
                 <span className="font-medium text-text">{key}</span>
-                <span className={`rounded-pill px-2 py-0.5 font-semibold text-[10px] ${
+                <span className={`rounded-pill px-2 py-0.5 font-semibold text-xs ${
                   val ? 'bg-success/10 text-success' : 'bg-surface-raised text-text-muted'
                 }`}>
                   {val ? 'Authorized' : 'Restricted'}
@@ -1323,6 +1323,6 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
           </div>
         </div>
       )}
-    </main>
+    </div>
   );
 }

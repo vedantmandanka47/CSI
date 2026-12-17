@@ -1,5 +1,7 @@
 'use client';
 
+import { Dialog } from '@/components/ui/dialog';
+
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/components/auth-context';
@@ -299,19 +301,19 @@ export default function AdminVenuesPage() {
 
   if (authLoading) {
     return (
-      <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl items-center justify-center px-4 py-12">
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl items-center justify-center px-4 py-12">
         <div className="flex flex-col items-center gap-3">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
           <p className="text-sm font-medium text-text-muted">Loading campus venue registry...</p>
         </div>
-      </main>
+      </div>
     );
   }
 
   if (!isAuthenticated || !isAuthorized) {
     return (
-      <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-lg items-center justify-center px-4 py-12">
-        <div className="rounded-xl border border-border bg-surface p-8 text-center shadow-sm">
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-lg items-center justify-center px-4 py-12">
+        <div className="rounded-xl border-[1.5px] border-border bg-surface p-8 text-center">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-danger/10 text-danger">
             <ShieldAlert className="h-7 w-7" />
           </div>
@@ -322,24 +324,24 @@ export default function AdminVenuesPage() {
           <div className="mt-6 flex flex-col gap-2">
             <Link
               href="/login"
-              className="w-full rounded-md bg-primary py-2.5 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+              className="w-full rounded-md bg-primary py-2.5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
             >
               Sign In with Authorized Account
             </Link>
             <Link
               href="/"
-              className="w-full rounded-md border border-border bg-surface py-2.5 text-xs font-semibold text-text hover:bg-surface-raised"
+              className="w-full rounded-md border-[1.5px] border-border bg-surface py-2.5 text-xs font-semibold text-text hover:bg-surface-raised"
             >
               Back to Home
             </Link>
           </div>
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Breadcrumb Navigation */}
       <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 text-xs text-text-muted">
         <Link href="/" className="hover:text-text">
@@ -368,7 +370,7 @@ export default function AdminVenuesPage() {
           <button
             type="button"
             onClick={() => void fetchVenues()}
-            className="flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-2 text-xs font-semibold text-text shadow-sm hover:bg-surface-raised"
+            className="flex items-center gap-1.5 rounded-md border-[1.5px] border-border bg-surface px-3 py-2 text-xs font-semibold text-text hover:bg-surface-raised"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             <span>Refresh</span>
@@ -381,7 +383,7 @@ export default function AdminVenuesPage() {
               setModalError(null);
               setIsModalOpen(true);
             }}
-            className="flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+            className="flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
           >
             <Plus className="h-4 w-4" />
             <span>Add Venue</span>
@@ -421,7 +423,7 @@ export default function AdminVenuesPage() {
       {activeTab === 'catalog' && (
         <div className="mt-6 space-y-6">
           {/* Filter Bar */}
-          <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-lg border-[1.5px] border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-text-muted" aria-hidden="true" />
               <input
@@ -430,7 +432,7 @@ export default function AdminVenuesPage() {
                 placeholder="Search by name, building, or room number..."
                 value={searchFilter}
                 onChange={(e) => setSearchFilter(e.target.value)}
-                className="w-full rounded-md border border-border bg-surface py-2 pl-9 pr-3 text-xs text-text placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="w-full rounded-md border-[1.5px] border-control bg-surface py-2 pl-9 pr-3 text-xs text-text placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
             <div className="flex items-center gap-2">
@@ -439,7 +441,7 @@ export default function AdminVenuesPage() {
                 id="venue-building-filter"
                 value={buildingFilter}
                 onChange={(e) => setBuildingFilter(e.target.value)}
-                className="rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="rounded-md border-[1.5px] border-control bg-surface px-3 py-1.5 text-xs font-medium text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
               >
                 <option value="all">All Buildings</option>
                 <option value="Main Block">Main Block</option>
@@ -456,7 +458,7 @@ export default function AdminVenuesPage() {
               <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
             </div>
           ) : filteredVenues.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border bg-surface p-12 text-center">
+            <div className="rounded-xl border-[1.5px] border-dashed border-border bg-surface p-12 text-center">
               <Building2 className="mx-auto h-12 w-12 text-text-muted" />
               <h3 className="mt-3 font-display text-base font-bold text-text">No Venues Found</h3>
               <p className="mt-1 text-xs text-text-muted">
@@ -470,7 +472,7 @@ export default function AdminVenuesPage() {
               {filteredVenues.map((v) => (
                 <div
                   key={v.id}
-                  className={`flex flex-col justify-between rounded-xl border bg-surface p-5 shadow-sm transition-all hover:shadow-md ${
+                  className={`flex flex-col justify-between rounded-xl border-[1.5px] bg-surface p-5 transition-all hover:border-border-strong ${
                     !v.is_active
                       ? 'border-border/50 opacity-60'
                       : !v.is_available
@@ -489,7 +491,7 @@ export default function AdminVenuesPage() {
                       </div>
                       <div className="flex flex-col items-end gap-1">
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                          className={`rounded-full px-2 py-0.5 text-xs font-bold uppercase tracking-wider ${
                             v.is_available
                               ? 'bg-success/10 text-success'
                               : 'bg-warning/20 text-warning'
@@ -498,7 +500,7 @@ export default function AdminVenuesPage() {
                           {v.is_available ? 'Available' : 'Maintenance'}
                         </span>
                         {!v.is_active && (
-                          <span className="rounded-full bg-surface-raised px-2 py-0.5 text-[10px] font-bold text-text-muted">
+                          <span className="rounded-full bg-surface-raised px-2 py-0.5 text-xs font-bold text-text-muted">
                             Archived
                           </span>
                         )}
@@ -533,7 +535,7 @@ export default function AdminVenuesPage() {
 
                     {/* AV Capabilities Badges */}
                     <div className="mt-3">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-text-muted">
                         Facilities & AV:
                       </span>
                       <div className="mt-1 flex flex-wrap gap-1.5">
@@ -541,13 +543,13 @@ export default function AdminVenuesPage() {
                           v.av_capabilities.map((cap) => (
                             <span
                               key={cap}
-                              className="rounded-md border border-border bg-surface-raised px-2 py-0.5 text-[10px] font-medium text-text capitalize"
+                              className="rounded-md border-[1.5px] border-border bg-surface-raised px-2 py-0.5 text-xs font-medium text-text capitalize"
                             >
                               {cap.replace('_', ' ')}
                             </span>
                           ))
                         ) : (
-                          <span className="text-[10px] italic text-text-muted">Standard seating</span>
+                          <span className="text-xs italic text-text-muted">Standard seating</span>
                         )}
                       </div>
                     </div>
@@ -570,7 +572,7 @@ export default function AdminVenuesPage() {
                     <button
                       type="button"
                       onClick={() => handleOpenEdit(v)}
-                      className="flex items-center gap-1 rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-text hover:bg-surface-raised shadow-sm"
+                      className="flex items-center gap-1 rounded-md border-[1.5px] border-border bg-surface px-2.5 py-1 text-xs font-medium text-text hover:bg-surface-raised"
                     >
                       <Edit className="h-3.5 w-3.5 text-text-muted" />
                       <span>Edit</span>
@@ -588,7 +590,7 @@ export default function AdminVenuesPage() {
         <div className="mt-6 grid gap-8 lg:grid-cols-12">
           {/* Left Column: Conflict Verification Engine (5 cols) */}
           <div className="space-y-6 lg:col-span-5">
-            <div className="rounded-xl border border-border bg-surface p-6 shadow-sm">
+            <div className="rounded-xl border-[1.5px] border-border bg-surface p-6">
               <h2 className="font-display text-base font-bold text-text flex items-center gap-2">
                 <Clock className="h-5 w-5 text-primary" />
                 <span>Venue Availability Checker</span>
@@ -609,7 +611,7 @@ export default function AdminVenuesPage() {
                       setSelectedVenueId(e.target.value);
                       setConflictResult(null);
                     }}
-                    className="mt-1.5 w-full rounded-md border border-border bg-surface p-2.5 text-xs font-semibold text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="mt-1.5 w-full rounded-md border-[1.5px] border-control bg-surface p-2.5 text-xs font-semibold text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                   >
                     {venues.map((v) => (
                       <option key={v.id} value={v.id}>
@@ -631,7 +633,7 @@ export default function AdminVenuesPage() {
                       setStartTime(e.target.value);
                       setConflictResult(null);
                     }}
-                    className="mt-1.5 w-full rounded-md border border-border bg-surface p-2 text-xs font-medium text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="mt-1.5 w-full rounded-md border-[1.5px] border-control bg-surface p-2 text-xs font-medium text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
@@ -647,7 +649,7 @@ export default function AdminVenuesPage() {
                       setEndTime(e.target.value);
                       setConflictResult(null);
                     }}
-                    className="mt-1.5 w-full rounded-md border border-border bg-surface p-2 text-xs font-medium text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="mt-1.5 w-full rounded-md border-[1.5px] border-control bg-surface p-2 text-xs font-medium text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
@@ -655,7 +657,7 @@ export default function AdminVenuesPage() {
                   type="button"
                   onClick={() => void handleCheckConflict()}
                   disabled={checkingConflict || !selectedVenueId || !startTime || !endTime}
-                  className="w-full rounded-md bg-primary py-2.5 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+                  className="w-full rounded-md bg-primary py-2.5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
                 >
                   {checkingConflict ? 'Querying Availability...' : 'Check Availability'}
                 </button>
@@ -672,7 +674,7 @@ export default function AdminVenuesPage() {
               {/* Result Indicator Card */}
               {conflictResult && (
                 <div
-                  className={`mt-4 rounded-lg border p-4 shadow-sm ${
+                  className={`mt-4 rounded-lg border-[1.5px] p-4 ${
                     conflictResult.available
                       ? 'border-success/30 bg-success/10 text-success'
                       : 'border-danger/30 bg-danger/10 text-danger'
@@ -694,7 +696,7 @@ export default function AdminVenuesPage() {
                     <div className="mt-3 rounded border border-danger/20 bg-surface p-2.5 text-xs text-text">
                       <div className="font-semibold text-danger">Existing Event:</div>
                       <div className="mt-0.5 font-medium">{conflictResult.conflicting_event.title}</div>
-                      <div className="mt-0.5 text-[11px] text-text-muted">
+                      <div className="mt-0.5 text-xs text-text-muted">
                         {new Date(conflictResult.conflicting_event.starts_at).toLocaleString()} –{' '}
                         {new Date(conflictResult.conflicting_event.ends_at).toLocaleString()}
                       </div>
@@ -706,7 +708,7 @@ export default function AdminVenuesPage() {
 
             {/* Selected Venue Summary Card */}
             {selectedVenueObj && (
-              <div className="rounded-xl border border-border bg-surface p-5 shadow-sm text-xs space-y-2">
+              <div className="rounded-xl border-[1.5px] border-border bg-surface p-5 text-xs space-y-2">
                 <h4 className="font-display text-xs font-bold uppercase tracking-wider text-text-muted">
                   Venue Profile: {selectedVenueObj.name}
                 </h4>
@@ -738,7 +740,7 @@ export default function AdminVenuesPage() {
 
           {/* Right Column: Confirmed Booking Terminal (7 cols) */}
           <div className="space-y-6 lg:col-span-7">
-            <div className="rounded-xl border border-border bg-surface p-6 shadow-sm">
+            <div className="rounded-xl border-[1.5px] border-border bg-surface p-6">
               <h2 className="font-display text-base font-bold text-text flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-accent" />
                 <span>Schedule Event in Verified Venue</span>
@@ -777,7 +779,7 @@ export default function AdminVenuesPage() {
                           );
                         }
                       }}
-                      className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      className="mt-1 w-full rounded-md border-[1.5px] border-control bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                   </div>
 
@@ -789,7 +791,7 @@ export default function AdminVenuesPage() {
                       placeholder="e.g. linux-kernel-deep-dive"
                       value={eventSlug}
                       onChange={(e) => setEventSlug(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-border bg-surface p-2 font-mono text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      className="mt-1 w-full rounded-md border-[1.5px] border-control bg-surface p-2 font-mono text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                   </div>
                 </div>
@@ -800,7 +802,7 @@ export default function AdminVenuesPage() {
                     <select
                       value={eventCategory}
                       onChange={(e) => setEventCategory(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs font-medium text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      className="mt-1 w-full rounded-md border-[1.5px] border-control bg-surface p-2 text-xs font-medium text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                     >
                       <option value="workshop">Workshop</option>
                       <option value="seminar">Seminar</option>
@@ -821,7 +823,7 @@ export default function AdminVenuesPage() {
                       max={selectedVenueObj?.capacity ?? 500}
                       value={eventCapacity}
                       onChange={(e) => setEventCapacity(parseInt(e.target.value, 10) || 1)}
-                      className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      className="mt-1 w-full rounded-md border-[1.5px] border-control bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                   </div>
                 </div>
@@ -833,11 +835,11 @@ export default function AdminVenuesPage() {
                     placeholder="Provide an overview of the event..."
                     value={eventDesc}
                     onChange={(e) => setEventDesc(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="mt-1 w-full rounded-md border-[1.5px] border-control bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
-                <div className="rounded-lg border border-border/80 bg-surface-raised p-3 text-xs text-text-muted flex items-center justify-between">
+                <div className="rounded-lg border-[1.5px] border-border/80 bg-surface-raised p-3 text-xs text-text-muted flex items-center justify-between">
                   <div>
                     <span className="font-semibold text-text">Assigned Venue:</span>{' '}
                     {selectedVenueObj?.name ?? 'None'}
@@ -851,7 +853,7 @@ export default function AdminVenuesPage() {
                 <button
                   type="submit"
                   disabled={bookingEvent || !conflictResult?.available || !eventTitle.trim() || !eventSlug.trim()}
-                  className="w-full rounded-md bg-primary py-3 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="w-full rounded-md bg-primary py-3 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {bookingEvent ? (
                     'Registering Event...'
@@ -874,8 +876,7 @@ export default function AdminVenuesPage() {
 
       {/* CREATE / EDIT VENUE MODAL */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-xl border border-border bg-surface p-6 shadow-xl max-h-[90vh] overflow-y-auto">
+        <Dialog label="Venue details" className="max-w-lg" onDismiss={() => setIsModalOpen(false)} busy={submittingVenue}>
             <h3 className="font-display text-lg font-bold text-text">
               {editingVenueId ? 'Edit Venue Details' : 'Register New Campus Venue'}
             </h3>
@@ -899,7 +900,7 @@ export default function AdminVenuesPage() {
                     placeholder="e.g. Auditorium A"
                     value={venueForm.name}
                     onChange={(e) => setVenueForm({ ...venueForm, name: e.target.value })}
-                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="mt-1 w-full rounded-md border-[1.5px] border-control bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
@@ -911,7 +912,7 @@ export default function AdminVenuesPage() {
                     placeholder="e.g. Main Block"
                     value={venueForm.building}
                     onChange={(e) => setVenueForm({ ...venueForm, building: e.target.value })}
-                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="mt-1 w-full rounded-md border-[1.5px] border-control bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
               </div>
@@ -924,7 +925,7 @@ export default function AdminVenuesPage() {
                     placeholder="e.g. AUD-01 or Lab 202"
                     value={venueForm.room_number}
                     onChange={(e) => setVenueForm({ ...venueForm, room_number: e.target.value })}
-                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="mt-1 w-full rounded-md border-[1.5px] border-control bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
@@ -938,7 +939,7 @@ export default function AdminVenuesPage() {
                     onChange={(e) =>
                       setVenueForm({ ...venueForm, capacity: parseInt(e.target.value, 10) || 1 })
                     }
-                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="mt-1 w-full rounded-md border-[1.5px] border-control bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
               </div>
@@ -950,7 +951,7 @@ export default function AdminVenuesPage() {
                   placeholder="Overview of venue layout, stage, or acoustics..."
                   value={venueForm.description}
                   onChange={(e) => setVenueForm({ ...venueForm, description: e.target.value })}
-                  className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="mt-1 w-full rounded-md border-[1.5px] border-control bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                 />
               </div>
 
@@ -988,7 +989,7 @@ export default function AdminVenuesPage() {
                     placeholder="https://maps.google.com/..."
                     value={venueForm.map_url}
                     onChange={(e) => setVenueForm({ ...venueForm, map_url: e.target.value })}
-                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="mt-1 w-full rounded-md border-[1.5px] border-control bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
@@ -999,7 +1000,7 @@ export default function AdminVenuesPage() {
                     placeholder="e.g. Prof. Shah (Ext 304)"
                     value={venueForm.contact}
                     onChange={(e) => setVenueForm({ ...venueForm, contact: e.target.value })}
-                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="mt-1 w-full rounded-md border-[1.5px] border-control bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
               </div>
@@ -1011,7 +1012,7 @@ export default function AdminVenuesPage() {
                   placeholder="e.g. Key available in Electrical Dept staffroom"
                   value={venueForm.notes}
                   onChange={(e) => setVenueForm({ ...venueForm, notes: e.target.value })}
-                  className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="mt-1 w-full rounded-md border-[1.5px] border-control bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                 />
               </div>
 
@@ -1043,22 +1044,21 @@ export default function AdminVenuesPage() {
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="rounded-md border border-border bg-surface px-4 py-2 text-xs font-semibold text-text hover:bg-surface-raised"
+                  className="rounded-md border-[1.5px] border-border bg-surface px-4 py-2 text-xs font-semibold text-text hover:bg-surface-raised"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submittingVenue || !venueForm.name.trim() || !venueForm.building.trim()}
-                  className="rounded-md bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+                  className="rounded-md bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
                 >
                   {submittingVenue ? 'Saving...' : editingVenueId ? 'Update Venue' : 'Create Venue'}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Dialog>
       )}
-    </main>
+    </div>
   );
 }

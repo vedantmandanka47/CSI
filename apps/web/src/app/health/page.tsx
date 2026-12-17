@@ -66,15 +66,15 @@ export default function HealthPage() {
 
   if (authLoading) {
     return (
-      <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-3xl items-center justify-center px-4 py-12">
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-3xl items-center justify-center px-4 py-12">
         <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </main>
+      </div>
     );
   }
 
   if (!isAuthenticated || !isAdmin) {
     return (
-      <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-xl flex-col items-center justify-center px-4 py-12 text-center">
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-xl flex-col items-center justify-center px-4 py-12 text-center">
         <div className="rounded-full bg-danger/10 p-4 ring-8 ring-danger/5">
           <ShieldAlert className="h-10 w-10 text-danger" aria-hidden="true" />
         </div>
@@ -88,19 +88,19 @@ export default function HealthPage() {
           {!isAuthenticated ? (
             <Link
               href="/login"
-              className="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-sm hover:opacity-90"
+              className="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
             >
               Sign In
             </Link>
           ) : null}
           <Link
             href="/"
-            className="rounded-md border border-border bg-surface px-4 py-2 text-xs font-semibold text-text hover:bg-surface-raised"
+            className="rounded-md border-[1.5px] border-border bg-surface px-4 py-2 text-xs font-semibold text-text hover:bg-surface-raised"
           >
             Return Home
           </Link>
         </div>
-      </main>
+      </div>
     );
   }
 
@@ -137,7 +137,7 @@ export default function HealthPage() {
       </div>
 
       {/* Service Status Cards */}
-      <div className="rounded-xl border border-border bg-surface p-6 sm:p-8 shadow-sm space-y-5">
+      <div className="rounded-xl border-[1.5px] border-border bg-surface p-6 sm:p-8 space-y-5">
         <h2 className="font-display font-semibold text-text text-base border-b border-border pb-3">
           Component Health Probes
         </h2>

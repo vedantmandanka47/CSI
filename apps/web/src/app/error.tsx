@@ -17,7 +17,7 @@ export default function ErrorBoundary({
 
   return (
     <div className="flex min-h-[calc(100vh-12rem)] flex-col items-center justify-center px-4 py-16 text-center">
-      <div className="max-w-md space-y-4 rounded-xl border border-border bg-surface p-8 shadow-sm">
+      <div className="max-w-md space-y-4 rounded-xl border-[1.5px] border-border bg-surface p-8">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-danger/15 text-danger">
           <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
@@ -33,13 +33,13 @@ export default function ErrorBoundary({
           <button
             type="button"
             onClick={() => reset()}
-            className="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90 shadow-sm"
+            className="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
           >
             Retry Request
           </button>
           <Link
             href="/"
-            className="rounded-md border border-border bg-surface px-4 py-2 text-xs font-semibold text-text hover:bg-surface-raised"
+            className="rounded-md border-[1.5px] border-border bg-surface px-4 py-2 text-xs font-semibold text-text hover:bg-surface-raised"
           >
             Return to Home
           </Link>

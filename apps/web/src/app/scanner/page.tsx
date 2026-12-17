@@ -1,5 +1,7 @@
 'use client';
 
+import { TableRegion } from '@/components/ui/data-view';
+
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/components/auth-context';
@@ -357,18 +359,18 @@ export default function VolunteerScannerPage() {
 
   if (authLoading) {
     return (
-      <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-4xl items-center justify-center px-4 py-12">
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-4xl items-center justify-center px-4 py-12">
         <div className="flex flex-col items-center gap-3">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
           <p className="text-sm font-medium text-text-muted">Loading scanning station...</p>
         </div>
-      </main>
+      </div>
     );
   }
 
   if (!isAuthenticated || !isAuthorized) {
     return (
-      <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-xl flex-col items-center justify-center px-4 py-12 text-center">
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-xl flex-col items-center justify-center px-4 py-12 text-center">
         <div className="rounded-full bg-danger/10 p-4 ring-8 ring-danger/5">
           <AlertTriangle className="h-10 w-10 text-danger" />
         </div>
@@ -380,16 +382,16 @@ export default function VolunteerScannerPage() {
         </p>
         <Link
           href="/"
-          className="mt-6 rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+          className="mt-6 rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
         >
           Return to Home
         </Link>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="mx-auto min-h-[calc(100vh-4rem)] max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto min-h-[calc(100vh-4rem)] max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
       {/* Top Breadcrumb */}
       <div className="mb-6 flex items-center justify-between">
         <Link
@@ -417,7 +419,7 @@ export default function VolunteerScannerPage() {
           <button
             type="button"
             onClick={() => setShowQueueDrawer(!showQueueDrawer)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1 text-xs font-semibold text-text hover:bg-surface-raised"
+            className="inline-flex items-center gap-1.5 rounded-md border-[1.5px] border-border bg-surface px-3 py-1 text-xs font-semibold text-text hover:bg-surface-raised"
           >
             <Layers className="h-3.5 w-3.5 text-primary" />
             <span>Queue ({queueStats.pending})</span>
@@ -436,7 +438,7 @@ export default function VolunteerScannerPage() {
       </div>
 
       {/* Session Selection */}
-      <div className="mt-6 rounded-xl border border-border bg-surface p-6 shadow-sm">
+      <div className="mt-6 rounded-xl border-[1.5px] border-border bg-surface p-6">
         <label className="block text-xs font-semibold uppercase tracking-wider text-text-muted">
           Active Attendance Session
         </label>
@@ -448,7 +450,7 @@ export default function VolunteerScannerPage() {
           <select
             value={selectedSessionId}
             onChange={(e) => setSelectedSessionId(e.target.value)}
-            className="mt-2 w-full rounded-md border border-border bg-surface p-2.5 text-sm font-semibold text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            className="mt-2 w-full rounded-md border-[1.5px] border-control bg-surface p-2.5 text-sm font-semibold text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
           >
             {sessions.map((s) => (
               <option key={s.id} value={s.id}>
@@ -502,7 +504,7 @@ export default function VolunteerScannerPage() {
       {/* Feedback Banner */}
       {feedback && (
         <div
-          className={`mt-6 flex items-start gap-3 rounded-lg border p-4 shadow-sm ${
+          className={`mt-6 flex items-start gap-3 rounded-lg border-[1.5px] p-4 ${
             feedback.type === 'success'
               ? 'border-success/30 bg-success/10 text-success'
               : feedback.type === 'warning'
@@ -525,7 +527,7 @@ export default function VolunteerScannerPage() {
       )}
 
       {/* Tab Panels */}
-      <div className="mt-6 rounded-xl border border-border bg-surface p-6 shadow-sm sm:p-8">
+      <div className="mt-6 rounded-xl border-[1.5px] border-border bg-surface p-6 sm:p-8">
         {/* TAB 1: QR PASS SCANNER */}
         {activeTab === 'qr' && (
           <div className="space-y-6">
@@ -541,7 +543,7 @@ export default function VolunteerScannerPage() {
               <button
                 type="button"
                 onClick={() => setCameraActive(!cameraActive)}
-                className="mt-4 rounded-md border border-border bg-surface px-4 py-2 text-xs font-semibold text-text shadow-sm hover:bg-surface-raised"
+                className="mt-4 rounded-md border-[1.5px] border-border bg-surface px-4 py-2 text-xs font-semibold text-text hover:bg-surface-raised"
               >
                 {cameraActive ? 'Stop Camera Stream' : 'Activate Viewfinder'}
               </button>
@@ -568,13 +570,13 @@ export default function VolunteerScannerPage() {
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') void handleQrSubmit();
                   }}
-                  className="flex-1 rounded-md border border-border bg-surface p-2.5 font-mono text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="flex-1 rounded-md border-[1.5px] border-control bg-surface p-2.5 font-mono text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                 />
                 <button
                   type="button"
                   onClick={() => void handleQrSubmit()}
                   disabled={processing || !qrTokenInput.trim()}
-                  className="rounded-md bg-primary px-6 py-2.5 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+                  className="rounded-md bg-primary px-6 py-2.5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
                 >
                   {processing ? 'Verifying...' : 'Verify Pass'}
                 </button>
@@ -595,7 +597,7 @@ export default function VolunteerScannerPage() {
                 placeholder="Target student User UUID"
                 value={memberIdInput}
                 onChange={(e) => setMemberIdInput(e.target.value)}
-                className="mt-1 w-full rounded-md border border-border bg-surface p-2.5 text-xs font-mono text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="mt-1 w-full rounded-md border-[1.5px] border-control bg-surface p-2.5 text-xs font-mono text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
 
@@ -609,7 +611,7 @@ export default function VolunteerScannerPage() {
                 placeholder="e.g. 583921"
                 value={totpCodeInput}
                 onChange={(e) => setTotpCodeInput(e.target.value)}
-                className="mt-1 w-full rounded-md border border-border bg-surface p-3 font-mono text-xl tracking-widest text-primary focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="mt-1 w-full rounded-md border-[1.5px] border-control bg-surface p-3 font-mono text-xl tracking-widest text-primary focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
 
@@ -617,7 +619,7 @@ export default function VolunteerScannerPage() {
               type="button"
               onClick={() => void handleTotpSubmit()}
               disabled={processing || !totpCodeInput.trim() || !memberIdInput.trim()}
-              className="mt-2 w-full rounded-md bg-primary py-2.5 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="mt-2 w-full rounded-md bg-primary py-2.5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {processing ? 'Validating...' : 'Verify Code & Check In'}
             </button>
@@ -636,7 +638,7 @@ export default function VolunteerScannerPage() {
                 placeholder="Member User ID"
                 value={memberIdInput}
                 onChange={(e) => setMemberIdInput(e.target.value)}
-                className="mt-1 w-full rounded-md border border-border bg-surface p-2.5 text-xs font-mono text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="mt-1 w-full rounded-md border-[1.5px] border-control bg-surface p-2.5 text-xs font-mono text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
 
@@ -649,7 +651,7 @@ export default function VolunteerScannerPage() {
                 placeholder="e.g. Student forgot mobile phone; identity confirmed via College ID card."
                 value={manualNotes}
                 onChange={(e) => setManualNotes(e.target.value)}
-                className="mt-1 w-full rounded-md border border-border bg-surface p-2.5 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="mt-1 w-full rounded-md border-[1.5px] border-control bg-surface p-2.5 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
 
@@ -657,7 +659,7 @@ export default function VolunteerScannerPage() {
               type="button"
               onClick={() => void handleManualSubmit()}
               disabled={processing || !memberIdInput.trim() || !manualNotes.trim()}
-              className="mt-2 w-full rounded-md bg-primary py-2.5 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="mt-2 w-full rounded-md bg-primary py-2.5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {processing ? 'Recording...' : 'Record Manual Attendance'}
             </button>
@@ -667,7 +669,7 @@ export default function VolunteerScannerPage() {
 
       {/* Offline Queue Drawer / Section */}
       {showQueueDrawer && (
-        <div className="mt-8 rounded-xl border border-border bg-surface p-6 shadow-md">
+        <div className="mt-8 rounded-xl border-[1.5px] border-border bg-surface p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-border pb-4">
             <div>
               <div className="flex items-center gap-2">
@@ -686,7 +688,7 @@ export default function VolunteerScannerPage() {
                 type="button"
                 onClick={() => void handleSync()}
                 disabled={processing || queueStats.pending === 0}
-                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${processing ? 'animate-spin' : ''}`} />
                 <span>Sync Now</span>
@@ -697,7 +699,7 @@ export default function VolunteerScannerPage() {
                   await clearSyncedOperations();
                   await refreshQueue();
                 }}
-                className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-text hover:bg-surface-raised"
+                className="inline-flex items-center gap-1.5 rounded-md border-[1.5px] border-border px-3 py-1.5 text-xs font-medium text-text hover:bg-surface-raised"
               >
                 <Trash2 className="h-3.5 w-3.5 text-text-muted" />
                 <span>Clear Synced</span>
@@ -706,14 +708,14 @@ export default function VolunteerScannerPage() {
           </div>
 
           {/* Queue Items Table */}
-          <div className="mt-4 overflow-x-auto">
+          <TableRegion label="Offline queue" className="mt-4">
             {queuedItems.length === 0 ? (
               <p className="text-center text-xs text-text-muted py-6">
                 Offline queue is empty.
               </p>
             ) : (
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-border bg-surface-raised font-mono text-[10px] uppercase tracking-wider text-text-muted">
+                <thead className="border-b border-border bg-surface-raised font-mono text-xs uppercase tracking-wider text-text-muted">
                   <tr>
                     <th className="px-3 py-2">Operation UUID</th>
                     <th className="px-3 py-2">Method</th>
@@ -728,7 +730,7 @@ export default function VolunteerScannerPage() {
                       <td className="px-3 py-2 font-mono text-primary font-medium">
                         {item.client_uuid.slice(0, 8)}...
                       </td>
-                      <td className="px-3 py-2 font-mono uppercase text-[11px]">
+                      <td className="px-3 py-2 font-mono uppercase text-xs">
                         {item.method}
                       </td>
                       <td className="px-3 py-2 text-text-muted">
@@ -736,7 +738,7 @@ export default function VolunteerScannerPage() {
                       </td>
                       <td className="px-3 py-2">
                         <span
-                          className={`rounded-pill px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                          className={`rounded-pill px-2 py-0.5 text-xs font-semibold uppercase ${
                             item.queue_status === 'synced'
                               ? 'bg-success/10 text-success'
                               : item.queue_status === 'conflict'
@@ -757,9 +759,9 @@ export default function VolunteerScannerPage() {
                 </tbody>
               </table>
             )}
-          </div>
+          </TableRegion>
         </div>
       )}
-    </main>
+    </div>
   );
 }

@@ -1,12 +1,17 @@
 'use client';
 
+import { Textarea } from '@/components/ui/field';
+import { Pagination, FilterToolbar, TableRegion } from '@/components/ui/data-view';
+import { SectionHeader } from '@/components/ui/section-header';
+import { EmptyState, Notice } from '@/components/ui/feedback';
+import { Dialog } from '@/components/ui/dialog';
+
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/components/auth-context';
 import { apiClient, ApiError } from '@/lib/api-client';
 import { MemberApplicationDetail, RoleCode, PermissionCode } from '@csi/shared';
 import {
-  Users,
   Search,
   CheckCircle2,
   XCircle,
@@ -123,18 +128,18 @@ export default function AdminMembersPage() {
 
   if (authLoading) {
     return (
-      <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-4xl items-center justify-center px-4 py-12">
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-4xl items-center justify-center px-4 py-12">
         <div className="flex flex-col items-center gap-3">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
           <p className="text-sm font-medium text-text-muted">Loading executive verification system...</p>
         </div>
-      </main>
+      </div>
     );
   }
 
   if (!isAuthenticated || !isExecutive) {
     return (
-      <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-xl flex-col items-center justify-center px-4 py-12 text-center">
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-xl flex-col items-center justify-center px-4 py-12 text-center">
         <div className="rounded-full bg-danger/10 p-4 ring-8 ring-danger/5">
           <ShieldAlert className="h-10 w-10 text-danger" />
         </div>
@@ -146,38 +151,34 @@ export default function AdminMembersPage() {
         </p>
         <Link
           href="/"
-          className="mt-6 rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+          className="mt-6 rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
         >
           Return to Home
         </Link>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="mx-auto min-h-[calc(100vh-4rem)] max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto min-h-[calc(100vh-4rem)] max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       {/* Header & Quick Links */}
       <div className="flex flex-col items-start justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-center">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-text sm:text-3xl">
-            Membership Onboarding & Roster Verification
-          </h1>
-          <p className="mt-1 text-sm text-text-muted">
-            Cross-reference applicant enrollment records against the official GCET academic roster.
-          </p>
+          <SectionHeader as="h1" title="Membership applications"
+            description="Check applicant enrollment records against the GCET academic roster." />
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <Link
             href="/admin/terms"
-            className="inline-flex items-center gap-2 rounded-md border border-border bg-surface px-4 py-2 text-xs font-semibold text-text shadow-sm transition-colors hover:bg-surface-raised"
+            className="inline-flex items-center gap-2 rounded-md border-[1.5px] border-border bg-surface px-4 py-2 text-xs font-semibold text-text transition-colors hover:bg-surface-raised"
           >
             <CalendarRange className="h-4 w-4 text-primary" />
             <span>Academic Terms & Rollover</span>
           </Link>
           <Link
             href="/admin/drives"
-            className="inline-flex items-center gap-2 rounded-md border border-border bg-surface px-4 py-2 text-xs font-semibold text-text shadow-sm transition-colors hover:bg-surface-raised"
+            className="inline-flex items-center gap-2 rounded-md border-[1.5px] border-border bg-surface px-4 py-2 text-xs font-semibold text-text transition-colors hover:bg-surface-raised"
           >
             <CalendarRange className="h-4 w-4 text-primary" />
             <span>Manage Drive Windows</span>
@@ -186,87 +187,75 @@ export default function AdminMembersPage() {
         </div>
       </div>
 
-      {/* Messages */}
-      {errorMessage && (
-        <div className="mt-6 flex items-center gap-3 rounded-lg border border-danger/20 bg-danger/5 p-4 text-sm text-danger">
-          <XCircle className="h-5 w-5 flex-shrink-0" />
-          <p>{errorMessage}</p>
-        </div>
-      )}
+      {errorMessage && !rejectingUser && <div className="mt-6"><Notice error>{errorMessage}</Notice></div>}
+      {successMessage && <div className="mt-6"><Notice>{successMessage}</Notice></div>}
 
-      {successMessage && (
-        <div className="mt-6 flex items-center gap-3 rounded-lg border border-success/20 bg-success/5 p-4 text-sm text-success">
-          <CheckCircle2 className="h-5 w-5 flex-shrink-0" />
-          <p>{successMessage}</p>
-        </div>
-      )}
+      <div className="mt-8">
+        <FilterToolbar>
+          {/* Status Filter Tabs */}
+          <div className="inline-flex flex-wrap rounded-lg border-[1.5px] border-border bg-surface p-1">
+            {[
+              { id: 'pending', label: 'Pending Review' },
+              { id: 'active', label: 'Active Members' },
+              { id: 'inactive', label: 'Inactive / Rejected' },
+              { id: 'all', label: 'All Records' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                aria-pressed={statusFilter === tab.id}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(tab.id);
+                  setPage(1);
+                }}
+                className={`rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                  statusFilter === tab.id
+                    ? 'bg-primary text-primary-foreground font-semibold'
+                    : 'text-text-muted hover:bg-surface-raised hover:text-text'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
 
-      {/* Controls: Search & Status Filters */}
-      <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        {/* Status Filter Tabs */}
-        <div className="inline-flex rounded-lg border border-border bg-surface p-1 shadow-sm">
-          {[
-            { id: 'pending', label: 'Pending Review' },
-            { id: 'active', label: 'Active Members' },
-            { id: 'inactive', label: 'Inactive / Rejected' },
-            { id: 'all', label: 'All Records' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => {
-                setStatusFilter(tab.id);
+          {/* Search Input */}
+          <div className="relative w-full sm:w-72">
+            <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" aria-hidden="true" />
+            <input
+              type="text"
+              aria-label="Search member applications by name, enrollment, or email"
+              placeholder="Search name, enrollment, email..."
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
                 setPage(1);
               }}
-              className={`rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                statusFilter === tab.id
-                  ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
-                  : 'text-text-muted hover:bg-surface-raised hover:text-text'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Search Input */}
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" aria-hidden="true" />
-          <input
-            type="text"
-            aria-label="Search member applications by name, enrollment, or email"
-            placeholder="Search name, enrollment, email..."
-            value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              setPage(1);
-            }}
-            className="w-full rounded-md border border-border bg-surface py-1.5 pl-9 pr-3 text-xs text-text placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-          />
-        </div>
+              className="w-full rounded-md border-[1.5px] border-control bg-surface py-1.5 pl-9 pr-3 text-xs text-text placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+          </div>
+        </FilterToolbar>
       </div>
 
       {/* Table of Applications */}
-      <div className="mt-6 overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
+      <div className="mt-6 overflow-hidden rounded-xl border-[1.5px] border-border bg-surface">
         {loading ? (
-          <div className="my-16 flex flex-col items-center justify-center gap-3">
+          <div role="status" className="my-16 flex flex-col items-center justify-center gap-3">
             <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
             <p className="text-sm font-medium text-text-muted">Loading applications...</p>
           </div>
         ) : applications.length === 0 ? (
-          <div className="p-12 text-center">
-            <Users className="mx-auto h-12 w-12 text-text-muted opacity-40" />
-            <h3 className="mt-3 font-display text-base font-semibold text-text">No Applications Found</h3>
+          <EmptyState title="No applications found">
             <p className="mt-1 text-sm text-text-muted">
               {statusFilter === 'pending'
                 ? 'No pending student applications awaiting review.'
                 : 'No student records match the current filter criteria.'}
             </p>
-          </div>
+          </EmptyState>
         ) : (
-          <div className="overflow-x-auto">
+          <TableRegion label="Membership applications">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-border bg-surface-raised font-mono text-[11px] uppercase tracking-wider text-text-muted">
+              <thead className="border-b border-border bg-surface-raised font-mono text-xs uppercase tracking-wider text-text-muted">
                 <tr>
                   <th className="px-6 py-3.5">Student / Contact</th>
                   <th className="px-6 py-3.5">Enrollment No</th>
@@ -281,19 +270,19 @@ export default function AdminMembersPage() {
                   <tr key={app.id} className="transition-colors hover:bg-surface-raised/40">
                     <td className="px-6 py-4">
                       <div className="font-semibold text-text">{app.name}</div>
-                      <div className="text-[11px] text-text-muted">{app.email}</div>
+                      <div className="text-xs text-text-muted">{app.email}</div>
                     </td>
                     <td className="px-6 py-4 font-mono font-medium text-primary">
                       {app.enrollment_no || '—'}
                     </td>
                     <td className="px-6 py-4">
                       {app.is_on_roster ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-pill bg-success/10 px-2.5 py-1 text-[11px] font-semibold text-success">
+                        <span className="inline-flex items-center gap-1.5 rounded-pill bg-success/10 px-2.5 py-1 text-xs font-semibold text-success">
                           <CheckCircle2 className="h-3 w-3" />
                           <span>Roster Verified</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 rounded-pill bg-highlight/20 px-2.5 py-1 text-[11px] font-semibold text-warning">
+                        <span className="inline-flex items-center gap-1.5 rounded-pill bg-highlight/20 px-2.5 py-1 text-xs font-semibold text-warning">
                           <AlertTriangle className="h-3 w-3" />
                           <span>Not On Roster</span>
                         </span>
@@ -301,11 +290,11 @@ export default function AdminMembersPage() {
                     </td>
                     <td className="px-6 py-4 text-text">
                       <div>{app.branch || 'General'}</div>
-                      <div className="text-[11px] text-text-muted">Year {app.year || 1}</div>
+                      <div className="text-xs text-text-muted">Year {app.year || 1}</div>
                     </td>
                     <td className="px-6 py-4">
                       <span
-                        className={`inline-block rounded-pill px-2.5 py-0.5 text-[11px] font-semibold uppercase ${
+                        className={`inline-block rounded-pill px-2.5 py-0.5 text-xs font-semibold uppercase ${
                           app.status === 'active'
                             ? 'bg-success/10 text-success'
                             : app.status === 'pending'
@@ -323,7 +312,7 @@ export default function AdminMembersPage() {
                             type="button"
                             onClick={() => void handleApprove(app.id)}
                             disabled={actionLoading === app.id}
-                            className="inline-flex items-center gap-1 rounded-md bg-success px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+                            className="inline-flex items-center gap-1 rounded-md bg-success px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             <span>Approve</span>
@@ -331,6 +320,7 @@ export default function AdminMembersPage() {
                           <button
                             type="button"
                             onClick={() => {
+                              setErrorMessage(null);
                               setRejectingUser(app);
                               setRejectReason('');
                             }}
@@ -342,51 +332,30 @@ export default function AdminMembersPage() {
                           </button>
                         </div>
                       ) : (
-                        <span className="font-mono text-[11px] text-text-muted">Processed</span>
+                        <span className="font-mono text-xs text-text-muted">Processed</span>
                       )}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableRegion>
         )}
 
         {/* Pagination Footer */}
         {totalRecords > 0 && (
-          <div className="flex items-center justify-between border-t border-border bg-surface-raised px-6 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface-raised px-4 py-3">
             <span className="text-xs text-text-muted">
               Showing {applications.length} of {totalRecords} records
             </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-                className="rounded-md border border-border bg-surface px-3 py-1 text-xs font-medium text-text disabled:opacity-40"
-              >
-                Previous
-              </button>
-              <span className="font-mono text-xs text-text-muted">
-                {page} / {totalPages || 1}
-              </span>
-              <button
-                type="button"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-                className="rounded-md border border-border bg-surface px-3 py-1 text-xs font-medium text-text disabled:opacity-40"
-              >
-                Next
-              </button>
-            </div>
+            <Pagination page={page} totalPages={totalPages} onChange={setPage} disabled={loading} />
           </div>
         )}
       </div>
 
       {/* Reject Modal Dialog */}
       {rejectingUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-xl">
+        <Dialog label="Reject membership application" className="max-w-md" onDismiss={() => setRejectingUser(null)} busy={actionLoading === rejectingUser.id}>
             <div className="flex items-center gap-3 text-danger">
               <AlertTriangle className="h-6 w-6 flex-shrink-0" />
               <h3 className="font-display text-base font-bold text-text">
@@ -398,24 +367,22 @@ export default function AdminMembersPage() {
               {rejectingUser.enrollment_no || 'No Enrollment'}). This will mark their profile as inactive and log an audit record.
             </p>
 
+            {errorMessage && <Notice error>{errorMessage}</Notice>}
             <div className="mt-4">
-              <label className="block text-xs font-medium text-text-muted">
-                Rejection Reason (Optional)
-              </label>
-              <textarea
+              <Textarea id="rejectReason" label="Rejection reason" optional
                 rows={3}
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
                 placeholder="e.g. Enrollment number does not match GCET academic roster records..."
-                className="mt-1 w-full rounded-md border border-border bg-surface p-2.5 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
 
-            <div className="mt-6 flex items-center justify-end gap-2">
+            <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
               <button
                 type="button"
+                disabled={actionLoading === rejectingUser.id}
                 onClick={() => setRejectingUser(null)}
-                className="rounded-md border border-border px-4 py-1.5 text-xs font-medium text-text hover:bg-surface-raised"
+                className="rounded-md border-[1.5px] border-border px-4 py-1.5 text-xs font-medium text-text hover:bg-surface-raised"
               >
                 Cancel
               </button>
@@ -423,14 +390,13 @@ export default function AdminMembersPage() {
                 type="button"
                 onClick={() => void handleReject()}
                 disabled={actionLoading === rejectingUser.id}
-                className="rounded-md bg-danger px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+                className="rounded-md bg-danger px-4 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 {actionLoading === rejectingUser.id ? 'Rejecting...' : 'Confirm Rejection'}
               </button>
             </div>
-          </div>
-        </div>
+        </Dialog>
       )}
-    </main>
+    </div>
   );
 }

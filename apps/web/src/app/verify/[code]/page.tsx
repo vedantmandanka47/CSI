@@ -108,7 +108,7 @@ export default function CertificateVerificationPage({
 
         {/* State 1: Loading State */}
         {loading && (
-          <div className="bg-surface border border-border rounded-lg p-10 shadow-sm text-center">
+          <div className="bg-surface border-[1.5px] border-border rounded-lg p-10 text-center">
             <div className="w-12 h-12 border-3 border-border border-t-primary rounded-full animate-spin mx-auto mb-4" />
             <h1 className="text-xl font-display font-semibold text-text mb-2">
               Cryptographic Ledger Lookup
@@ -121,8 +121,8 @@ export default function CertificateVerificationPage({
 
         {/* State 2: Rate Limit / Network Error */}
         {!loading && errorMsg && (
-          <div className="bg-surface border border-border rounded-lg p-8 shadow-sm text-center">
-            <div className="w-14 h-14 rounded-full bg-surface-raised border border-border flex items-center justify-center mx-auto mb-4 text-warning">
+          <div className="bg-surface border-[1.5px] border-border rounded-lg p-8 text-center">
+            <div className="w-14 h-14 rounded-full bg-surface-raised border-[1.5px] border-border flex items-center justify-center mx-auto mb-4 text-warning">
               <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
@@ -138,7 +138,7 @@ export default function CertificateVerificationPage({
             <p className="text-sm text-text-muted mb-6 max-w-md mx-auto">{errorMsg}</p>
             <Link
               href="/verify"
-              className="inline-flex py-2.5 px-4 bg-primary text-primary-foreground text-sm font-semibold rounded-md shadow hover:opacity-95 transition-opacity"
+              className="inline-flex py-2.5 px-4 bg-primary text-primary-foreground text-sm font-semibold rounded-md hover:opacity-95 transition-opacity"
             >
               Return to Verification Portal
             </Link>
@@ -147,10 +147,10 @@ export default function CertificateVerificationPage({
 
         {/* State 3: Valid and Authentic Certificate or Passport */}
         {!loading && !errorMsg && data?.status === 'valid' && (
-          <div className="bg-surface border border-border rounded-lg shadow-sm overflow-hidden">
+          <div className="bg-surface border-[1.5px] border-border rounded-lg overflow-hidden">
             {/* Authentic Header Banner */}
             <div className="bg-surface-raised border-b border-border px-6 py-6 text-center">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-pill bg-surface border border-border text-success font-semibold text-xs tracking-wider uppercase mb-3 shadow-xs">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-pill bg-surface border-[1.5px] border-border text-success font-semibold text-xs tracking-wider uppercase mb-3">
                 <span className="w-2 h-2 rounded-full bg-success" />
                 Officially Verified & Authentic
               </div>
@@ -166,7 +166,7 @@ export default function CertificateVerificationPage({
 
             {/* Details Grid */}
             <div className="p-6 sm:p-8 space-y-6">
-              <div className="border border-border rounded-md p-5 bg-surface-raised/40">
+              <div className="border-[1.5px] border-border rounded-md p-5 bg-surface-raised/40">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <span className="text-xs font-semibold text-text-muted uppercase tracking-wider block">
@@ -212,15 +212,15 @@ export default function CertificateVerificationPage({
                   <div className="mt-4 pt-4 border-t border-border grid grid-cols-3 gap-2 text-center">
                     <div className="bg-surface p-2 rounded border border-border">
                       <div className="text-base font-bold text-primary">{data.summaryCounts.eventsAttended}</div>
-                      <div className="text-[11px] text-text-muted">Events Attended</div>
+                      <div className="text-xs text-text-muted">Events Attended</div>
                     </div>
                     <div className="bg-surface p-2 rounded border border-border">
                       <div className="text-base font-bold text-primary">{data.summaryCounts.certificatesEarned}</div>
-                      <div className="text-[11px] text-text-muted">Credentials Earned</div>
+                      <div className="text-xs text-text-muted">Credentials Earned</div>
                     </div>
                     <div className="bg-surface p-2 rounded border border-border">
                       <div className="text-base font-bold text-primary">{data.summaryCounts.committeeTenures}</div>
-                      <div className="text-[11px] text-text-muted">Committee Tenures</div>
+                      <div className="text-xs text-text-muted">Committee Tenures</div>
                     </div>
                   </div>
                 )}
@@ -249,9 +249,9 @@ export default function CertificateVerificationPage({
 
         {/* State 4: Revoked Certificate */}
         {!loading && !errorMsg && data?.status === 'revoked' && (
-          <div className="bg-surface border border-border rounded-lg shadow-sm overflow-hidden">
+          <div className="bg-surface border-[1.5px] border-border rounded-lg overflow-hidden">
             <div className="bg-surface-raised border-b border-border px-6 py-6 text-center">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-pill bg-surface border border-border text-danger font-semibold text-xs tracking-wider uppercase mb-3 shadow-xs">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-pill bg-surface border-[1.5px] border-border text-danger font-semibold text-xs tracking-wider uppercase mb-3">
                 <span className="w-2 h-2 rounded-full bg-danger" />
                 Certificate Revoked
               </div>
@@ -264,7 +264,7 @@ export default function CertificateVerificationPage({
             </div>
 
             <div className="p-6 sm:p-8 space-y-6">
-              <div className="border border-border rounded-md p-5 bg-surface-raised/40">
+              <div className="border-[1.5px] border-border rounded-md p-5 bg-surface-raised/40">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <span className="text-xs font-semibold text-text-muted uppercase tracking-wider block">
@@ -318,8 +318,8 @@ export default function CertificateVerificationPage({
 
         {/* State 5: Integrity Mismatch / Tampered */}
         {!loading && !errorMsg && data?.status === 'integrity_mismatch' && (
-          <div className="bg-surface border border-border rounded-lg p-8 shadow-sm text-center">
-            <div className="w-14 h-14 rounded-full bg-surface-raised border border-border flex items-center justify-center mx-auto mb-4 text-danger">
+          <div className="bg-surface border-[1.5px] border-border rounded-lg p-8 text-center">
+            <div className="w-14 h-14 rounded-full bg-surface-raised border-[1.5px] border-border flex items-center justify-center mx-auto mb-4 text-danger">
               <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
@@ -338,7 +338,7 @@ export default function CertificateVerificationPage({
             </p>
             <Link
               href="/verify"
-              className="inline-flex py-2.5 px-4 bg-primary text-primary-foreground text-sm font-semibold rounded-md shadow hover:opacity-95 transition-opacity"
+              className="inline-flex py-2.5 px-4 bg-primary text-primary-foreground text-sm font-semibold rounded-md hover:opacity-95 transition-opacity"
             >
               Verify Another Document
             </Link>
@@ -347,8 +347,8 @@ export default function CertificateVerificationPage({
 
         {/* State 6: Not Found / Invalid Format */}
         {!loading && !errorMsg && (data?.status === 'not_found' || data?.status === 'invalid') && (
-          <div className="bg-surface border border-border rounded-lg p-8 shadow-sm text-center">
-            <div className="w-14 h-14 rounded-full bg-surface-raised border border-border flex items-center justify-center mx-auto mb-4 text-warning">
+          <div className="bg-surface border-[1.5px] border-border rounded-lg p-8 text-center">
+            <div className="w-14 h-14 rounded-full bg-surface-raised border-[1.5px] border-border flex items-center justify-center mx-auto mb-4 text-warning">
               <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
@@ -369,7 +369,7 @@ export default function CertificateVerificationPage({
             </p>
             <Link
               href="/verify"
-              className="inline-flex py-2.5 px-4 bg-primary text-primary-foreground text-sm font-semibold rounded-md shadow hover:opacity-95 transition-opacity"
+              className="inline-flex py-2.5 px-4 bg-primary text-primary-foreground text-sm font-semibold rounded-md hover:opacity-95 transition-opacity"
             >
               Try Another Verification Code
             </Link>

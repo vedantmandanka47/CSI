@@ -6,13 +6,13 @@ export function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer id="footer" className="border-t border-border bg-surface text-text transition-colors duration-200">
+    <footer id="footer" className="border-t-[1.5px] border-border bg-surface text-text transition-colors duration-200">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-4 lg:grid-cols-5">
           {/* Institutional Brand info */}
           <div className="space-y-4 md:col-span-2">
             <div className="flex items-center gap-3">
-              <div className="relative h-9 w-9 overflow-hidden rounded-md border border-border bg-surface p-1 shadow-sm">
+              <div className="relative h-9 w-9 overflow-hidden rounded-md border-[1.5px] border-border bg-surface p-1">
                 <Image
                   src="/brand/csi-logo.png"
                   alt="CSI GCET Logo"
@@ -72,12 +72,12 @@ export function Footer() {
             <ul className="mt-3 space-y-2 text-xs">
               <li>
                 <Link href="/register" className="text-text-muted transition-colors hover:text-text">
-                  Student Registration
+                  Join the Branch
                 </Link>
               </li>
               <li>
                 <Link href="/login" className="text-text-muted transition-colors hover:text-text">
-                  Member Portal Sign In
+                  Sign In
                 </Link>
               </li>
               <li>

@@ -21,7 +21,7 @@ export default function PrivacyPage() {
 
       {/* Structured Policy Content */}
       <div className="space-y-6">
-        <section className="rounded-xl border border-border bg-surface p-6 sm:p-8 shadow-sm space-y-3">
+        <section className="rounded-xl border-[1.5px] border-border bg-surface p-6 sm:p-8 space-y-3">
           <h2 className="font-display text-lg font-bold text-text">1. Institutional Scope &amp; Purpose</h2>
           <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
             The Computer Society of India (CSI) Student Branch at G H Patel College of Engineering &amp; Technology
@@ -30,7 +30,7 @@ export default function PrivacyPage() {
           </p>
         </section>
 
-        <section className="rounded-xl border border-border bg-surface p-6 sm:p-8 shadow-sm space-y-3">
+        <section className="rounded-xl border-[1.5px] border-border bg-surface p-6 sm:p-8 space-y-3">
           <h2 className="font-display text-lg font-bold text-text">2. Categories of Student Data Handled</h2>
           <div className="space-y-3 text-xs sm:text-sm text-text-muted">
             <div className="rounded border border-border bg-surface-raised p-3">
@@ -51,7 +51,7 @@ export default function PrivacyPage() {
           </div>
         </section>
 
-        <section className="rounded-xl border border-border bg-surface p-6 sm:p-8 shadow-sm space-y-3">
+        <section className="rounded-xl border-[1.5px] border-border bg-surface p-6 sm:p-8 space-y-3">
           <h2 className="font-display text-lg font-bold text-text">3. Security &amp; Audit Immutability</h2>
           <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
             Security-critical operations, role assignments, and permission changes are recorded in an append-only
@@ -60,7 +60,7 @@ export default function PrivacyPage() {
           </p>
         </section>
 
-        <section className="rounded-xl border border-border bg-surface p-6 sm:p-8 shadow-sm space-y-3">
+        <section className="rounded-xl border-[1.5px] border-border bg-surface p-6 sm:p-8 space-y-3">
           <h2 className="font-display text-lg font-bold text-text">4. Third-Party Sharing &amp; Minimization</h2>
           <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
             Student records are never sold, rented, or commercialized. Data access is restricted to authorized
@@ -68,7 +68,7 @@ export default function PrivacyPage() {
           </p>
         </section>
 
-        <section className="rounded-xl border border-border bg-surface p-6 sm:p-8 shadow-sm space-y-3">
+        <section className="rounded-xl border-[1.5px] border-border bg-surface p-6 sm:p-8 space-y-3">
           <h2 className="font-display text-lg font-bold text-text">5. Student Rights &amp; Grievances</h2>
           <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
             Students retain the right to review their active profile details, request rectification of institutional

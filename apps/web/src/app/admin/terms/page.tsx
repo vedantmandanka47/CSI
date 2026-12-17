@@ -1,5 +1,9 @@
 'use client';
 
+import { TableRegion } from '@/components/ui/data-view';
+
+import { Dialog } from '@/components/ui/dialog';
+
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/components/auth-context';
@@ -328,18 +332,18 @@ export default function AdminTermsPage() {
 
   if (authLoading) {
     return (
-      <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-4xl items-center justify-center px-4 py-12">
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-4xl items-center justify-center px-4 py-12">
         <div className="flex flex-col items-center gap-3">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
           <p className="text-sm font-medium text-text-muted">Loading term administration system...</p>
         </div>
-      </main>
+      </div>
     );
   }
 
   if (!isAuthenticated || !isExecutive) {
     return (
-      <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-xl flex-col items-center justify-center px-4 py-12 text-center">
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-xl flex-col items-center justify-center px-4 py-12 text-center">
         <div className="rounded-full bg-danger/10 p-4 ring-8 ring-danger/5">
           <ShieldAlert className="h-10 w-10 text-danger" />
         </div>
@@ -351,18 +355,18 @@ export default function AdminTermsPage() {
         </p>
         <Link
           href="/"
-          className="mt-6 rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+          className="mt-6 rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
         >
           Return to Home
         </Link>
-      </main>
+      </div>
     );
   }
 
   const currentTerm = terms.find((t) => t.isCurrent);
 
   return (
-    <main className="mx-auto min-h-[calc(100vh-4rem)] max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto min-h-[calc(100vh-4rem)] max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       {/* Navigation Breadcrumb */}
       <div className="mb-6 flex flex-wrap items-center gap-4 text-xs font-semibold text-text-muted">
         <Link
@@ -396,7 +400,7 @@ export default function AdminTermsPage() {
           <button
             type="button"
             onClick={handleViewHistory}
-            className="inline-flex items-center gap-2 rounded-md border border-border bg-surface px-4 py-2 text-xs font-semibold text-text shadow-sm transition-colors hover:bg-surface-raised"
+            className="inline-flex items-center gap-2 rounded-md border-[1.5px] border-border bg-surface px-4 py-2 text-xs font-semibold text-text transition-colors hover:bg-surface-raised"
           >
             <History className="h-4 w-4 text-text-muted" />
             <span>Rollover History</span>
@@ -404,7 +408,7 @@ export default function AdminTermsPage() {
           <button
             type="button"
             onClick={() => setCreateModalOpen(true)}
-            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
           >
             <Plus className="h-4 w-4" />
             <span>Create Academic Term</span>
@@ -446,7 +450,7 @@ export default function AdminTermsPage() {
       )}
 
       {/* Current Active Term Banner */}
-      <div className="mt-8 rounded-lg border border-border bg-surface p-6 shadow-sm">
+      <div className="mt-8 rounded-lg border-[1.5px] border-border bg-surface p-6">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
           <div>
             <div className="flex items-center gap-2">
@@ -505,7 +509,7 @@ export default function AdminTermsPage() {
             <button
               type="button"
               onClick={handleOpenRolloverWizard}
-              className="inline-flex items-center gap-2 rounded-md bg-primary px-5 py-2.5 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+              className="inline-flex items-center gap-2 rounded-md bg-primary px-5 py-2.5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
             >
               <RefreshCw className="h-4 w-4" />
               <span>Initiate Annual Rollover</span>
@@ -522,7 +526,7 @@ export default function AdminTermsPage() {
           <span className="text-xs text-text-muted">{terms.length} Total Terms</span>
         </div>
 
-        <div className="mt-4 overflow-hidden rounded-lg border border-border bg-surface shadow-sm">
+        <div className="mt-4 overflow-hidden rounded-lg border-[1.5px] border-border bg-surface">
           {loading ? (
             <div className="p-8 text-center text-sm text-text-muted">
               <div className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
@@ -535,7 +539,7 @@ export default function AdminTermsPage() {
               <p className="mt-1 text-xs">Create your first academic term above to start committee management.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <TableRegion label="Academic terms">
               <table className="min-w-full divide-y divide-border text-left text-xs">
                 <thead className="bg-surface-raised font-semibold text-text">
                   <tr>
@@ -555,7 +559,7 @@ export default function AdminTermsPage() {
                         <div className="flex items-center gap-2">
                           <span>{t.name}</span>
                           {t.isCurrent && (
-                            <span className="rounded-pill bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
+                            <span className="rounded-pill bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">
                               CURRENT
                             </span>
                           )}
@@ -569,7 +573,7 @@ export default function AdminTermsPage() {
                       </td>
                       <td className="whitespace-nowrap px-6 py-4">
                         <span
-                          className={`inline-flex rounded-pill px-2.5 py-0.5 text-[10px] font-semibold ${
+                          className={`inline-flex rounded-pill px-2.5 py-0.5 text-xs font-semibold ${
                             t.status === TermStatus.ACTIVE
                               ? 'bg-success/10 text-success'
                               : t.status === TermStatus.ARCHIVED
@@ -614,23 +618,23 @@ export default function AdminTermsPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableRegion>
           )}
         </div>
       </div>
 
       {/* CREATE TERM MODAL */}
       {createModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-text/40 p-4">
-          <div className="w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-xl">
+        <Dialog label="Create academic term" className="max-w-md" onDismiss={() => setCreateModalOpen(false)} busy={createLoading}>
             <div className="flex items-center justify-between border-b border-border pb-3">
               <h3 className="font-display text-lg font-bold text-text">Create Academic Term</h3>
               <button
                 type="button"
+                aria-label="Close dialog"
                 onClick={() => setCreateModalOpen(false)}
                 className="text-text-muted hover:text-text"
               >
-                <X className="h-5 w-5" />
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
@@ -643,7 +647,7 @@ export default function AdminTermsPage() {
                   placeholder="e.g. Academic Year 2027–2028"
                   value={createForm.name}
                   onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
-                  className="mt-1 block w-full rounded-md border border-border px-3 py-2 text-xs text-text shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="mt-1 block w-full rounded-md border-[1.5px] border-control px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                 />
               </div>
 
@@ -655,7 +659,7 @@ export default function AdminTermsPage() {
                   placeholder="e.g. 2027-2028"
                   value={createForm.code}
                   onChange={(e) => setCreateForm({ ...createForm, code: e.target.value })}
-                  className="mt-1 block w-full rounded-md border border-border px-3 py-2 text-xs font-mono text-text shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="mt-1 block w-full rounded-md border-[1.5px] border-control px-3 py-2 text-xs font-mono text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                 />
               </div>
 
@@ -667,7 +671,7 @@ export default function AdminTermsPage() {
                     required
                     value={createForm.startDate}
                     onChange={(e) => setCreateForm({ ...createForm, startDate: e.target.value })}
-                    className="mt-1 block w-full rounded-md border border-border px-3 py-2 text-xs text-text shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="mt-1 block w-full rounded-md border-[1.5px] border-control px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
                 <div>
@@ -677,7 +681,7 @@ export default function AdminTermsPage() {
                     required
                     value={createForm.endDate}
                     onChange={(e) => setCreateForm({ ...createForm, endDate: e.target.value })}
-                    className="mt-1 block w-full rounded-md border border-border px-3 py-2 text-xs text-text shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="mt-1 block w-full rounded-md border-[1.5px] border-control px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
               </div>
@@ -686,7 +690,7 @@ export default function AdminTermsPage() {
                 <button
                   type="button"
                   onClick={() => setCreateModalOpen(false)}
-                  className="rounded-md border border-border px-4 py-2 text-xs font-semibold text-text hover:bg-surface-raised"
+                  className="rounded-md border-[1.5px] border-border px-4 py-2 text-xs font-semibold text-text hover:bg-surface-raised"
                 >
                   Cancel
                 </button>
@@ -700,14 +704,12 @@ export default function AdminTermsPage() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Dialog>
       )}
 
       {/* ANNUAL ROLLOVER WIZARD MODAL */}
       {rolloverWizardOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-text/40 p-4">
-          <div className="w-full max-w-3xl rounded-lg border border-border bg-surface p-6 shadow-2xl">
+        <Dialog label="Annual rollover" className="max-w-3xl" onDismiss={() => setRolloverWizardOpen(false)} busy={executeLoading}>
             {/* Wizard Header */}
             <div className="flex items-center justify-between border-b border-border pb-4">
               <div>
@@ -718,27 +720,28 @@ export default function AdminTermsPage() {
               </div>
               <button
                 type="button"
+                aria-label="Close dialog"
                 onClick={() => setRolloverWizardOpen(false)}
                 className="text-text-muted hover:text-text"
               >
-                <X className="h-5 w-5" />
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
             {/* Stepper Header */}
-            <div className="mt-4 flex items-center justify-between border-b border-border pb-4 text-xs font-semibold">
+            <div className="mt-4 flex flex-col gap-2 border-b border-border pb-4 text-xs font-semibold sm:flex-row sm:items-center sm:justify-between">
               <span className={rolloverStep === 1 ? 'text-primary' : 'text-text-muted'}>
                 1. Select Target Term
               </span>
-              <span className="text-border">→</span>
+              <span className="hidden text-text-muted sm:inline">→</span>
               <span className={rolloverStep === 2 ? 'text-primary' : 'text-text-muted'}>
                 2. Transition Preview & Health Check
               </span>
-              <span className="text-border">→</span>
+              <span className="hidden text-text-muted sm:inline">→</span>
               <span className={rolloverStep === 3 ? 'text-primary' : 'text-text-muted'}>
                 3. Safety Confirmation
               </span>
-              <span className="text-border">→</span>
+              <span className="hidden text-text-muted sm:inline">→</span>
               <span className={rolloverStep === 4 ? 'text-success' : 'text-text-muted'}>
                 4. Execution Summary
               </span>
@@ -754,7 +757,7 @@ export default function AdminTermsPage() {
                   <select
                     value={selectedTargetTermId}
                     onChange={(e) => setSelectedTargetTermId(e.target.value)}
-                    className="mt-1 block w-full rounded-md border border-border px-3 py-2 text-xs text-text shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="mt-1 block w-full rounded-md border-[1.5px] border-control px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                   >
                     <option value="">-- Select Incoming Academic Term --</option>
                     {terms
@@ -768,9 +771,9 @@ export default function AdminTermsPage() {
                 </div>
 
                 {/* Add Incoming Board Appointments Form */}
-                <div className="rounded-lg border border-border bg-surface-raised p-4">
+                <div className="rounded-lg border-[1.5px] border-border bg-surface-raised p-4">
                   <h4 className="text-xs font-bold text-text">Designate Incoming Board Appointments</h4>
-                  <p className="mt-1 text-[11px] text-text-muted">
+                  <p className="mt-1 text-xs text-text-muted">
                     Specify student users who will be appointed to executive and core committee roles for the incoming term.
                   </p>
 
@@ -780,12 +783,12 @@ export default function AdminTermsPage() {
                       placeholder="User ID (UUID)"
                       value={newApptUserId}
                       onChange={(e) => setNewApptUserId(e.target.value)}
-                      className="rounded border border-border px-2.5 py-1.5 text-xs text-text focus:outline-none focus:ring-2 focus:ring-primary/20 sm:col-span-2"
+                      className="rounded border border-border px-2.5 py-1.5 text-xs text-text focus:outline-none focus:ring-2 focus:ring-primary sm:col-span-2"
                     />
                     <select
                       value={newApptRoleCode}
                       onChange={(e) => setNewApptRoleCode(e.target.value)}
-                      className="rounded border border-border px-2.5 py-1.5 text-xs text-text focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      className="rounded border border-border px-2.5 py-1.5 text-xs text-text focus:outline-none focus:ring-2 focus:ring-primary"
                     >
                       <option value={RoleCode.PRESIDENT}>President</option>
                       <option value={RoleCode.VP}>Vice President</option>
@@ -798,7 +801,7 @@ export default function AdminTermsPage() {
                       placeholder="Committee Code (e.g. technical)"
                       value={newApptCommitteeCode}
                       onChange={(e) => setNewApptCommitteeCode(e.target.value)}
-                      className="rounded border border-border px-2.5 py-1.5 text-xs text-text focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      className="rounded border border-border px-2.5 py-1.5 text-xs text-text focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                   </div>
 
@@ -815,7 +818,7 @@ export default function AdminTermsPage() {
 
                   {incomingAppointments.length > 0 && (
                     <div className="mt-3 space-y-1">
-                      <span className="text-[11px] font-semibold text-text-muted">Incoming Appointments Queue:</span>
+                      <span className="text-xs font-semibold text-text-muted">Incoming Appointments Queue:</span>
                       <div className="max-h-28 overflow-y-auto divide-y divide-border rounded border border-border bg-surface text-xs">
                         {incomingAppointments.map((a, idx) => (
                           <div key={idx} className="flex items-center justify-between p-2">
@@ -842,7 +845,7 @@ export default function AdminTermsPage() {
                   <button
                     type="button"
                     onClick={() => setRolloverWizardOpen(false)}
-                    className="rounded-md border border-border px-4 py-2 text-xs font-semibold text-text hover:bg-surface-raised"
+                    className="rounded-md border-[1.5px] border-border px-4 py-2 text-xs font-semibold text-text hover:bg-surface-raised"
                   >
                     Cancel
                   </button>
@@ -869,7 +872,7 @@ export default function AdminTermsPage() {
                     <h4 className="text-xs font-bold text-text">
                       Outgoing Role Appointments ({rolloverPreview.outgoingAppointments.length})
                     </h4>
-                    <span className="text-[11px] text-text-muted">Tenure ends on execution</span>
+                    <span className="text-xs text-text-muted">Tenure ends on execution</span>
                   </div>
                   <div className="mt-2 max-h-32 overflow-y-auto divide-y divide-border rounded border border-border bg-surface text-xs">
                     {rolloverPreview.outgoingAppointments.length === 0 ? (
@@ -882,11 +885,11 @@ export default function AdminTermsPage() {
                             <span className="ml-1 text-text-muted">({appt.userEmail})</span>
                           </div>
                           <div>
-                            <span className="rounded bg-surface-raised px-2 py-0.5 text-[10px] font-semibold text-primary">
+                            <span className="rounded bg-surface-raised px-2 py-0.5 text-xs font-semibold text-primary">
                               {appt.roleName}
                             </span>
                             {appt.committeeName && (
-                              <span className="ml-1 text-text-muted text-[10px]">{appt.committeeName}</span>
+                              <span className="ml-1 text-text-muted text-xs">{appt.committeeName}</span>
                             )}
                           </div>
                         </div>
@@ -901,7 +904,7 @@ export default function AdminTermsPage() {
                     <h4 className="text-xs font-bold text-text">
                       Graduating Members ({rolloverPreview.graduatingMembers.length})
                     </h4>
-                    <span className="text-[11px] text-text-muted">Year 4+ students transitioning to alumni</span>
+                    <span className="text-xs text-text-muted">Year 4+ students transitioning to alumni</span>
                   </div>
                   <div className="mt-2 max-h-28 overflow-y-auto divide-y divide-border rounded border border-border bg-surface text-xs">
                     {rolloverPreview.graduatingMembers.length === 0 ? (
@@ -910,7 +913,7 @@ export default function AdminTermsPage() {
                       rolloverPreview.graduatingMembers.map((m) => (
                         <div key={m.id} className="flex items-center justify-between p-2">
                           <span className="font-medium text-text">{m.name}</span>
-                          <span className="text-text-muted text-[11px]">{m.branch} (Year {m.year})</span>
+                          <span className="text-text-muted text-xs">{m.branch} (Year {m.year})</span>
                         </div>
                       ))
                     )}
@@ -951,7 +954,7 @@ export default function AdminTermsPage() {
                   <button
                     type="button"
                     onClick={() => setRolloverStep(1)}
-                    className="rounded-md border border-border px-4 py-2 text-xs font-semibold text-text hover:bg-surface-raised"
+                    className="rounded-md border-[1.5px] border-border px-4 py-2 text-xs font-semibold text-text hover:bg-surface-raised"
                   >
                     Back
                   </button>
@@ -1012,15 +1015,15 @@ export default function AdminTermsPage() {
                     placeholder="Document justification, handover meeting reference, or board approval notes..."
                     value={rolloverNotes}
                     onChange={(e) => setRolloverNotes(e.target.value)}
-                    className="mt-1 block w-full rounded-md border border-border p-2 text-xs text-text shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="mt-1 block w-full rounded-md border-[1.5px] border-control p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
-                <div className="rounded-lg border border-border bg-surface-raised p-4">
+                <div className="rounded-lg border-[1.5px] border-border bg-surface-raised p-4">
                   <label className="block text-xs font-bold text-text">
                     Type Confirmation Code to Authorize:
                   </label>
-                  <p className="mt-0.5 text-[11px] font-mono text-primary">
+                  <p className="mt-0.5 text-xs font-mono text-primary">
                     {rolloverPreview.suggestedConfirmationCode}
                   </p>
                   <input
@@ -1029,7 +1032,7 @@ export default function AdminTermsPage() {
                     placeholder={rolloverPreview.suggestedConfirmationCode}
                     value={confirmationCodeInput}
                     onChange={(e) => setConfirmationCodeInput(e.target.value)}
-                    className="mt-2 block w-full rounded-md border border-border px-3 py-2 text-xs font-mono text-text shadow-sm focus:border-danger focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    className="mt-2 block w-full rounded-md border-[1.5px] border-border px-3 py-2 text-xs font-mono text-text focus:border-danger focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
 
@@ -1037,7 +1040,7 @@ export default function AdminTermsPage() {
                   <button
                     type="button"
                     onClick={() => setRolloverStep(2)}
-                    className="rounded-md border border-border px-4 py-2 text-xs font-semibold text-text hover:bg-surface-raised"
+                    className="rounded-md border-[1.5px] border-border px-4 py-2 text-xs font-semibold text-text hover:bg-surface-raised"
                   >
                     Back
                   </button>
@@ -1071,19 +1074,19 @@ export default function AdminTermsPage() {
 
                 <div className="mx-auto grid max-w-lg grid-cols-2 gap-3 text-left text-xs sm:grid-cols-4">
                   <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-[10px] text-text-muted">Roles Closed</span>
+                    <span className="text-xs text-text-muted">Roles Closed</span>
                     <p className="text-lg font-bold text-text">{executionResult.summary.outgoingRolesClosedCount}</p>
                   </div>
                   <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-[10px] text-text-muted">Alumni Transitioned</span>
+                    <span className="text-xs text-text-muted">Alumni Transitioned</span>
                     <p className="text-lg font-bold text-text">{executionResult.summary.graduatingMembersCount}</p>
                   </div>
                   <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-[10px] text-text-muted">Incoming Seated</span>
+                    <span className="text-xs text-text-muted">Incoming Seated</span>
                     <p className="text-lg font-bold text-text">{executionResult.summary.incomingRolesCreatedCount}</p>
                   </div>
                   <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-[10px] text-text-muted">Tasks Archived</span>
+                    <span className="text-xs text-text-muted">Tasks Archived</span>
                     <p className="text-lg font-bold text-text">{executionResult.summary.tasksArchivedCount}</p>
                   </div>
                 </div>
@@ -1096,7 +1099,7 @@ export default function AdminTermsPage() {
                         setRolloverWizardOpen(false);
                         void handleViewSnapshot(executionResult.summary.fromTermId || '');
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-4 py-2 text-xs font-semibold text-primary hover:bg-surface-raised"
+                      className="inline-flex items-center gap-1.5 rounded-md border-[1.5px] border-border bg-surface px-4 py-2 text-xs font-semibold text-primary hover:bg-surface-raised"
                     >
                       <FileText className="h-4 w-4" />
                       <span>View Captured Snapshot</span>
@@ -1112,17 +1115,15 @@ export default function AdminTermsPage() {
                 </div>
               </div>
             )}
-          </div>
-        </div>
+        </Dialog>
       )}
 
       {/* HISTORICAL TERM SNAPSHOT MODAL */}
       {snapshotModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-text/40 p-4">
-          <div className="w-full max-w-4xl rounded-lg border border-border bg-surface p-6 shadow-2xl">
+        <Dialog label="Term snapshot" className="max-w-4xl" onDismiss={() => setSnapshotModalOpen(false)}>
             <div className="flex items-center justify-between border-b border-border pb-4">
               <div>
-                <span className="rounded bg-surface-raised px-2 py-0.5 text-[10px] font-semibold text-text-muted">
+                <span className="rounded bg-surface-raised px-2 py-0.5 text-xs font-semibold text-text-muted">
                   IMMUTABLE HISTORICAL ARCHIVE
                 </span>
                 <h3 className="mt-1 font-display text-xl font-bold text-text">
@@ -1131,10 +1132,11 @@ export default function AdminTermsPage() {
               </div>
               <button
                 type="button"
+                aria-label="Close dialog"
                 onClick={() => setSnapshotModalOpen(false)}
                 className="text-text-muted hover:text-text"
               >
-                <X className="h-5 w-5" />
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
@@ -1148,35 +1150,35 @@ export default function AdminTermsPage() {
                 {/* Frozen Metrics Grid */}
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-[11px] text-text-muted">Events Held</span>
+                    <span className="text-xs text-text-muted">Events Held</span>
                     <p className="text-xl font-bold text-text">{viewingSnapshot.metrics.totalEvents}</p>
                   </div>
                   <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-[11px] text-text-muted">Total Verified Attendance</span>
+                    <span className="text-xs text-text-muted">Total Verified Attendance</span>
                     <p className="text-xl font-bold text-text">{viewingSnapshot.metrics.totalAttendance}</p>
                   </div>
                   <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-[11px] text-text-muted">Certificates Issued</span>
+                    <span className="text-xs text-text-muted">Certificates Issued</span>
                     <p className="text-xl font-bold text-text">{viewingSnapshot.metrics.totalCertificatesIssued}</p>
                   </div>
                   <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-[11px] text-text-muted">Passports Generated</span>
+                    <span className="text-xs text-text-muted">Passports Generated</span>
                     <p className="text-xl font-bold text-text">{viewingSnapshot.metrics.totalPassportsGenerated}</p>
                   </div>
                   <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-[11px] text-text-muted">Tasks Completed</span>
+                    <span className="text-xs text-text-muted">Tasks Completed</span>
                     <p className="text-xl font-bold text-text">{viewingSnapshot.metrics.totalTasksCompleted}</p>
                   </div>
                   <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-[11px] text-text-muted">Tasks Archived</span>
+                    <span className="text-xs text-text-muted">Tasks Archived</span>
                     <p className="text-xl font-bold text-text">{viewingSnapshot.metrics.totalTasksArchived}</p>
                   </div>
                   <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-[11px] text-text-muted">Checklists Signed Off</span>
+                    <span className="text-xs text-text-muted">Checklists Signed Off</span>
                     <p className="text-xl font-bold text-text">{viewingSnapshot.metrics.totalChecklistsSignedOff}</p>
                   </div>
                   <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-[11px] text-text-muted">Assets Approved</span>
+                    <span className="text-xs text-text-muted">Assets Approved</span>
                     <p className="text-xl font-bold text-text">{viewingSnapshot.metrics.totalAssetsApproved}</p>
                   </div>
                 </div>
@@ -1187,7 +1189,7 @@ export default function AdminTermsPage() {
                     Historical Roster Snapshot ({viewingSnapshot.rosterSnapshot.length} Appointments Recorded)
                   </h4>
                   <div className="mt-3 overflow-hidden rounded-lg border border-border">
-                    <div className="max-h-60 overflow-y-auto">
+                    <TableRegion label="Term snapshot" className="max-h-60">
                       <table className="min-w-full divide-y divide-border text-left text-xs">
                         <thead className="sticky top-0 bg-surface-raised font-semibold text-text">
                           <tr>
@@ -1201,10 +1203,10 @@ export default function AdminTermsPage() {
                             <tr key={idx} className="hover:bg-surface-raised/40">
                               <td className="whitespace-nowrap px-4 py-2">
                                 <span className="font-medium text-text">{r.memberName}</span>
-                                <span className="ml-1 text-[11px] text-text-muted">({r.memberEmail})</span>
+                                <span className="ml-1 text-xs text-text-muted">({r.memberEmail})</span>
                               </td>
                               <td className="whitespace-nowrap px-4 py-2">
-                                <span className="rounded bg-surface-raised px-2 py-0.5 text-[10px] font-semibold text-primary">
+                                <span className="rounded bg-surface-raised px-2 py-0.5 text-xs font-semibold text-primary">
                                   {r.roleName}
                                 </span>
                               </td>
@@ -1215,7 +1217,7 @@ export default function AdminTermsPage() {
                           ))}
                         </tbody>
                       </table>
-                    </div>
+                    </TableRegion>
                   </div>
                 </div>
 
@@ -1224,21 +1226,19 @@ export default function AdminTermsPage() {
                   <button
                     type="button"
                     onClick={() => setSnapshotModalOpen(false)}
-                    className="rounded-md border border-border px-4 py-1.5 font-semibold text-text hover:bg-surface-raised"
+                    className="rounded-md border-[1.5px] border-border px-4 py-1.5 font-semibold text-text hover:bg-surface-raised"
                   >
                     Close
                   </button>
                 </div>
               </div>
             ) : null}
-          </div>
-        </div>
+        </Dialog>
       )}
 
       {/* ROLLOVER HISTORY MODAL */}
       {historyModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-text/40 p-4">
-          <div className="w-full max-w-4xl rounded-lg border border-border bg-surface p-6 shadow-2xl">
+        <Dialog label="Rollover history" className="max-w-4xl" onDismiss={() => setHistoryModalOpen(false)}>
             <div className="flex items-center justify-between border-b border-border pb-4">
               <div>
                 <span className="text-xs font-semibold text-primary">Audit Trail</span>
@@ -1246,10 +1246,11 @@ export default function AdminTermsPage() {
               </div>
               <button
                 type="button"
+                aria-label="Close dialog"
                 onClick={() => setHistoryModalOpen(false)}
                 className="text-text-muted hover:text-text"
               >
-                <X className="h-5 w-5" />
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
@@ -1264,7 +1265,7 @@ export default function AdminTermsPage() {
                 <p className="mt-2 font-medium">No annual rollover executions recorded yet.</p>
               </div>
             ) : (
-              <div className="mt-4 max-h-96 overflow-y-auto">
+              <TableRegion label="Rollover history" className="mt-4 max-h-96">
                 <table className="min-w-full divide-y divide-border text-left text-xs">
                   <thead className="sticky top-0 bg-surface-raised font-semibold text-text">
                     <tr>
@@ -1287,7 +1288,7 @@ export default function AdminTermsPage() {
                           {h.fromTermCode || 'Initial'} → {h.toTermCode}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3">
-                          <span className="rounded-pill bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
+                          <span className="rounded-pill bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">
                             {h.status.toUpperCase()}
                           </span>
                         </td>
@@ -1307,21 +1308,20 @@ export default function AdminTermsPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableRegion>
             )}
 
             <div className="mt-4 flex justify-end border-t border-border pt-4">
               <button
                 type="button"
                 onClick={() => setHistoryModalOpen(false)}
-                className="rounded-md border border-border px-4 py-1.5 text-xs font-semibold text-text hover:bg-surface-raised"
+                className="rounded-md border-[1.5px] border-border px-4 py-1.5 text-xs font-semibold text-text hover:bg-surface-raised"
               >
                 Close
               </button>
             </div>
-          </div>
-        </div>
+        </Dialog>
       )}
-    </main>
+    </div>
   );
 }

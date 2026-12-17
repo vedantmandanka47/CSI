@@ -1,17 +1,23 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { PublicEventSummary } from '@csi/shared';
 import { apiClient } from '@/lib/api-client';
 import { EventCard } from '@/components/events/event-card';
 import { EventFilters } from '@/components/events/event-filters';
-import { RefreshCw, AlertCircle, Sparkles } from 'lucide-react';
+import { CardSkeletons, EmptyState, RetryPanel } from '@/components/ui/feedback';
+import { SectionHeader } from '@/components/ui/section-header';
+import { Pagination } from '@/components/ui/data-view';
+import { Button } from '@/components/ui/button';
 
 export default function EventsPage() {
   const [events, setEvents] = useState<PublicEventSummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [retry, setRetry] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedStatus, setSelectedStatus] = useState<'upcoming' | 'past' | 'all'>('upcoming');
@@ -22,140 +28,76 @@ export default function EventsPage() {
     }
   }, []);
 
-  const fetchEvents = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const params = new URLSearchParams();
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const timer = setTimeout(async () => {
+      setIsLoading(true);
+      setError(null);
+      const params = new URLSearchParams({ status: selectedStatus, page: String(page) });
       if (searchQuery.trim()) params.set('q', searchQuery.trim());
       if (selectedCategory) params.set('category', selectedCategory);
-      if (selectedStatus) params.set('status', selectedStatus);
-
-      const qs = params.toString();
-      const res = await apiClient.get<{ data: PublicEventSummary[] }>(`/events${qs ? `?${qs}` : ''}`);
-
-      if (res && Array.isArray(res.data)) {
+      try {
+        const res = await apiClient.get<{ data: PublicEventSummary[]; meta: { total_pages: number } }>(
+          `/events?${params}`, { signal },
+        );
+        if (signal.aborted) return;
+        if (!Array.isArray(res?.data) || !Number.isInteger(res.meta?.total_pages)) {
+          throw new Error('Event results are unavailable. Please try again.');
+        }
         setEvents(res.data);
-      } else {
-        setEvents([]);
+        setTotalPages(res.meta.total_pages);
+        if (page > 1 && page > res.meta.total_pages) setPage(Math.max(1, res.meta.total_pages));
+      } catch (err) {
+        if (!signal.aborted) setError(err instanceof Error ? err.message : 'Failed to load events.');
+      } finally {
+        if (!signal.aborted) setIsLoading(false);
       }
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Failed to load events. Please try again.';
-      setError(message);
-      setEvents([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [searchQuery, selectedCategory, selectedStatus]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      void fetchEvents();
     }, 250);
-    return () => clearTimeout(timer);
-  }, [fetchEvents]);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [page, searchQuery, selectedCategory, selectedStatus, retry]);
+
+  function clearFilters() {
+    setPage(1);
+    setSearchQuery('');
+    setSelectedCategory('');
+    setSelectedStatus('upcoming');
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
-      {/* Header section */}
-      <div>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-text sm:text-4xl">
-          Event Discovery &amp; Technical Calendar
-        </h1>
-      </div>
-
-      {/* Filter component */}
+      <SectionHeader as="h1" title="Event calendar" />
       <EventFilters
         searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
+        onSearchChange={(value) => { setPage(1); setSearchQuery(value); }}
         selectedCategory={selectedCategory}
-        onCategoryChange={setSelectedCategory}
+        onCategoryChange={(value) => { setPage(1); setSelectedCategory(value); }}
         selectedStatus={selectedStatus}
-        onStatusChange={setSelectedStatus}
+        onStatusChange={(value) => { setPage(1); setSelectedStatus(value); }}
       />
-
-      {/* Error State */}
-      {error && (
-        <div className="rounded-xl border border-destructive/20 bg-destructive/10 p-6 text-center space-y-3">
-          <div className="inline-flex items-center justify-center p-2 rounded-full bg-destructive/20 text-destructive">
-            <AlertCircle className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <p className="text-sm font-semibold text-destructive">{error}</p>
-          <button
-            type="button"
-            onClick={() => void fetchEvents()}
-            className="inline-flex items-center gap-2 rounded-md bg-destructive px-3 py-1.5 text-xs font-semibold text-on-primary hover:opacity-90 transition-opacity"
-          >
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-            Retry
-          </button>
-        </div>
-      )}
-
-      {/* Loading Skeleton */}
-      {isLoading && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[1, 2, 3, 4, 5, 6].map((i) => (
-            <div key={i} className="animate-pulse rounded-xl border border-border bg-surface p-6 space-y-4">
-              <div className="flex justify-between items-center">
-                <div className="h-10 w-12 rounded bg-surface-raised" />
-                <div className="h-5 w-24 rounded bg-surface-raised" />
-              </div>
-              <div className="h-6 w-3/4 rounded bg-surface-raised" />
-              <div className="space-y-2">
-                <div className="h-4 w-full rounded bg-surface-raised" />
-                <div className="h-4 w-2/3 rounded bg-surface-raised" />
-              </div>
-              <div className="pt-4 border-t border-border flex justify-between">
-                <div className="h-4 w-28 rounded bg-surface-raised" />
-                <div className="h-7 w-20 rounded bg-surface-raised" />
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Event Cards Grid */}
-      {!isLoading && !error && events.length > 0 && (
+      {error ? (
+        <RetryPanel message={error} onRetry={() => setRetry((n) => n + 1)} />
+      ) : isLoading ? (
+        <CardSkeletons label="Loading events" />
+      ) : events.length ? (
         <div className="space-y-4">
-          <div className="flex items-center justify-between text-xs text-text-muted">
-            <span>
-              Showing <strong className="text-text">{events.length}</strong> {selectedStatus} events
-            </span>
+          <p role="status" className="text-sm text-text-muted">
+            Showing {events.length} {events.length === 1 ? 'event' : 'events'}
+          </p>
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {events.map((event) => <EventCard key={event.id} event={event} />)}
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {events.map((event) => (
-              <EventCard key={event.id} event={event} />
-            ))}
-          </div>
+          <Pagination page={page} totalPages={totalPages} onChange={setPage} disabled={isLoading} />
         </div>
-      )}
-
-      {/* Empty State */}
-      {!isLoading && !error && events.length === 0 && (
-        <div className="rounded-xl border border-dashed border-border bg-surface p-12 text-center space-y-4">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <Sparkles className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <div>
-            <h2 className="font-display text-base font-bold text-text">No events found</h2>
-          </div>
-          {(searchQuery || selectedCategory) && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery('');
-                setSelectedCategory('');
-                setSelectedStatus('upcoming');
-              }}
-              className="inline-flex items-center rounded-md border border-border bg-surface-raised px-3 py-1.5 text-xs font-semibold text-text hover:bg-surface transition-colors"
-            >
-              Clear all filters
-            </button>
+      ) : (
+        <EmptyState title="No events found">
+          {(searchQuery || selectedCategory || selectedStatus !== 'upcoming') && (
+            <Button variant="secondary" size="sm" onClick={clearFilters}>Clear all filters</Button>
           )}
-        </div>
+        </EmptyState>
       )}
     </div>
   );

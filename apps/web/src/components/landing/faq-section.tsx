@@ -7,7 +7,7 @@ export function FaqSection() {
       {faqItems.map((item) => (
         <details
           key={item.id}
-          className="group rounded-lg border border-border bg-surface p-4 transition-colors hover:border-primary/40 [&_summary::-webkit-details-marker]:hidden"
+          className="group rounded-lg border-[1.5px] border-border bg-surface p-4 transition-colors hover:border-primary/40 [&_summary::-webkit-details-marker]:hidden"
         >
           <summary className="flex cursor-pointer items-center justify-between text-sm font-semibold text-text select-none">
             <span>{item.question}</span>

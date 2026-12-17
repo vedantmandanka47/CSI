@@ -117,18 +117,18 @@ export default function AdminDrivesPage() {
 
   if (authLoading) {
     return (
-      <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-4xl items-center justify-center px-4 py-12">
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-4xl items-center justify-center px-4 py-12">
         <div className="flex flex-col items-center gap-3">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
           <p className="text-sm font-medium text-text-muted">Loading executive controls...</p>
         </div>
-      </main>
+      </div>
     );
   }
 
   if (!isAuthenticated || !isExecutive) {
     return (
-      <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-xl flex-col items-center justify-center px-4 py-12 text-center">
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-xl flex-col items-center justify-center px-4 py-12 text-center">
         <div className="rounded-full bg-danger/10 p-4 ring-8 ring-danger/5">
           <ShieldAlert className="h-10 w-10 text-danger" />
         </div>
@@ -140,16 +140,16 @@ export default function AdminDrivesPage() {
         </p>
         <Link
           href="/"
-          className="mt-6 rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+          className="mt-6 rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
         >
           Return to Home
         </Link>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="mx-auto min-h-[calc(100vh-4rem)] max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto min-h-[calc(100vh-4rem)] max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
       {/* Navigation Breadcrumb */}
       <div className="mb-6 flex items-center gap-4 text-xs font-semibold text-text-muted">
         <Link
@@ -203,7 +203,7 @@ export default function AdminDrivesPage() {
             <p className="text-sm font-medium text-text-muted">Fetching drive window configurations...</p>
           </div>
         ) : drives.length === 0 ? (
-          <div className="rounded-lg border border-border bg-surface p-8 text-center">
+          <div className="rounded-lg border-[1.5px] border-border bg-surface p-8 text-center">
             <CalendarRange className="mx-auto h-12 w-12 text-text-muted opacity-50" />
             <h3 className="mt-3 font-display text-base font-semibold text-text">No Drive Windows Initialized</h3>
             <p className="mt-1 text-sm text-text-muted">
@@ -236,7 +236,7 @@ export default function AdminDrivesPage() {
               return (
                 <div
                   key={drive.id}
-                  className="rounded-xl border border-border bg-surface p-6 shadow-sm transition-shadow hover:shadow-md sm:p-8"
+                  className="rounded-xl border-[1.5px] border-border bg-surface p-6 transition-colors hover:border-border-strong sm:p-8"
                 >
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
@@ -267,7 +267,7 @@ export default function AdminDrivesPage() {
                         type="button"
                         onClick={() => void handleToggle(drive.type)}
                         disabled={actionLoading === drive.type}
-                        className={`inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold shadow-sm transition-colors ${
+                        className={`inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs font-semibold transition-colors ${
                           drive.is_open
                             ? 'border border-danger/30 bg-danger/10 text-danger hover:bg-danger/20'
                             : 'bg-primary text-primary-foreground hover:opacity-90'
@@ -293,7 +293,7 @@ export default function AdminDrivesPage() {
                           setOpensAtInput(new Date(drive.opens_at).toISOString().slice(0, 16));
                           setClosesAtInput(new Date(drive.closes_at).toISOString().slice(0, 16));
                         }}
-                        className="rounded-md border border-border bg-surface px-3 py-2 text-xs font-medium text-text transition-colors hover:bg-surface-raised"
+                        className="rounded-md border-[1.5px] border-border bg-surface px-3 py-2 text-xs font-medium text-text transition-colors hover:bg-surface-raised"
                       >
                         Adjust Dates
                       </button>
@@ -341,7 +341,7 @@ export default function AdminDrivesPage() {
 
                   {/* Date adjustment sub-form */}
                   {editingType === drive.type && (
-                    <div className="mt-6 rounded-lg border border-border bg-surface p-4">
+                    <div className="mt-6 rounded-lg border-[1.5px] border-border bg-surface p-4">
                       <h4 className="font-display text-sm font-bold text-text">
                         Modify Recruitment Window Dates
                       </h4>
@@ -354,7 +354,7 @@ export default function AdminDrivesPage() {
                             type="datetime-local"
                             value={opensAtInput}
                             onChange={(e) => setOpensAtInput(e.target.value)}
-                            className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            className="mt-1 w-full rounded-md border-[1.5px] border-control bg-surface px-3 py-1.5 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                           />
                         </div>
                         <div>
@@ -365,7 +365,7 @@ export default function AdminDrivesPage() {
                             type="datetime-local"
                             value={closesAtInput}
                             onChange={(e) => setClosesAtInput(e.target.value)}
-                            className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            className="mt-1 w-full rounded-md border-[1.5px] border-control bg-surface px-3 py-1.5 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                           />
                         </div>
                       </div>
@@ -373,7 +373,7 @@ export default function AdminDrivesPage() {
                         <button
                           type="button"
                           onClick={() => setEditingType(null)}
-                          className="rounded-md border border-border px-3 py-1.5 text-xs font-medium text-text hover:bg-surface-raised"
+                          className="rounded-md border-[1.5px] border-border px-3 py-1.5 text-xs font-medium text-text hover:bg-surface-raised"
                         >
                           Cancel
                         </button>
@@ -390,7 +390,7 @@ export default function AdminDrivesPage() {
                   )}
 
                   <div className="mt-4 border-t border-border pt-3">
-                    <p className="text-[11px] text-text-muted">
+                    <p className="text-xs text-text-muted">
                       Audit Trail: Changes to drive windows trigger immutable audit entries with actor tracking (action: DRIVE_WINDOW_UPDATED / DRIVE_WINDOW_TOGGLED).
                     </p>
                   </div>
@@ -400,6 +400,6 @@ export default function AdminDrivesPage() {
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }

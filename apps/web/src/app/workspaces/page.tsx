@@ -53,18 +53,18 @@ export default function WorkspacesIndexPage() {
 
   if (authLoading || (loading && isAuthenticated)) {
     return (
-      <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-5xl items-center justify-center px-4 py-12">
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-5xl items-center justify-center px-4 py-12">
         <div className="flex flex-col items-center gap-3">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
           <p className="text-sm font-medium text-text-muted">Loading committee workspaces...</p>
         </div>
-      </main>
+      </div>
     );
   }
 
   if (!isAuthenticated || !user) {
     return (
-      <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-xl flex-col items-center justify-center px-4 py-12 text-center">
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-xl flex-col items-center justify-center px-4 py-12 text-center">
         <div className="rounded-full bg-surface-raised p-4 ring-8 ring-surface-raised/50">
           <Users className="h-10 w-10 text-primary" />
         </div>
@@ -77,26 +77,26 @@ export default function WorkspacesIndexPage() {
         <div className="mt-6 flex items-center gap-3">
           <Link
             href="/login"
-            className="rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+            className="rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
           >
             Sign In
           </Link>
           <Link
             href="/dashboard"
-            className="rounded-md border border-border bg-surface px-5 py-2 text-sm font-medium text-text transition-colors hover:bg-surface-raised"
+            className="rounded-md border-[1.5px] border-border bg-surface px-5 py-2 text-sm font-medium text-text transition-colors hover:bg-surface-raised"
           >
             Return to Dashboard
           </Link>
         </div>
-      </main>
+      </div>
     );
   }
 
   // Error state
   if (errorMessage) {
     return (
-      <main className="mx-auto min-h-[calc(100vh-4rem)] max-w-3xl px-4 py-12">
-        <div className="rounded-lg border border-border bg-surface p-6 shadow-sm">
+      <div className="mx-auto min-h-[calc(100vh-4rem)] max-w-3xl px-4 py-12">
+        <div className="rounded-lg border-[1.5px] border-border bg-surface p-6">
           <div className="flex items-start gap-4">
             <ShieldAlert className="h-6 w-6 text-accent" />
             <div>
@@ -113,7 +113,7 @@ export default function WorkspacesIndexPage() {
             </div>
           </div>
         </div>
-      </main>
+      </div>
     );
   }
 
@@ -122,7 +122,7 @@ export default function WorkspacesIndexPage() {
   // Empty state: User has no committee assignment
   if (workspaces.length === 0) {
     return (
-      <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-2xl flex-col items-center justify-center px-4 py-12 text-center">
+      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-2xl flex-col items-center justify-center px-4 py-12 text-center">
         <div className="rounded-full bg-surface-raised p-4 ring-8 ring-surface-raised/50">
           <Layers className="h-10 w-10 text-text-muted" />
         </div>
@@ -137,24 +137,24 @@ export default function WorkspacesIndexPage() {
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <Link
             href="/dashboard"
-            className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm hover:opacity-90"
+            className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
           >
             Go to Member Dashboard
           </Link>
           <Link
             href="/team"
-            className="inline-flex items-center justify-center gap-2 rounded-md border border-border bg-surface px-5 py-2.5 text-sm font-medium text-text hover:bg-surface-raised"
+            className="inline-flex items-center justify-center gap-2 rounded-md border-[1.5px] border-border bg-surface px-5 py-2.5 text-sm font-medium text-text hover:bg-surface-raised"
           >
             Meet the Committees
           </Link>
         </div>
-      </main>
+      </div>
     );
   }
 
   // Multi-workspace selection view (or executive overview)
   return (
-    <main className="mx-auto min-h-[calc(100vh-4rem)] max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto min-h-[calc(100vh-4rem)] max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       {/* Header */}
       <div className="border-b border-border pb-6">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -170,7 +170,7 @@ export default function WorkspacesIndexPage() {
             <div>
               <Link
                 href={`/workspaces/${data.primaryWorkspace.code}`}
-                className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm hover:opacity-90"
+                className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
               >
                 <span>Enter {data.primaryWorkspace.name}</span>
                 <ArrowRight className="h-4 w-4" />
@@ -186,7 +186,7 @@ export default function WorkspacesIndexPage() {
           <Link
             key={ws.code}
             href={`/workspaces/${ws.code}`}
-            className="group flex flex-col justify-between rounded-lg border border-border bg-surface p-6 shadow-sm transition-all hover:border-primary/50 hover:shadow-md"
+            className="group flex flex-col justify-between rounded-lg border-[1.5px] border-border bg-surface p-6 transition-all hover:border-primary/50"
           >
             <div>
               <div className="flex items-center justify-between">
@@ -212,6 +212,6 @@ export default function WorkspacesIndexPage() {
           </Link>
         ))}
       </div>
-    </main>
+    </div>
   );
 }

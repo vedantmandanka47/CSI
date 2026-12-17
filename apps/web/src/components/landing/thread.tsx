@@ -12,7 +12,6 @@ const BASE_SECTIONS: SectionKnot[] = [
   { id: 'about', label: 'Charter' },
   { id: 'activities', label: 'Activities' },
   { id: 'events', label: 'Events' },
-  { id: 'gallery', label: 'Gallery' },
   { id: 'join', label: 'Join' },
   { id: 'faq', label: 'FAQ' },
   { id: 'footer', label: 'Contact' },
@@ -114,7 +113,7 @@ export function Thread({ showJoin = false }: { showJoin?: boolean }) {
       >
         <nav
           aria-label="Page sections"
-          className="relative flex flex-col items-center rounded-full border border-border/80 bg-surface/80 px-2.5 py-3 shadow-sm backdrop-blur-md"
+          className="relative flex flex-col items-center rounded-full border-[1.5px] border-border-strong bg-surface px-2.5 py-3"
         >
           {/* Thread Track & Active Fill Line (from center of first knot to center of last knot) */}
           <div
@@ -143,13 +142,13 @@ export function Thread({ showJoin = false }: { showJoin?: boolean }) {
                   <span
                     className={`h-3 w-3 rounded-full border-2 transition-all duration-200 ${
                       isActive
-                        ? 'border-primary bg-primary scale-125 shadow-sm'
+                        ? 'border-primary bg-primary scale-125'
                         : 'border-border-strong bg-surface hover:border-primary'
                     }`}
                   />
 
                   {/* Accessible Hover & Focus Tooltip Label */}
-                  <span className="pointer-events-none absolute left-6 whitespace-nowrap rounded bg-surface border border-border px-2 py-0.5 text-xs font-medium text-text opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+                  <span className="pointer-events-none absolute left-6 whitespace-nowrap rounded bg-surface border-[1.5px] border-border px-2 py-0.5 text-xs font-medium text-text opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
                     {section.label}
                   </span>
                 </a>

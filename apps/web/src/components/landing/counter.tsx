@@ -19,7 +19,7 @@ export function Counter({ metrics }: CounterProps) {
       {metrics.map((item) => (
         <div
           key={item.label}
-          className="rounded-lg border border-border bg-surface p-5 text-center shadow-sm"
+          className="rounded-lg border-[1.5px] border-border bg-surface p-5 text-center"
         >
           <div className="font-display text-3xl font-bold tracking-tight text-text">
             {item.value}

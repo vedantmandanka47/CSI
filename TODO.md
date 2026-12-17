@@ -3,7 +3,7 @@
 **Planning baseline · 18 December 2026**
 Branch `feat/frontend-updates` at `d0f4561` · local main `df899ba` · 5 frontend commits · 50 reachable commits · 27 page routes · 18 API module directories
 
-**Next work** — Roll out shared design foundations.
+**Next work** — Phases 0–2 are implemented locally. Phase 3 covers the homepage and public pages. Resolve the authentication release blocker below before production.
 
 Use this file to track each phase. Check an item only after verifying it. Add the commit, test results and any limitations to the [evidence log](#evidence-log). For failed checks, record the route, user role, reproduction steps and expected behavior. Keep credentials, tokens and personal data out of evidence.
 
@@ -88,12 +88,12 @@ Use this file to track each phase. Check an item only after verifying it. Add th
 
 ### Tokens, type and surfaces
 
-- [ ] Reconcile the design reference, CSS variables and Tailwind mappings. Cover semantic states, auth panels, typography fallbacks, spacing, radius, border and container width.
-- [ ] Preserve Space Grotesk headings, DM Sans body and Roboto Mono technical labels. Use a logical heading sequence and readable uppercase labels.
-- [ ] Replace 10px and 11px readable text with at least `text-xs` (0.75rem). Inspect inline styles and other arbitrary sizes. Reflow dense badges and tables.
-- [ ] Review 186 `shadow-` matches and 3 `backdrop-blur` matches. These are text matches, including variants and illustration effects. Replace decorative elevation with flat surfaces and 1.5px borders. Preserve focus visibility and dialog separation.
-- [ ] Replace hover shadows with border or background feedback. Remove obsolete transitions, decorative gradients and unused shadow tokens after reference checks.
-- [ ] Extend contrast coverage to auth, semantic, interactive and focus states. Verify normal text at 4.5:1 and large text and required control boundaries at 3:1.
+- [x] Reconcile the design reference, CSS variables and Tailwind mappings. Cover semantic states, auth panels, typography fallbacks, spacing, radius, border and container width.
+- [x] Preserve Space Grotesk headings, DM Sans body and Roboto Mono technical labels. Use a logical heading sequence and readable uppercase labels.
+- [x] Replace 10px and 11px readable text with at least `text-xs` (0.75rem). Inspect inline styles and other arbitrary sizes. Reflow dense badges and tables.
+- [x] Review 186 `shadow-` matches and 3 `backdrop-blur` matches. These are text matches, including variants and illustration effects. Replace decorative elevation with flat surfaces and 1.5px borders. Preserve focus visibility and dialog separation.
+- [x] Replace hover shadows with border or background feedback. Remove obsolete transitions, decorative gradients and unused shadow tokens after reference checks.
+- [x] Extend contrast coverage to auth, semantic, interactive and focus states. Verify normal text at 4.5:1 and large text and required control boundaries at 3:1.
 
 **Typography baseline** — 86 matches on 85 lines. The table counts matching lines.
 
@@ -115,14 +115,21 @@ Use this file to track each phase. Check an item only after verifying it. Add th
 
 ### Reuse before adding components
 
-- [ ] Review Button, ButtonLink, Badge, Card, SectionHeader, EventCard and PersonCard against actual page requirements.
-- [ ] Review AuthLayout, AuthInput, PasswordInput, PasswordChecklist and AuthButton. Share field behaviors with non-auth forms where practical.
-- [ ] Extract repeated field labels, hints, field errors, selects and textareas.
-- [ ] Extract repeated spinners, skeletons, empty states, retry panels, alerts and status messages.
-- [ ] Extract confirmation dialogs, responsive table containers, pagination, page headings and filter toolbars where patterns repeat.
-- [ ] Test applicable disabled, pending, validation, keyboard, focus and mobile states before broad adoption.
+- [x] Review Button, ButtonLink, Badge, Card, SectionHeader, EventCard and PersonCard against actual page requirements.
+- [x] Review AuthLayout, AuthInput, PasswordInput, PasswordChecklist and AuthButton. Share field behaviors with non-auth forms where practical.
+- [x] Extract repeated field labels, hints, field errors, selects and textareas.
+- [x] Extract repeated spinners, skeletons, empty states, retry panels, alerts and status messages.
+- [x] Extract confirmation dialogs, responsive table containers, pagination, page headings and filter toolbars where patterns repeat.
+- [x] Test applicable disabled, pending, validation, keyboard, focus and mobile states before broad adoption.
 
 **Exit criterion** — Shared controls cover page requirements. Migrated surfaces use tokens, readable type and consistent focus states. Repeat global scans after all page migrations.
+
+### Implementation notes
+
+- Shared fields, busy buttons, native modal dialogs, table regions, pagination, filter toolbars, notices, retry, empty states, skeletons and headings live in the UI component directory. Existing auth imports still work.
+- Event filters reset pagination and cancel obsolete requests. The membership screen uses the shared toolbar and pagination controls. Seven admin dialogs use native modal focus management.
+- Signed-in navigation switches to a compact menu below 1280px for role-specific links. Guest navigation retains its 768px breakpoint. SiteChrome owns the main landmark.
+- Tailwind opacity utilities use CSS color mixing with token values. The permanent light theme is declared on the document. Contrast checks cover 31 token combinations. Rendered pages still need the Phase 7 review.
 
 ## Phase 3 — Homepage and public pages · P1
 
@@ -219,7 +226,7 @@ Use this file to track each phase. Check an item only after verifying it. Add th
 - [ ] Preserve server rendering for static content. Review cache freshness around drive deadlines. Verify image sizes, font loading, layout stability, hydration and animation cost.
 - [ ] Verify page metadata, canonical URLs, organization structured data, social previews and private-page indexing behavior. Remove obsolete academic-year references.
 - [ ] Replace deprecated `next lint` with the ESLint CLI. Ensure Next.js rules run and root and workspace checks agree.
-- [ ] Add checks for readable text below 12px and decorative shadows or blur. Test positive and negative examples, retain accessible focus styling and wire checks into CI.
+- [x] Add checks for readable text below 12px and decorative shadows or blur. Test positive and negative examples, retain accessible focus styling and wire checks into CI.
 
 **Exit criterion** — No unintended legacy styles, unused implementations or unexplained performance regressions remain.
 
@@ -227,7 +234,7 @@ Use this file to track each phase. Check an item only after verifying it. Add th
 
 Add regression tests alongside the corresponding changes. Complete the cross-route suite here.
 
-- [ ] Confirm existing web tests cover the API client (3) and offline queue (2).
+- [x] Confirm existing web tests cover the API client (3) and offline queue (2).
 - [ ] Add unit or component tests for validation, password checklist and toggle, drive states, event parsing and availability, genuine zeros, unavailable data, login destinations and permission-aware actions.
 - [ ] Add component tests for loading, empty, retry, error and disabled states.
 - [ ] Add a tracked Playwright suite under `tests/browser` and expose a root `npm run test:browser` script. Keep browser tests separate from API end-to-end tests.
@@ -303,4 +310,7 @@ npm.cmd run test:browser
 | 2026-12-18 · Phases 0–1 | Workspace and web checks | Workspace typecheck and lint, color, content, contrast, tracked diff whitespace check and web production build passed. Next.js ESLint plugin warning remains. |
 | 2026-12-18 · Phases 0–1 | Production build comparison | First-load JS for home 107 → 109 kB, login 118 → 118 kB, events 111 → 112 kB. Home now fetches live data per request in parallel with a 4-second timeout. |
 | 2026-12-18 · Phases 0–1 | Ad hoc Chromium checks with isolated API fixtures | All five auth routes loaded directly and on refresh at 360px. Checked empty, unavailable and open home states, zero counts, signed-in actions, event preview, login failure and retry, event redirect, default and external redirect fallback, past-events filter and verification countdown. One initial hydration error did not recur in three reruns. Preserve coverage in Phase 9. |
+| 2026-12-18 · Phase 2 | Workspace lint and typecheck, web production build, design scans, whitespace and 39 web tests | Passed. 105 files checked for colors and 70 for content. No remaining 10px or 11px utilities, decorative shadow classes or backdrop blur. [Design rules](tests/unit/web/design-rules.spec.ts) run in the existing web test job. |
+| 2026-12-18 · Phase 2 | Chromium with fixtures at 320, 360, 768, 1024, 1280, 1440, 1536 and 1920px | Home, login, registration, event list, admin terms and members fit without page-level overflow or visible text below 12px in tested states. Corrected an admin navigation overflow of 377px at 768px. |
+| 2026-12-18 · Phase 2 | Interaction checks | Verified event retry, empty state, pagination, password visibility and upper length limit, 48px input, focus outline, admin menu Escape, dialog Escape and focus restoration. Repeated Phase 1 auth and public-data smoke checks passed. |
 | Pending | Integration and device checks | Live database, real email delivery, complete browser matrix, full test suite and release gates remain pending. |
