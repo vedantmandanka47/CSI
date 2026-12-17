@@ -68,7 +68,7 @@ describe('API Foundation & Health (E2E) (DEP-13, ARCH-05, ARCH-15)', () => {
     expect(response.body.error.code).toBe('NOT_FOUND');
     expect(response.body.error.message).toBeDefined();
     expect(response.headers['x-request-id']).toBeDefined();
-    expect(response.headers['cache-control']).toBe('no-store');
+    expect(response.headers['cache-control']).toBe('no-store, private');
   });
 
   it('GET /api/events (M7 Public Discovery) returns 200 with paginated events structure', async () => {

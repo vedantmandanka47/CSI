@@ -73,6 +73,7 @@ describe('Certificate Verification & Cryptographic Anti-Forgery Subsystem (E2E) 
     await prisma.session.deleteMany();
     await prisma.verificationToken.deleteMany();
     await prisma.passwordResetToken.deleteMany();
+    await prisma.rateLimitEntry.deleteMany();
     await prisma.roleAssignment.deleteMany();
     await prisma.user.deleteMany();
     await prisma.idempotencyKey.deleteMany();
@@ -262,6 +263,7 @@ describe('Certificate Verification & Cryptographic Anti-Forgery Subsystem (E2E) 
       await prisma.session.deleteMany();
       await prisma.verificationToken.deleteMany();
       await prisma.passwordResetToken.deleteMany();
+    await prisma.rateLimitEntry.deleteMany();
       await prisma.roleAssignment.deleteMany();
       await prisma.user.deleteMany();
       await prisma.idempotencyKey.deleteMany();

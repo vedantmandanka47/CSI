@@ -54,6 +54,7 @@ describe('Auth & Session Subsystem (E2E) (ARCH-05, ARCH-14, SEC-04, SEC-05, SEC-
     await prisma.roleAssignment.deleteMany();
     await prisma.user.deleteMany();
     await prisma.driveWindow.deleteMany();
+    await prisma.rateLimitEntry.deleteMany();
 
     // Ensure default system roles exist
     await prisma.role.upsert({
