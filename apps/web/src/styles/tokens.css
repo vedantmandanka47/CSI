@@ -1,35 +1,36 @@
 /* ============================================================================
-   CSI GCET SB — Permanent Single Light Theme Tokens
-   SINGLE SOURCE OF TRUTH FOR ALL COLORS, ELEVATIONS & RADII.
+   CSI GCET SB — Flat 2.0 / Semi-flat Design Tokens
+   SINGLE SOURCE OF TRUTH FOR ALL COLORS, ELEVATIONS, SHADOWS & RADII.
    No color literals outside this file.
-   Light mode only: warm white canvas, clean white surface, deep charcoal text,
-   subtle cool grey elevations, restrained CSI blue accents.
    ============================================================================ */
 
 :root {
   /* Surface & Canvas (Permanent Light Theme) */
-  --color-bg: #f9fafb;
+  --color-bg: #eef1f6;
   --color-surface: #ffffff;
-  --color-surface-raised: #f1f3f7;
-  --color-border: #e2e8f0;
+  --color-surface-raised: #f4f6fa;
+  --color-surface-strong: #f4f6fa;
+  --color-border: #dbe1ea;
+  --color-border-strong: #c5cedb;
 
   /* Typography */
-  --color-text: #111827;
-  --color-text-muted: #4b5563;
+  --color-text: #1c2430;
+  --color-text-muted: #5a6472;
+  --color-on-surface: #000000;
 
-  /* Brand Primary (CSI-Inspired Indigo Blue Accent) */
-  --color-primary: #2b3a8c;
-  --color-on-primary: #ffffff;
+  /* Brand Primary (Flat 2.0 Blue) */
+  --color-primary: #3f6df0;
+  --color-on-primary: #000000;
 
-  /* Accent (Madder Red) */
-  --color-accent: #c8402f;
-  --color-on-accent: #ffffff;
+  /* Accent (Warm Orange) */
+  --color-accent: #ff7a45;
+  --color-on-accent: #000000;
 
-  /* Highlight (Turmeric) */
+  /* Highlight */
   --color-highlight: #f2b134;
 
   /* Interaction & Focus */
-  --color-focus: #2b3a8c;
+  --color-focus: #3f6df0;
 
   /* Semantic Feedback */
   --color-success: #1e7a4f;
@@ -41,4 +42,9 @@
   --radius-md: 8px;
   --radius-lg: 16px;
   --radius-pill: 9999px;
+
+  /* Ghost Shadows (Flat 2.0 Elevation) */
+  --shadow-sm: 0 1px 2px rgba(28, 36, 48, 0.06), 0 4px 8px rgba(28, 36, 48, 0.06);
+  --shadow-md: 0 2px 4px rgba(28, 36, 48, 0.07), 0 10px 24px rgba(28, 36, 48, 0.1);
+  --shadow-lg: 0 4px 8px rgba(28, 36, 48, 0.08), 0 24px 48px rgba(28, 36, 48, 0.14);
 }

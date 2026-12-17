@@ -70,7 +70,7 @@ export default function LoginPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1">
             <label htmlFor="email" className="block text-xs font-semibold text-text">
-              Institutional Email Address
+              Institutional Email Address <span className="text-danger" aria-hidden="true">*</span>
             </label>
             <input
               id="email"
@@ -88,7 +88,7 @@ export default function LoginPage() {
           <div className="space-y-1">
             <div className="flex items-center justify-between">
               <label htmlFor="password" className="block text-xs font-semibold text-text">
-                Password
+                Password <span className="text-danger" aria-hidden="true">*</span>
               </label>
               <Link
                 href="/forgot-password"

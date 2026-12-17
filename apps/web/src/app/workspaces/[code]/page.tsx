@@ -745,12 +745,13 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text">
-                <Filter className="h-3.5 w-3.5 text-text-muted" />
-                <span className="font-medium text-text-muted">Status:</span>
+                <Filter className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
+                <label htmlFor="task-filter-status" className="font-medium text-text-muted">Status:</label>
                 <select
+                  id="task-filter-status"
                   value={taskFilterStatus}
                   onChange={(e) => setTaskFilterStatus(e.target.value)}
-                  className="bg-transparent font-medium text-text outline-none"
+                  className="rounded bg-transparent font-medium text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <option value="all">All</option>
                   <option value="todo">To Do</option>
@@ -760,12 +761,13 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
               </div>
 
               <div className="flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text">
-                <Flag className="h-3.5 w-3.5 text-text-muted" />
-                <span className="font-medium text-text-muted">Priority:</span>
+                <Flag className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
+                <label htmlFor="task-filter-priority" className="font-medium text-text-muted">Priority:</label>
                 <select
+                  id="task-filter-priority"
                   value={taskFilterPriority}
                   onChange={(e) => setTaskFilterPriority(e.target.value)}
-                  className="bg-transparent font-medium text-text outline-none"
+                  className="rounded bg-transparent font-medium text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <option value="all">All</option>
                   <option value="low">Low</option>
@@ -1283,13 +1285,14 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
               <p className="text-xs text-text-muted">Active appointed members and domain contributors</p>
             </div>
             <div className="relative w-full max-w-xs">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-text-muted" />
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-text-muted" aria-hidden="true" />
               <input
                 type="text"
+                aria-label="Search workspace members by name or role"
                 placeholder="Search member by name or role..."
                 value={memberSearch}
                 onChange={(e) => setMemberSearch(e.target.value)}
-                className="w-full rounded-md border border-border bg-surface pl-9 pr-3 py-2 text-xs text-text outline-none focus:border-primary"
+                className="w-full rounded-md border border-border bg-surface pl-9 pr-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
           </div>

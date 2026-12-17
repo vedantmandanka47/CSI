@@ -1,29 +1,23 @@
 import type { Metadata } from 'next';
-import { Bricolage_Grotesque, IBM_Plex_Sans, IBM_Plex_Mono } from 'next/font/google';
+import { Roboto, Roboto_Mono } from 'next/font/google';
 import { ThemeProvider } from '@/components/theme-provider';
 import { AuthProvider } from '@/components/auth-context';
 import { Navbar } from '@/components/navbar';
 import { Footer } from '@/components/footer';
 import '@/styles/globals.css';
 
-const bricolage = Bricolage_Grotesque({
+const roboto = Roboto({
   subsets: ['latin'],
+  weight: ['400', '500', '700'],
   display: 'swap',
-  variable: '--font-bricolage',
+  variable: '--font-roboto',
 });
 
-const plexSans = IBM_Plex_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  display: 'swap',
-  variable: '--font-plex-sans',
-});
-
-const plexMono = IBM_Plex_Mono({
+const robotoMono = Roboto_Mono({
   subsets: ['latin'],
   weight: ['400', '500'],
   display: 'swap',
-  variable: '--font-plex-mono',
+  variable: '--font-roboto-mono',
 });
 
 export const metadata: Metadata = {
@@ -40,7 +34,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${bricolage.variable} ${plexSans.variable} ${plexMono.variable}`}
+      className={`${roboto.variable} ${robotoMono.variable}`}
     >
       <body className="min-h-screen bg-bg text-text font-sans antialiased selection:bg-accent selection:text-white">
         <ThemeProvider

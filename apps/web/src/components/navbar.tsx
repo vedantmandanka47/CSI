@@ -72,6 +72,7 @@ export function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
+                aria-current={isActive ? 'page' : undefined}
                 className={`rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors ${
                   isActive
                     ? 'bg-surface-raised font-semibold text-primary'
@@ -142,7 +143,7 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="inline-flex items-center justify-center rounded-md p-2 text-text-muted hover:bg-surface-raised hover:text-text focus:outline-none"
+            className="inline-flex items-center justify-center rounded-md p-2 text-text-muted hover:bg-surface-raised hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             aria-expanded={mobileMenuOpen}
             aria-label="Toggle navigation menu"
           >

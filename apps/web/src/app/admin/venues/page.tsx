@@ -427,21 +427,23 @@ export default function AdminVenuesPage() {
           {/* Filter Bar */}
           <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-text-muted" />
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-text-muted" aria-hidden="true" />
               <input
                 type="text"
+                aria-label="Search venues by name, building, or room number"
                 placeholder="Search by name, building, or room number..."
                 value={searchFilter}
                 onChange={(e) => setSearchFilter(e.target.value)}
-                className="w-full rounded-md border border-border bg-surface py-2 pl-9 pr-3 text-xs text-text placeholder:text-text-muted focus:border-primary focus:outline-none"
+                className="w-full rounded-md border border-border bg-surface py-2 pl-9 pr-3 text-xs text-text placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
             <div className="flex items-center gap-2">
-              <label className="text-xs font-medium text-text-muted">Building:</label>
+              <label htmlFor="venue-building-filter" className="text-xs font-medium text-text-muted">Building:</label>
               <select
+                id="venue-building-filter"
                 value={buildingFilter}
                 onChange={(e) => setBuildingFilter(e.target.value)}
-                className="rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text focus:border-primary focus:outline-none"
+                className="rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               >
                 <option value="all">All Buildings</option>
                 <option value="Main Block">Main Block</option>

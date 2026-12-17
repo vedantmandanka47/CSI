@@ -10,11 +10,16 @@ const config: Config = {
     extend: {
       colors: {
         bg: 'var(--color-bg)',
+        canvas: 'var(--color-bg)',
         surface: {
           DEFAULT: 'var(--color-surface)',
           raised: 'var(--color-surface-raised)',
+          strong: 'var(--color-surface-strong)',
         },
-        border: 'var(--color-border)',
+        border: {
+          DEFAULT: 'var(--color-border)',
+          strong: 'var(--color-border-strong)',
+        },
         text: {
           DEFAULT: 'var(--color-text)',
           muted: 'var(--color-text-muted)',
@@ -22,6 +27,10 @@ const config: Config = {
         primary: {
           DEFAULT: 'var(--color-primary)',
           foreground: 'var(--color-on-primary)',
+        },
+        secondary: {
+          DEFAULT: 'var(--color-accent)',
+          foreground: 'var(--color-on-accent)',
         },
         accent: {
           DEFAULT: 'var(--color-accent)',
@@ -39,10 +48,16 @@ const config: Config = {
         lg: 'var(--radius-lg)',
         pill: 'var(--radius-pill)',
       },
+      boxShadow: {
+        xs: 'var(--shadow-sm)',
+        sm: 'var(--shadow-sm)',
+        md: 'var(--shadow-md)',
+        lg: 'var(--shadow-lg)',
+      },
       fontFamily: {
-        display: ['var(--font-bricolage)', 'sans-serif'],
-        sans: ['var(--font-plex-sans)', 'sans-serif'],
-        mono: ['var(--font-plex-mono)', 'monospace'],
+        display: ['var(--font-roboto)', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-roboto)', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-roboto-mono)', 'ui-monospace', 'monospace'],
       },
     },
   },
@@ -50,4 +65,3 @@ const config: Config = {
 };
 
 export default config;
-
