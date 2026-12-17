@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { Authenticated, ReqUser } from '../../common/decorators/index.js';
+import { buildContentDispositionHeader } from '../../common/utils/content-disposition.util.js';
 import {
   CurrentUser,
   RoleCode,
@@ -410,7 +411,10 @@ export class WorkspacesController {
     );
 
     res.setHeader('Content-Type', mimeType);
-    res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+    res.setHeader(
+      'Content-Disposition',
+      buildContentDispositionHeader(fileName, 'attachment'),
+    );
     res.setHeader('Content-Length', buffer.length);
     res.send(buffer);
   }

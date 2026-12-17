@@ -28,6 +28,7 @@ import {
 } from '@csi/shared';
 import { Public, Authenticated, RequirePermission, ReqUser, ExemptCsrf } from '../../common/decorators/index.js';
 import { RateLimiterService } from '../../common/services/rate-limiter.service.js';
+import { buildContentDispositionHeader } from '../../common/utils/content-disposition.util.js';
 
 @Controller('events')
 export class EventsController {
@@ -71,7 +72,10 @@ export class EventsController {
     const icsContent = await this.eventsService.generateCalendarFeed(category);
 
     res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
-    res.setHeader('Content-Disposition', 'inline; filename="csi-gcet-events.ics"');
+    res.setHeader(
+      'Content-Disposition',
+      buildContentDispositionHeader('csi-gcet-events.ics', 'inline'),
+    );
     res.setHeader('Cache-Control', 'public, max-age=300');
     return res.send(icsContent);
   }
@@ -88,7 +92,10 @@ export class EventsController {
     const { ics, slug } = await this.eventsService.generateEventIcs(id);
 
     res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="${slug}.ics"`);
+    res.setHeader(
+      'Content-Disposition',
+      buildContentDispositionHeader(`${slug}.ics`, 'attachment'),
+    );
     res.setHeader('Cache-Control', 'public, max-age=300');
     return res.send(ics);
   }

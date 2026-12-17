@@ -714,12 +714,21 @@ This document is the unified, authoritative remediation master plan for the CSI 
     1. Stage the new PDF generation first; supersede old records in the same transaction that activates the new passport.
     2. Increase passport number entropy (UUID or 12+ hex chars) and add collision retry.
 
-- [ ] **TASK-033 [MEDIUM] [F40]: Sanitize and Encode Download Response Filenames (RFC 5987 / 6266)**
+- [x] **TASK-033 [MEDIUM] [F40]: Sanitize and Encode Download Response Filenames (RFC 5987 / 6266)**
   - **Severity:** Medium (Header Injection / Download Malformation)
+  - **Completed:**
+    - Created `buildContentDispositionHeader(filename, disposition)` in `apps/api/src/common/utils/content-disposition.util.ts` stripping CR/LF/control characters and path separators, sanitizing quoted ASCII fallback filenames (normalizing diacritics and replacing quotes/semicolons/non-ASCII), and encoding full UTF-8 filenames using RFC 5987 `filename*=UTF-8''...`.
+    - Updated all download and inline file endpoints across `CertificatesController`, `MePassportController`, `PassportsController`, `WorkspacesController`, `EventsController`, and `CalendarController` to use `buildContentDispositionHeader`.
+    - Added 6 unit tests in `tests/unit/api/common/utils/content-disposition.util.spec.ts` (6/6 passed) covering ASCII, header injection prevention, quotes/semicolons, non-ASCII Unicode, RFC 5987 reserved chars, and empty fallbacks.
   - **Affected Files:**
-    - `apps/api/src/modules/workspaces/workspaces.controller.ts`
+    - `apps/api/src/common/utils/content-disposition.util.ts` (new)
     - `apps/api/src/modules/certificates/controllers/certificates.controller.ts`
     - `apps/api/src/modules/passports/controllers/me-passport.controller.ts`
+    - `apps/api/src/modules/passports/controllers/passports.controller.ts`
+    - `apps/api/src/modules/workspaces/workspaces.controller.ts`
+    - `apps/api/src/modules/events/events.controller.ts`
+    - `apps/api/src/modules/events/calendar.controller.ts`
+    - `tests/unit/api/common/utils/content-disposition.util.spec.ts` (new)
   - **Problem:** Download endpoints interpolate raw filenames into `Content-Disposition`. Quotes or non-ASCII characters can produce malformed headers or download errors.
   - **Remediation Plan:**
     1. Create a standardized `buildContentDispositionHeader(filename)` utility using `filename* = UTF-8''...` encoding.

@@ -18,6 +18,7 @@ import {
   RequirePermission,
   ReqUser,
 } from '../../../common/decorators/index.js';
+import { buildContentDispositionHeader } from '../../../common/utils/content-disposition.util.js';
 import {
   CurrentUser,
   PermissionCode,
@@ -108,7 +109,10 @@ export class PassportsController {
     );
 
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader(
+      'Content-Disposition',
+      buildContentDispositionHeader(filename, 'attachment'),
+    );
     res.setHeader('Content-Length', pdfBuffer.length);
     return res.status(HttpStatus.OK).send(pdfBuffer);
   }
@@ -130,7 +134,10 @@ export class PassportsController {
     );
 
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader(
+      'Content-Disposition',
+      buildContentDispositionHeader(filename, 'attachment'),
+    );
     res.setHeader('Content-Length', pdfBuffer.length);
     return res.status(HttpStatus.OK).send(pdfBuffer);
   }

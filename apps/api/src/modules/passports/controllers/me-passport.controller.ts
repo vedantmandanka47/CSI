@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Response } from 'express';
 import { Authenticated, RequirePermission, ReqUser } from '../../../common/decorators/index.js';
+import { buildContentDispositionHeader } from '../../../common/utils/content-disposition.util.js';
 import { CurrentUser, PermissionCode, StudentPassportResponse } from '@csi/shared';
 import { PassportAggregationService } from '../services/passport-aggregation.service.js';
 import { PassportExportService } from '../services/passport-export.service.js';
@@ -43,7 +44,10 @@ export class MePassportController {
     );
 
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader(
+      'Content-Disposition',
+      buildContentDispositionHeader(filename, 'attachment'),
+    );
     res.setHeader('Content-Length', pdfBuffer.length);
     return res.status(HttpStatus.OK).send(pdfBuffer);
   }
@@ -63,7 +67,10 @@ export class MePassportController {
     );
 
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader(
+      'Content-Disposition',
+      buildContentDispositionHeader(filename, 'attachment'),
+    );
     res.setHeader('Content-Length', pdfBuffer.length);
     return res.status(HttpStatus.OK).send(pdfBuffer);
   }
