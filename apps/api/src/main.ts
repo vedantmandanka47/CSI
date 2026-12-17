@@ -16,8 +16,15 @@ async function bootstrap() {
   const logger = app.get(Logger);
   app.useLogger(logger);
 
-  // Security headers (SEC-02)
-  app.use(helmet());
+  // Security headers (SEC-02, TASK-048)
+  const isProduction = env.NODE_ENV === 'production';
+  app.use(
+    helmet({
+      hsts: isProduction
+        ? { maxAge: 63072000, includeSubDomains: true, preload: true }
+        : false,
+    }),
+  );
 
   // Parse cookies for session and CSRF handling (SEC-04)
   app.use(cookieParser());

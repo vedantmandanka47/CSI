@@ -956,15 +956,13 @@ This document is the unified, authoritative remediation master plan for the CSI 
     - `apps/web/src/app/passport/page.tsx`
   - **Completed:** Added HMAC-SHA256 CSRF token signing/verification (`signCsrfToken`, `verifyCsrfToken`, `constantTimeEqual`) bound to `CSRF_SECRET`, added `getCsrfCookieName` using the `__Host-csi_csrf` host-only cookie prefix in production (and updated web clients to read `(?:__Host-)?csi_csrf`), and updated unit and E2E tests.
 
-- [ ] **TASK-048 [MEDIUM] [B22 / F37]: Content Security Policy (CSP) & HTTP Strict Transport Security (HSTS)**
+- [x] **TASK-048 [MEDIUM] [B22 / F37]: Content Security Policy (CSP) & HTTP Strict Transport Security (HSTS)**
   - **Severity:** Medium (Defense-in-Depth Gap)
   - **Affected Files:**
     - `apps/web/next.config.ts`
     - `apps/api/src/main.ts`
-  - **Problem:** Next.js sets useful headers but lacks Content-Security-Policy (CSP) and HSTS.
-  - **Remediation Plan:**
-    1. Add CSP in Report-Only mode initially in `next.config.ts`, transitioning to enforcement.
-    2. Add HSTS with `max-age=63072000; includeSubDomains; preload` for production.
+    - `tests/unit/web/security-headers.spec.ts`
+  - **Completed:** Added `Content-Security-Policy-Report-Only` to `apps/web/next.config.ts`, enabled production-only HSTS (`max-age=63072000; includeSubDomains; preload`) in both `apps/web/next.config.ts` and `apps/api/src/main.ts` (Helmet), and added CSP verification assertions in `tests/unit/web/security-headers.spec.ts`.
 
 - [ ] **TASK-049 [MEDIUM] [F35]: Explicit Private & No-Store Caching Directives for Sensitive Endpoints**
   - **Severity:** Medium (Cache Poisoning / Sensitive Data Exposure)

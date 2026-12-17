@@ -1,6 +1,20 @@
 import type { NextConfig } from 'next';
 
 const apiInternalUrl = process.env.API_INTERNAL_URL || 'http://localhost:4000';
+const isProduction = process.env.NODE_ENV === 'production';
+
+const cspDirectives = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "form-action 'self'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "style-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline'${isProduction ? '' : " 'unsafe-eval'"}`,
+  "connect-src 'self'",
+].join('; ');
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -41,6 +55,19 @@ const nextConfig: NextConfig = {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=()',
           },
+          {
+            // TASK-048 / B22 / F37: Deploy CSP in Report-Only mode initially before enforcement
+            key: 'Content-Security-Policy-Report-Only',
+            value: cspDirectives,
+          },
+          ...(isProduction
+            ? [
+                {
+                  key: 'Strict-Transport-Security',
+                  value: 'max-age=63072000; includeSubDomains; preload',
+                },
+              ]
+            : []),
         ],
       },
       // TASK-046 / B21 / HR-008 / F36: Token-bearing & auth-sensitive routes send no-referrer
