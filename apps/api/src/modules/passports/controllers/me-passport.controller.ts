@@ -40,7 +40,7 @@ export class MePassportController {
     @ReqUser() currentUser: CurrentUser,
     @Res() res: Response,
   ) {
-    this.rateLimiter.assertLimit(`passport-export:${currentUser.id}`, 10, 60 * 1000);
+    await this.rateLimiter.assertLimit(`passport-export:${currentUser.id}`, 10, 60 * 1000);
 
     const { pdfBuffer, filename } = await this.exportService.exportPassport(
       currentUser.id,

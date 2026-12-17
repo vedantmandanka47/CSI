@@ -98,7 +98,7 @@ export class AttendanceController {
     @Body() rawBody: unknown,
     @ReqUser() currentUser: CurrentUser,
   ) {
-    this.rateLimiter.assertLimit(`check-in:${currentUser.id}`, 60, 60 * 1000);
+    await this.rateLimiter.assertLimit(`check-in:${currentUser.id}`, 60, 60 * 1000);
     const parseResult = CheckInQrSchema.safeParse(rawBody);
     if (!parseResult.success) {
       throw new BadRequestException({
@@ -122,7 +122,7 @@ export class AttendanceController {
     @Body() rawBody: unknown,
     @ReqUser() currentUser: CurrentUser,
   ) {
-    this.rateLimiter.assertLimit(`check-in:${currentUser.id}`, 60, 60 * 1000);
+    await this.rateLimiter.assertLimit(`check-in:${currentUser.id}`, 60, 60 * 1000);
     const parseResult = CheckInTotpSchema.safeParse(rawBody);
     if (!parseResult.success) {
       throw new BadRequestException({
@@ -146,7 +146,7 @@ export class AttendanceController {
     @Body() rawBody: unknown,
     @ReqUser() currentUser: CurrentUser,
   ) {
-    this.rateLimiter.assertLimit(`check-in:${currentUser.id}`, 60, 60 * 1000);
+    await this.rateLimiter.assertLimit(`check-in:${currentUser.id}`, 60, 60 * 1000);
     const parseResult = CheckInManualSchema.safeParse(rawBody);
     if (!parseResult.success) {
       throw new BadRequestException({
@@ -170,7 +170,7 @@ export class AttendanceController {
     @Body() rawBody: unknown,
     @ReqUser() currentUser: CurrentUser,
   ) {
-    this.rateLimiter.assertLimit(`sync-offline:${currentUser.id}`, 30, 60 * 1000);
+    await this.rateLimiter.assertLimit(`sync-offline:${currentUser.id}`, 30, 60 * 1000);
     const parseResult = BatchSyncAttendanceSchema.safeParse(rawBody);
     if (!parseResult.success) {
       throw new BadRequestException({

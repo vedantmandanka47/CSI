@@ -67,7 +67,7 @@ export class EventsController {
     @Res() res: Response,
   ) {
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    this.rateLimiter.assertLimit(`cal-feed:${ip}`, 60, 60 * 60 * 1000); // 60/hr
+    await this.rateLimiter.assertLimit(`cal-feed:${ip}`, 60, 60 * 60 * 1000); // 60/hr
 
     const icsContent = await this.eventsService.generateCalendarFeed(category);
 
@@ -124,7 +124,7 @@ export class EventsController {
     @ReqUser() currentUser: CurrentUser,
     @Body() body: { notes?: string },
   ): Promise<{ data: RegistrationResponse }> {
-    this.rateLimiter.assertLimit(`register-user:${currentUser.id}`, 20, 60 * 1000); // 20/min
+    await this.rateLimiter.assertLimit(`register-user:${currentUser.id}`, 20, 60 * 1000); // 20/min
     const data = await this.eventsService.registerMember(eventId, currentUser.id, body?.notes);
     return { data };
   }
@@ -142,7 +142,7 @@ export class EventsController {
     @Req() req: Request,
   ): Promise<{ data: RegistrationResponse }> {
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    this.rateLimiter.assertLimit(`register-guest:${ip}`, 10, 60 * 1000); // 10/min
+    await this.rateLimiter.assertLimit(`register-guest:${ip}`, 10, 60 * 1000); // 10/min
 
     const parseResult = GuestRegisterSchema.safeParse(rawBody);
     if (!parseResult.success) {

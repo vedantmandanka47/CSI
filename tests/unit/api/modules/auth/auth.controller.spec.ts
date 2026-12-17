@@ -88,13 +88,19 @@ describe('AuthController (TASK-005 / B08 / HR-007)', () => {
         mockRes,
       );
 
-      // 1. Rate limiter checks and resets
+      // 1. Rate limiter checks email and IP separately; resets only per-email counter on success
       expect(mockRateLimiter.assertLimit).toHaveBeenCalledWith(
-        'login:192.168.1.100',
+        'login:email:student@gcet.ac.in',
         5,
         15 * 60 * 1000,
       );
-      expect(mockRateLimiter.reset).toHaveBeenCalledWith('login:192.168.1.100');
+      expect(mockRateLimiter.assertLimit).toHaveBeenCalledWith(
+        'login:ip:192.168.1.100',
+        20,
+        15 * 60 * 1000,
+      );
+      expect(mockRateLimiter.reset).toHaveBeenCalledWith('login:email:student@gcet.ac.in');
+      expect(mockRateLimiter.reset).not.toHaveBeenCalledWith('login:ip:192.168.1.100');
 
       // 2. HttpOnly session cookie was set
       expect(mockRes.cookie).toHaveBeenCalledWith(
@@ -180,6 +186,43 @@ describe('AuthController (TASK-005 / B08 / HR-007)', () => {
       );
       expect(result).toHaveProperty('verificationRequired', true);
       expect(result).not.toHaveProperty('verificationToken');
+    });
+  });
+
+  describe('verifyEmail & resetPassword rate limiting (TASK-045)', () => {
+    it('rate-limits verifyEmail per IP', async () => {
+      mockAuthService.verifyEmail.mockResolvedValue({ message: 'Email verified' });
+      const mockReq = { ip: '10.0.0.2' } as unknown as Request;
+
+      await controller.verifyEmail({ token: 'valid-token-value' }, mockReq);
+
+      expect(mockRateLimiter.assertLimit).toHaveBeenCalledWith(
+        'verify-email:10.0.0.2',
+        10,
+        15 * 60 * 1000,
+      );
+      expect(mockAuthService.verifyEmail).toHaveBeenCalledWith('valid-token-value', '10.0.0.2');
+    });
+
+    it('rate-limits resetPassword per IP', async () => {
+      mockAuthService.resetPassword.mockResolvedValue({ message: 'Password reset' });
+      const mockReq = { ip: '10.0.0.3' } as unknown as Request;
+
+      await controller.resetPassword(
+        { token: 'reset-token-123', new_password: 'NewStrongPassword123!' },
+        mockReq,
+      );
+
+      expect(mockRateLimiter.assertLimit).toHaveBeenCalledWith(
+        'reset-password:10.0.0.3',
+        5,
+        15 * 60 * 1000,
+      );
+      expect(mockAuthService.resetPassword).toHaveBeenCalledWith(
+        'reset-token-123',
+        'NewStrongPassword123!',
+        '10.0.0.3',
+      );
     });
   });
 });

@@ -27,7 +27,7 @@ export class IdCardController {
   @Get('me')
   @RequirePermission(PermissionCode.SELF_IDCARD)
   async getIdCard(@ReqUser() currentUser: CurrentUser) {
-    this.rateLimiter.assertLimit(`id-card:${currentUser.id}`, 30, 60 * 1000);
+    await this.rateLimiter.assertLimit(`id-card:${currentUser.id}`, 30, 60 * 1000);
     const data = await this.idCardService.getIdCard(currentUser.id);
     return { data };
   }
@@ -40,7 +40,7 @@ export class IdCardController {
   @HttpCode(HttpStatus.OK)
   async verifyQrPass(@Body() rawBody: unknown, @Req() req: Request) {
     const ip = req.ip || 'unknown-ip';
-    this.rateLimiter.assertLimit(`verify-qr-pass:${ip}`, 60, 60 * 1000);
+    await this.rateLimiter.assertLimit(`verify-qr-pass:${ip}`, 60, 60 * 1000);
 
     const parseResult = VerifyQrPassSchema.safeParse(rawBody);
     if (!parseResult.success) {

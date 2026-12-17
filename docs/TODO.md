@@ -930,16 +930,14 @@ This document is the unified, authoritative remediation master plan for the CSI 
 
 ### Phase 7: Network Security, HTTP Headers, CSRF & Rate Limiting
 
-- [ ] **TASK-045 [HIGH] [B17 / HR-001 / F34]: Distributed Rate Limiting & Abuse Prevention Controls**
+- [x] **TASK-045 [HIGH] [B17 / HR-001 / F34]: Distributed Rate Limiting & Abuse Prevention Controls**
   - **Severity:** High (Multi-Instance Bypass / DoS Vulnerability)
   - **Affected Files:**
+    - `apps/api/prisma/schema.prisma`
+    - `apps/api/prisma/migrations/20261114000000_rate_limit_entries/migration.sql`
     - `apps/api/src/common/services/rate-limiter.service.ts`
     - `apps/api/src/modules/auth/auth.controller.ts`
-  - **Problem:** Rate limiting is an in-memory `Map` that resets on process restart, does not share state across horizontal replicas, resets the entire IP key on any successful login, and does not rate-limit token verification endpoints.
-  - **Remediation Plan:**
-    1. Introduce Redis or database-backed rate limiting backend for multi-instance deployments.
-    2. Fix login rate limiting to track failures per email and per IP separately; do not reset IP counter on single success.
-    3. Add rate limiting to `/verify-email`, `/reset-password`, and public verification.
+  - **Completed:** Added `RateLimitEntry` Prisma model and migration (`20261114000000_rate_limit_entries`) for atomic PostgreSQL-backed distributed rate limiting in `RateLimiterService` (with in-memory fallback when `PrismaService` is not injected), updated all controllers and `PublicVerificationRateLimitGuard` to `await` rate-limit checks, split login rate limiting into separate per-email (`5/15m`) and per-IP (`20/15m`) counters without resetting the IP counter on a single success, and added IP rate limits to `/api/auth/verify-email`, `/api/auth/reset-password`, and `/api/auth/forgot-password`.
 
 - [ ] **TASK-046 [HIGH] [B21 / HR-008 / F36]: Correct Referrer-Policy Configuration for Token-Bearing Pages**
   - **Severity:** High (Credential Leakage via Referer Header)

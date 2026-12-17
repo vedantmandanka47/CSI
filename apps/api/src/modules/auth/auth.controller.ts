@@ -72,7 +72,7 @@ export class AuthController {
 
     const ip = req.ip || 'unknown-ip';
     // Rate limit: 5 signups per 15 minutes per IP (SEC-05)
-    this.rateLimiter.assertLimit(`signup:${ip}`, 5, 15 * 60 * 1000);
+    await this.rateLimiter.assertLimit(`signup:${ip}`, 5, 15 * 60 * 1000);
 
     return this.authService.signup(result.data, ip);
   }
@@ -95,6 +95,8 @@ export class AuthController {
     }
 
     const ip = req.ip || 'unknown-ip';
+    // Rate limit: 10 email verification attempts per 15 minutes per IP (TASK-045)
+    await this.rateLimiter.assertLimit(`verify-email:${ip}`, 10, 15 * 60 * 1000);
     return this.authService.verifyEmail(result.data.token, ip);
   }
 
@@ -120,14 +122,16 @@ export class AuthController {
     }
 
     const ip = req.ip || 'unknown-ip';
-    // Rate limit: 5 login attempts per 15 minutes per IP (SEC-05)
-    this.rateLimiter.assertLimit(`login:${ip}`, 5, 15 * 60 * 1000);
+    const normalizedEmail = result.data.email.trim().toLowerCase();
+    // Rate limit: 5 attempts per 15 minutes per email and 20 per 15 minutes per IP (SEC-05, TASK-045)
+    await this.rateLimiter.assertLimit(`login:email:${normalizedEmail}`, 5, 15 * 60 * 1000);
+    await this.rateLimiter.assertLimit(`login:ip:${ip}`, 20, 15 * 60 * 1000);
 
     const userAgent = req.headers['user-agent'];
     const authResult = await this.authService.login(result.data, ip, userAgent);
 
-    // Reset rate limit on successful credentials
-    this.rateLimiter.reset(`login:${ip}`);
+    // Reset only the per-email counter on successful credentials; do not reset IP counter on single success
+    await this.rateLimiter.reset(`login:email:${normalizedEmail}`);
 
     const isProduction = env.NODE_ENV === 'production';
 
@@ -206,8 +210,10 @@ export class AuthController {
     }
 
     const ip = req.ip || 'unknown-ip';
-    // Rate limit: 3 requests per hour per email/IP (SEC-06)
-    this.rateLimiter.assertLimit(`forgot:${result.data.email}`, 3, 60 * 60 * 1000);
+    const normalizedEmail = result.data.email.trim().toLowerCase();
+    // Rate limit: 3 requests per hour per email and 10 per hour per IP (SEC-06, TASK-045)
+    await this.rateLimiter.assertLimit(`forgot:${normalizedEmail}`, 3, 60 * 60 * 1000);
+    await this.rateLimiter.assertLimit(`forgot:ip:${ip}`, 10, 60 * 60 * 1000);
 
     return this.authService.forgotPassword(result.data.email, ip);
   }
@@ -230,6 +236,8 @@ export class AuthController {
     }
 
     const ip = req.ip || 'unknown-ip';
+    // Rate limit: 5 password reset attempts per 15 minutes per IP (TASK-045)
+    await this.rateLimiter.assertLimit(`reset-password:${ip}`, 5, 15 * 60 * 1000);
     return this.authService.resetPassword(result.data.token, result.data.new_password, ip);
   }
 }

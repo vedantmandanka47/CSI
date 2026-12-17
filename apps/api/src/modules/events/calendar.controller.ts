@@ -23,7 +23,7 @@ export class CalendarController {
     @Res() res: Response,
   ) {
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    this.rateLimiter.assertLimit(`cal-feed:${ip}`, 60, 60 * 60 * 1000); // 60/hr
+    await this.rateLimiter.assertLimit(`cal-feed:${ip}`, 60, 60 * 60 * 1000); // 60/hr
 
     const icsContent = await this.eventsService.generateCalendarFeed(category);
 

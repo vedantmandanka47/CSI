@@ -28,7 +28,7 @@ export class MaintenanceController {
     @ReqUser() currentUser: CurrentUser,
     @Query('guestRetentionDays') guestRetentionDays?: string,
   ): Promise<{ data: RetentionPurgeSummary }> {
-    this.rateLimiter.assertLimit(`retention-purge:${currentUser.id}`, 5, 60 * 1000);
+    await this.rateLimiter.assertLimit(`retention-purge:${currentUser.id}`, 5, 60 * 1000);
 
     const days = guestRetentionDays ? parseInt(guestRetentionDays, 10) : 90;
     const summary = await this.retentionService.runRetentionPurge(
