@@ -109,6 +109,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/terms" className="text-text-muted transition-colors hover:text-text">
+                  Terms of Use
+                </Link>
+              </li>
+              <li>
                 <a
                   href="https://gcet.ac.in"
                   target="_blank"

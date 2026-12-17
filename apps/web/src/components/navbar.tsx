@@ -65,7 +65,7 @@ export function Navbar() {
         </Link>
 
         {/* Desktop Navigation Links with Active State */}
-        <nav className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Primary navigation" className="hidden items-center gap-0.5 lg:gap-1 md:flex">
           {navLinks.map((link) => {
             const isActive = pathname === link.href;
             return (
@@ -73,7 +73,7 @@ export function Navbar() {
                 key={link.href}
                 href={link.href}
                 aria-current={isActive ? 'page' : undefined}
-                className={`rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                className={`whitespace-nowrap rounded-md px-2.5 lg:px-3.5 py-1.5 text-xs lg:text-sm font-medium transition-colors ${
                   isActive
                     ? 'bg-surface-raised font-semibold text-primary'
                     : 'text-text-muted hover:bg-surface-raised hover:text-text'
@@ -106,7 +106,7 @@ export function Navbar() {
               >
                 <span>ID Card</span>
               </Link>
-              <div className="flex flex-col text-right">
+              <div className="hidden xl:flex flex-col text-right">
                 <span className="text-xs font-semibold text-text">{user.full_name}</span>
                 <span className="text-xs uppercase tracking-wider text-text-muted">
                   {user.roles[0] ?? 'member'}
