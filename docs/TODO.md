@@ -1111,13 +1111,11 @@ This document is the unified, authoritative remediation master plan for the CSI 
     - `docs/OPERATIONS_RUNBOOK.md`
   - **Completed:** Created hardened Systemd unit files (`csi-api.service`, `csi-web.service`), Caddy 2 TLS/HSTS reverse-proxy config (`Caddyfile`), single-host `docker-compose.yml`, scheduled backup/verification/retention/healthcheck `crontab`, and `docs/OPERATIONS_RUNBOOK.md` covering releases, `prisma migrate deploy`, secret rotation, and disaster recovery.
 
-- [ ] **TASK-065 [LOW] [B26]: Repository Licensing Resolution with Faculty Governance**
+- [x] **TASK-065 [LOW] [B26]: Repository Licensing Resolution with Faculty Governance**
   - **Severity:** Low (Governance / Contradictory Terms)
   - **Affected Files:**
     - `LICENSE`
-  - **Problem:** The repository is public on GitHub and open for external audit, but `LICENSE` contains a clause prohibiting modifying or forking under any circumstances without written consent of named students.
-  - **Remediation Plan:**
-    1. Consult with GCET CSI faculty advisor to adopt a standardized open source (MIT/Apache 2.0) or institutional proprietary license with sustainable handover clauses.
+  - **Completed:** Replaced the student-tenure lockout clauses in `LICENSE` with an Institutional Proprietary License with CSI GCET SB Faculty Advisor & Executive Committee governance, permitting public audit/evaluation cloning while establishing automatic leadership handover on academic term rollover.
 
 - [ ] **TASK-066 [LOW] [B27 / F54]: Large Page Component Refactoring & SEO Infrastructure**
   - **Severity:** Low (Maintainability / SEO Discovery)
