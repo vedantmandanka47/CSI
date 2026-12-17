@@ -1,0 +1,189 @@
+'use client';
+
+import React, { useState, Suspense } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
+import { apiClient, ApiError } from '@/lib/api-client';
+import { AuthLayout } from '@/components/auth/auth-layout';
+import { PasswordInput } from '@/components/auth/password-input';
+import { PasswordChecklist } from '@/components/auth/password-checklist';
+import { AuthButton } from '@/components/auth/auth-button';
+
+function ResetPasswordContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const token = searchParams.get('token') ?? '';
+
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [success, setSuccess] = useState(false);
+
+  const hasValidLength = newPassword.length >= 10 && newPassword.length <= 128;
+  const hasUppercase = /[A-Z]/.test(newPassword);
+  const hasLowercase = /[a-z]/.test(newPassword);
+  const hasNumber = /[0-9]/.test(newPassword);
+  const hasSpecial = /[^A-Za-z0-9]/.test(newPassword);
+  const isPasswordValid = hasValidLength && hasUppercase && hasLowercase && hasNumber && hasSpecial;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+
+    if (!token) {
+      setErrorMsg('Missing or invalid reset token. Please request a new recovery link.');
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setErrorMsg('Passwords do not match');
+      return;
+    }
+
+    if (!isPasswordValid) {
+      setErrorMsg('Password does not satisfy all security requirements');
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      await apiClient.post('/auth/reset-password', {
+        token,
+        new_password: newPassword,
+      });
+
+      setSuccess(true);
+      setTimeout(() => {
+        router.push('/login');
+      }, 2500);
+    } catch (err: unknown) {
+      if (err instanceof ApiError) {
+        setErrorMsg(err.message);
+      } else {
+        setErrorMsg('Failed to reset password. Token may be invalid or expired.');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <AuthLayout
+      headline="Pick a new password."
+      subheadline="Choose a strong password you have not used elsewhere to secure your account."
+      terminalSnippet="> auth.reset(token)"
+    >
+      <div className="space-y-6 text-left">
+        <div className="space-y-1.5">
+          <h1 className="font-auth-display text-3xl sm:text-4xl font-bold tracking-tight text-text">
+            Set new password
+          </h1>
+          <p className="text-sm text-text-muted">
+            Enter and confirm your replacement password below.
+          </p>
+        </div>
+
+        {errorMsg && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-md border-[1.5px] border-danger/40 bg-danger/10 p-3.5 text-xs font-medium text-danger leading-relaxed"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
+        {success ? (
+          <div className="space-y-5">
+            <div className="inline-flex h-12 w-12 items-center justify-center rounded-md bg-success/15 text-success">
+              <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <div className="space-y-1.5">
+              <p className="text-base font-semibold text-text">Password updated</p>
+              <p className="text-sm text-text-muted leading-relaxed">
+                Your password has been changed. Redirecting you to sign in...
+              </p>
+            </div>
+            <Link
+              href="/login"
+              className="inline-flex h-12 w-full items-center justify-center rounded-md bg-auth-accent px-5 text-sm font-semibold text-auth-on-accent transition-all hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-auth-navy focus-visible:ring-offset-2"
+            >
+              Back to sign in
+            </Link>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <PasswordInput
+              id="newPassword"
+              name="new_password"
+              autoComplete="new-password"
+              label="New password"
+              required
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="Min. 10 characters"
+            />
+
+            <PasswordInput
+              id="confirmPassword"
+              name="confirmPassword"
+              autoComplete="new-password"
+              label="Confirm password"
+              required
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Re-enter password"
+            />
+
+            <PasswordChecklist
+              hasValidLength={hasValidLength}
+              hasUppercase={hasUppercase}
+              hasLowercase={hasLowercase}
+              hasNumber={hasNumber}
+              hasSpecial={hasSpecial}
+              hasStartedTyping={newPassword.length > 0}
+            />
+
+            <AuthButton
+              type="submit"
+              disabled={!isPasswordValid}
+              isLoading={submitting}
+              loadingText="Updating password..."
+            >
+              Update password
+            </AuthButton>
+          </form>
+        )}
+
+        <p className="border-t border-auth-border pt-5 text-sm text-text-muted">
+          <Link
+            href="/login"
+            className="font-semibold text-auth-navy underline underline-offset-4 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+          >
+            Back to sign in
+          </Link>
+        </p>
+      </div>
+    </AuthLayout>
+  );
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-auth-canvas">
+          <Loader2
+            className="h-7 w-7 animate-spin text-primary motion-reduce:animate-none"
+            aria-hidden="true"
+          />
+        </div>
+      }
+    >
+      <ResetPasswordContent />
+    </Suspense>
+  );
+}

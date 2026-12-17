@@ -1,0 +1,30 @@
+'use client';
+
+import React from 'react';
+import { usePathname } from 'next/navigation';
+import { Navbar } from '@/components/navbar';
+import { Footer } from '@/components/footer';
+
+const AUTH_ROUTES = ['/login', '/register', '/forgot-password', '/verify-email', '/reset-password'];
+
+export function SiteChrome({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const isAuthRoute = AUTH_ROUTES.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`),
+  );
+
+  if (isAuthRoute) {
+    return <main className="min-h-screen">{children}</main>;
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:p-3">
+        Skip to main content
+      </a>
+      <Navbar />
+      <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 scroll-mt-20">{children}</main>
+      <Footer />
+    </div>
+  );
+}

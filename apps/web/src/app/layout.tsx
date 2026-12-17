@@ -1,23 +1,28 @@
 import type { Metadata } from 'next';
-import { Roboto, Roboto_Mono } from 'next/font/google';
-import { ThemeProvider } from '@/components/theme-provider';
+import { Roboto_Mono, Space_Grotesk, DM_Sans } from 'next/font/google';
 import { AuthProvider } from '@/components/auth-context';
-import { Navbar } from '@/components/navbar';
-import { Footer } from '@/components/footer';
+import { SiteChrome } from '@/components/site-chrome';
 import '@/styles/globals.css';
-
-const roboto = Roboto({
-  subsets: ['latin'],
-  weight: ['400', '500', '700'],
-  display: 'swap',
-  variable: '--font-roboto',
-});
 
 const robotoMono = Roboto_Mono({
   subsets: ['latin'],
   weight: ['400', '500'],
   display: 'swap',
   variable: '--font-roboto-mono',
+});
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  display: 'swap',
+  variable: '--font-space-grotesk',
+});
+
+const dmSans = DM_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+  variable: '--font-dm-sans',
 });
 
 export const metadata: Metadata = {
@@ -33,25 +38,13 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      suppressHydrationWarning
-      className={`${roboto.variable} ${robotoMono.variable}`}
+      data-theme="light"
+      className={`${robotoMono.variable} ${spaceGrotesk.variable} ${dmSans.variable}`}
     >
       <body className="min-h-screen bg-bg text-text font-sans antialiased selection:bg-accent selection:text-white">
-        <ThemeProvider
-          attribute="data-theme"
-          forcedTheme="light"
-          defaultTheme="light"
-          enableSystem={false}
-          disableTransitionOnChange
-        >
-          <AuthProvider>
-            <div className="flex min-h-screen flex-col">
-              <Navbar />
-              <main className="flex-1">{children}</main>
-              <Footer />
-            </div>
-          </AuthProvider>
-        </ThemeProvider>
+        <AuthProvider>
+          <SiteChrome>{children}</SiteChrome>
+        </AuthProvider>
       </body>
     </html>
   );

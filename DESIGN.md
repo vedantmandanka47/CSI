@@ -1,13 +1,19 @@
 ---
-version: "alpha"
-name: "Flat 2.0 / Semi-flat — CSI GCET SB"
-description: "Flat 2.0 / Semi-flat visual system for the Computer Society of India (CSI) GCET Student Branch web platform. Flat foundation with subtle shadows and depth cues restored; long/ghost shadows, subtle gradients, and strict WCAG 2.2 AA accessibility."
+version: "2.0"
+name: "CSI GCET SB — Tech Student Community System"
+description: "Crisp, flat, hand-designed technical community system for the Computer Society of India (CSI) GCET Student Branch. Built on a deep slate + royal blue + terracotta palette with Space Grotesk & DM Sans typography, 1.5px solid borders, and strict WCAG 2.2 AA accessibility."
 colors:
   primary: "#2563eb"
   background: "#eef2f7"
   surface: "#ffffff"
   surface-strong: "#f1f5f9"
   border: "#e2e8f0"
+  border-strong: "#cbd5e1"
+  control: "#64748b"
+  primary-hover: "#1d4ed8"
+  success: "#166534"
+  warning: "#854d0e"
+  danger: "#991b1b"
   text: "#0f172a"
   text-muted: "#475569"
   accent: "#c2410c"
@@ -16,17 +22,17 @@ colors:
   on-accent: "#ffffff"
 typography:
   h1:
-    fontFamily: "'Roboto', system-ui, sans-serif"
+    fontFamily: "'Space Grotesk', system-ui, sans-serif"
     fontSize: "4rem"
     fontWeight: "700"
-    lineHeight: "1.05"
+    lineHeight: "1.08"
   body-md:
-    fontFamily: "'Roboto', 'Google Sans', system-ui, sans-serif"
+    fontFamily: "'DM Sans', system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: "400"
     lineHeight: "1.6"
   label-caps:
-    fontFamily: "'Roboto', 'Google Sans', system-ui, sans-serif"
+    fontFamily: "'DM Sans', system-ui, sans-serif"
     fontSize: "0.75rem"
     fontWeight: "600"
     letterSpacing: "0.06em"
@@ -35,31 +41,29 @@ typography:
 rounded:
   sm: "4px"
   md: "8px"
-  lg: "16px"
+  lg: "12px"
   pill: "9999px"
 spacing:
   base: "4px"
   sm: "8px"
   md: "16px"
   lg: "32px"
-shadows:
-  sm: "0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 8px rgba(15, 23, 42, 0.05)"
-  md: "0 2px 4px rgba(15, 23, 42, 0.06), 0 10px 24px rgba(15, 23, 42, 0.09)"
-  lg: "0 4px 8px rgba(15, 23, 42, 0.08), 0 24px 48px rgba(15, 23, 42, 0.13)"
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
     rounded: "{rounded.md}"
-    padding: "16px"
+    height: "48px"
   button-secondary:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.on-accent}"
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    border: "1.5px solid {colors.control}"
     rounded: "{rounded.md}"
-    padding: "16px"
+    height: "48px"
   card:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.on-surface}"
+    border: "1.5px solid {colors.border}"
     rounded: "{rounded.lg}"
     padding: "24px"
   page:
@@ -72,38 +76,35 @@ components:
 
 ## Overview
 
-This is the authoritative design specification for the **Computer Society of India (CSI) – GCET Student Branch** web platform. It combines the **Flat 2.0 / Semi-flat** visual system with strict **WCAG 2.2 AA** accessibility and task-oriented UX rules so any developer or AI assistant can build consistent, readable, production-ready pages.
+This is the authoritative design specification for the **Computer Society of India (CSI) – GCET Student Branch** web platform. It defines a **crisp, flat, student-built technical community aesthetic**—prioritizing clarity, strong typography, 1.5px solid borders, and strict **WCAG 2.2 AA** accessibility over decorative templates, gradient blobs, or glassmorphism.
 
-- **Category:** Morphism (Flat 2.0 / Semi-flat)
-- **Structural Base:** Application shell with top navigation, layered card surfaces, and responsive grid
-- **Core Purpose:** End-to-end student branch operations (membership registration, events & ticketing, attendance verification, digital ID & passport, committee workspaces, term rollover, audit logs). Avoid decorative or AI-generated filler—every widget, icon, and line of copy must serve a real user task.
-
-**Defining Traits:**
-
-- Flat foundation with subtle shadows and depth cues restored
-- Long/ghost shadows and subtle, restrained highlights
-- Clear affordances without skeuomorphic textures or gaudy glows
-- Layered card surfaces on a cool light-gray canvas
+- **Structural Base:** Flat `#eef2f7` canvas with crisp `#ffffff` surfaces, `1.5px` solid borders, and a split-screen layout for authentication routes (`/login`, `/register`, `/forgot-password`, `/verify-email`, `/reset-password`).
+- **Core Purpose:** End-to-end student branch operations (membership registration, events & ticketing, attendance verification, digital ID & passport, committee workspaces, term rollover, audit logs). Every widget and line of copy must serve a real user task—zero corporate filler or decorative badges.
 
 ---
 
 ## Colors (Design Tokens)
 
-All colors MUST be referenced via CSS variables in `apps/web/src/styles/tokens.css` (and mapped in `apps/web/tailwind.config.ts`). **Never hardcode hex/rgb literals in components or pages** (`npm run check:colors` enforces this).
+All colors MUST be referenced via CSS variables in `apps/web/src/styles/tokens.css` (mapped in `apps/web/tailwind.config.ts`). **Never hardcode hex/rgb literals in `.tsx` or `.css` files** (`npm run check:colors` enforces this).
 
 | Token | Value | Usage |
 | :--- | :--- | :--- |
-| `--color-bg` | `#eef2f7` | Soft slate-blue canvas background (with subtle Flat 2.0 ambient tint & dot grid) |
-| `--color-surface` | `#ffffff` | Cards, navbar, modals, panels |
-| `--color-surface-raised` / `surface-strong` | `#f1f5f9` | Raised inner surfaces, input backgrounds |
-| `--color-border` | `#e2e8f0` | Subtle dividers and card/input borders |
-| `--color-text` | `#0f172a` | Primary body and heading text |
+| `--color-bg` | `#eef2f7` | Flat cool slate-blue page canvas |
+| `--color-surface` | `#ffffff` | Flat cards, navbar, footer, inputs |
+| `--color-surface-raised` / `surface-strong` | `#f1f5f9` | Raised inner surfaces, secondary panels |
+| `--color-border` | `#e2e8f0` | Default card and section borders |
+| `--color-border-strong` | `#cbd5e1` | Card hover and secondary dividers |
+| `--color-control` | `#64748b` | Button and field boundaries including auth |
+| `--color-primary-hover` | `#1d4ed8` | Primary hover |
+| `--color-success` | `#166534` | Positive status |
+| `--color-warning` | `#854d0e` | Caution |
+| `--color-danger` | `#991b1b` | Errors and destructive actions |
+| `--color-text` | `#0f172a` | Primary text, headings, and dark branded panels |
 | `--color-text-muted` | `#475569` | Secondary text, captions, placeholders |
-| `--color-primary` | `#2563eb` | Primary actions, active highlights, focus rings |
+| `--color-primary` | `#2563eb` | Primary actions, active highlights, focus borders |
 | `--color-on-primary` | `#ffffff` | White text/icons on `--color-primary` (`5.17:1` WCAG AA) |
-| `--color-accent` | `#c2410c` | Secondary accents, badges, highlights |
-| `--color-on-accent` | `#ffffff` | White text/icons on `--color-accent` (`5.18:1` WCAG AA) |
-| `--color-on-surface` | `#0f172a` | High-contrast text/icons on `--color-surface` |
+| `--color-accent` | `#c2410c` | Restrained warm terracotta accent (`5.18:1` with white text) |
+| `--color-on-accent` | `#ffffff` | White text/icons on `--color-accent` |
 | `--color-focus` | `#2563eb` | Keyboard `:focus-visible` outline color |
 
 > **Accessibility Note:** Body text must maintain **≥ 4.5:1** contrast and large text/UI components **≥ 3:1** (`npm run check:contrast`). Never rely on color alone to convey meaning.
@@ -112,59 +113,39 @@ All colors MUST be referenced via CSS variables in `apps/web/src/styles/tokens.c
 
 ## Typography
 
-- **Display / Headings:** `'Roboto', system-ui, sans-serif`
-- **Body:** `'Roboto', 'Google Sans', system-ui, sans-serif`
-- **Monospace:** `'Roboto Mono', ui-monospace, monospace`
-
-**Scale & Rules:**
-
-- **H1 / Display:** `4rem` (hero) down to responsive `1.5rem–2.25rem` on internal pages, weight `700`, line-height `1.05`.
-- **Body:** `1rem` (`16px`), weight `400`, line-height `1.6`. Aim for **45–75 characters** per line in prose blocks.
-- **Labels / Caps:** `0.75rem` (`12px`), weight `600`, uppercase, letter-spacing `0.06em`.
+- **Display / Headings:** `'Space Grotesk', system-ui, sans-serif` (tight tracking `tracking-tight`, left-aligned)
+- **Body:** `'DM Sans', system-ui, sans-serif` (`1rem`, line-height `1.6`)
+- **Monospace:** `'Roboto Mono', ui-monospace, monospace` (terminal snippets, codes, IDs)
 - **Minimum Size:** Never render readable text smaller than `0.75rem` (`12px`).
 
 ---
 
-## Layout, Spacing & Elevation
+## Layout, Spacing & Borders
 
-- **4px Base Grid:** Use multiples `4px`, `8px` (`sm`), `16px` (`md`), `24px` (card padding), `32px` (`lg`), `48px` (section gaps).
-- **Responsive Breakpoints:** Collapse multi-column grids and navigation below **`768px`** (`md:`). No horizontal overflow at `320px`, `480px`, `768px`, or `1024px`.
-- **Radii:** `sm: 4px` (inputs/badges), `md: 8px` (buttons), `lg: 16px` (cards/panels), `pill: 9999px` (pills).
-- **Ghost Shadows (Elevation):**
-  - **Resting (`--shadow-sm`):** `0 1px 2px rgba(28, 36, 48, 0.06), 0 4px 8px rgba(28, 36, 48, 0.06)`
-  - **Hover / Lifted (`--shadow-md`):** `0 2px 4px rgba(28, 36, 48, 0.07), 0 10px 24px rgba(28, 36, 48, 0.10)`
-  - **Modal / Overlay (`--shadow-lg`):** `0 4px 8px rgba(28, 36, 48, 0.08), 0 24px 48px rgba(28, 36, 48, 0.14)`
+- **4px Base Grid:** Use multiples `4px`, `8px`, `16px`, `24px`, `32px`, `48px`.
+- **Responsive Breakpoints:** Collapse multi-column grids and navigation cleanly below `768px` (`md:`). Test at `360px`, `768px`, and `1440px` with zero horizontal overflow.
+- **Surfaces & Depth:** Prefer crisp `1.5px` solid borders (`border-[1.5px] border-border`) and flat `#ffffff` surfaces over drop shadows or glassmorphism blur. On dark branded panels (such as auth split-screen left panels), use a subtle `32px` grid (`--color-auth-navy-subtle`) and a small monospace terminal detail.
 
 ---
 
 ## Components & Interactions
 
-- **Navigation Bar:** Sticky light `--color-surface` bar with subtle border/shadow, CSI GCET logo on the left, plain-language links (`Home`, `Events`, `Dashboard`, `Workspaces`, `Team`, `About`), role-gated controls, and a keyboard-accessible mobile drawer below `768px`.
+- **Navigation Bar:** Flat `--color-surface` bar with `1.5px` bottom border, CSI GCET logo on the left, plain-language links, and `shrink-0` auth controls. Hidden on `(auth)` routes (`/login`, `/register`, `/forgot-password`, `/verify-email`, `/reset-password`), which show only a small logo + `"Back to home"` link.
 - **Buttons:**
-  - **Primary (`.btn-primary`):** `--color-primary` background, `--color-on-primary` text, `8px` radius, subtle shadow, hover lift, active press, disabled `opacity-50 cursor-not-allowed`.
-  - **Secondary / Default (`.btn-secondary` / `.btn`):** `--color-surface` or `--color-accent` with `--color-on-accent`, clear border/shadow, hover lift, active press.
-  - Every button MUST show a visible `:focus-visible` outline (`2px solid var(--color-focus)`). Never use `focus:outline-none` without a visible `focus-visible:ring-*` replacement.
-- **Cards (`.card`):** `--color-surface` background, `1px solid var(--color-border)`, `16px` radius, `24px` padding, resting `--shadow-sm`, and subtle hover lift (`translateY(-2px)` + `--shadow-md`) for interactive cards.
-- **Forms & Inputs:**
-  - Background `--color-surface-raised` (`#f4f6fa`), `1px solid var(--color-border)`, `4px` radius (`--radius-sm`).
-  - Focus state: `--color-primary` border + `0 0 0 3px rgba(63, 109, 240, 0.18)` ring.
-  - **Persistent `<label htmlFor="...">` above every input** (including search inputs, or `aria-label` when visually compact—never placeholder-only).
-  - Mark required fields with `*` and display inline field errors + a top `role="alert"` summary without clearing user input.
-- **Imagery & Icons:** Use real CSI/GCET photos and consistent stroke icons accompanied by visible labels or `aria-label`. All `<img>`/`<Image>` elements must have meaningful `alt` text (`alt=""` only if purely decorative).
+  - **Primary (`.btn--primary` / `AuthButton`):** `--color-primary` background, `--color-on-primary` (`#ffffff`) text, `8px` radius, `48px` (`h-12`) on auth forms, crisp press state (`active:scale-[0.99]`), inline spinner when loading, disabled `opacity-50`.
+  - **Secondary (`.btn`):** `--color-surface` background with `1.5px` `--color-control` border and `--color-text`.
+  - Every interactive control MUST show a visible `:focus-visible` outline or ring.
+- **Cards (`.card`):** Flat `--color-surface` background, `1.5px solid var(--color-border)`, `12px–16px` radius, `24px` padding. Interactive cards highlight border to `--color-border-strong` on hover.
+- **Forms & Inputs (`AuthInput`, `PasswordInput`):**
+  - `48px` (`h-12`) height, `1.5px` solid border (`--color-auth-border`), `6px–8px` radius (no pill inputs), `--color-surface` background.
+  - Top-aligned `<label htmlFor="...">` with a subtle primary dot for required fields (or `"optional"` in muted text for optional fields).
+  - Password fields include an accessible show/hide eye toggle; registration uses an inline live checklist + strength bar.
+  - Inline errors include an `AlertCircle` icon alongside text (`role="alert"`).
 
 ---
 
-## Motion & Accessibility
+## Motion & Copy
 
-- **Reduced Motion:** Always honor `@media (prefers-reduced-motion: reduce)`—disable non-essential transitions, hover lifts, and decorative animations (`animate-pulse`, `animate-ping`, etc.).
-- **Keyboard Navigation:** Semantic HTML5 (`<header>`, `<nav>`, `<main>`, `<footer>`, `<button>`), logical tab order, no keyboard traps.
-- **Content Tone:** Formal, concise, action-oriented student/professional copy. Zero placeholder text (`Lorem ipsum`, fake metrics, or generic filler).
-
----
-
-## Do's and Don'ts
-
-- **Do:** Follow the CSS tokens, `4px` spacing grid, ghost shadows, and structural composition.
-- **Do:** Maintain WCAG 2.2 AA contrast and `@media (prefers-reduced-motion: reduce)`.
-- **Do:** Verify changes with `npm run check:colors`, `npm run check:contrast`, and `npm run check:content`.
-- **Avoid:** Hardcoding colors, suppressing focus outlines, placeholder-only inputs, or using Flat 2.0 shadows/gradients as decoration without functional hierarchy.
+- **Reduced Motion:** Always honor `@media (prefers-reduced-motion: reduce)` (`motion-reduce:transition-none`, `motion-reduce:animate-none`).
+- **Voice & Copy:** Direct, friendly, student-community voice. Avoid corporate filler ("Account Proofing", "Member Portal", "Welcome to our platform"), decorative eyebrow capsules above `<h1>`, and emoji icons.
+- **Verification:** Always run `npm run check:colors`, `npm run check:contrast`, `npm run check:content`, `npm run typecheck`, `npm run lint`, and `npm run build`.

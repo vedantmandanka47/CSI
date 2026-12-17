@@ -1,0 +1,116 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Notice } from '@/components/ui/feedback';
+import { useAuth } from '@/components/auth-context';
+import { apiClient, ApiError } from '@/lib/api-client';
+import { AuthLayout } from '@/components/auth/auth-layout';
+import { AuthInput } from '@/components/auth/auth-input';
+import { PasswordInput } from '@/components/auth/password-input';
+import { AuthButton } from '@/components/auth/auth-button';
+export default function LoginPage() {
+  const router = useRouter();
+  const { login } = useAuth();
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    setSubmitting(true);
+
+    try {
+      await login({ email, password });
+      router.push('/');
+    } catch (err: unknown) {
+      if (err instanceof ApiError) {
+        setErrorMsg(err.message);
+      } else {
+        setErrorMsg('Failed to sign in. Please verify your credentials and network connection.');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const panelDetail = (
+    <p className="text-sm text-white/75">
+      Workshops, hackathons, and verified event passes for GCET students.
+    </p>
+  );
+
+  return (
+    <AuthLayout
+      headline="Welcome back."
+      terminalSnippet="> auth.session('csi-gcet')"
+      panelDetail={panelDetail}
+    >
+      <div className="space-y-6 text-left">
+        <div className="space-y-1.5">
+          <h1 className="font-auth-display text-3xl sm:text-4xl font-bold tracking-tight text-text">
+            Sign in
+          </h1>
+          <p className="text-sm text-text-muted">
+            Enter your GCET credentials to continue.
+          </p>
+        </div>
+
+        {errorMsg && <Notice error>{errorMsg}</Notice>}
+
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <AuthInput
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            label="GCET email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="student@gcet.ac.in"
+          />
+
+          <PasswordInput
+            id="password"
+            name="password"
+            autoComplete="current-password"
+            label="Password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Enter your password"
+            labelRight={
+              <Link
+                href="/forgot-password"
+                className="text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+              >
+                Forgot password?
+              </Link>
+            }
+          />
+
+          <div className="pt-1">
+            <AuthButton type="submit" isLoading={submitting} loadingText="Signing in...">
+              Sign in
+            </AuthButton>
+          </div>
+        </form>
+
+        <p className="border-t border-auth-border pt-5 text-sm text-text-muted">
+          New to the branch?{' '}
+          <Link
+            href="/register"
+            className="font-semibold text-auth-navy underline underline-offset-4 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+          >
+            Create an account
+          </Link>
+        </p>
+      </div>
+    </AuthLayout>
+  );
+}

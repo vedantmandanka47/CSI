@@ -1,5 +1,10 @@
 import type { Config } from 'tailwindcss';
 
+// Tailwind 3 needs an alpha placeholder for utilities such as bg-success/10.
+function color(token: string) {
+  return `color-mix(in srgb, var(--color-${token}) calc(<alpha-value> * 100%), transparent)`;
+}
+
 const config: Config = {
   content: [
     './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
@@ -9,55 +14,62 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        bg: 'var(--color-bg)',
-        canvas: 'var(--color-bg)',
+        bg: color('bg'),
+        canvas: color('bg'),
         surface: {
-          DEFAULT: 'var(--color-surface)',
-          raised: 'var(--color-surface-raised)',
-          strong: 'var(--color-surface-strong)',
+          DEFAULT: color('surface'),
+          raised: color('surface-raised'),
+          strong: color('surface-strong'),
         },
         border: {
-          DEFAULT: 'var(--color-border)',
-          strong: 'var(--color-border-strong)',
+          DEFAULT: color('border'),
+          strong: color('border-strong'),
         },
         text: {
-          DEFAULT: 'var(--color-text)',
-          muted: 'var(--color-text-muted)',
+          DEFAULT: color('text'),
+          muted: color('text-muted'),
         },
         primary: {
-          DEFAULT: 'var(--color-primary)',
-          foreground: 'var(--color-on-primary)',
+          DEFAULT: color('primary'),
+          hover: color('primary-hover'),
+          foreground: color('on-primary'),
         },
         secondary: {
-          DEFAULT: 'var(--color-accent)',
-          foreground: 'var(--color-on-accent)',
+          DEFAULT: color('accent'),
+          foreground: color('on-accent'),
         },
         accent: {
-          DEFAULT: 'var(--color-accent)',
-          foreground: 'var(--color-on-accent)',
+          DEFAULT: color('accent'),
+          foreground: color('on-accent'),
         },
-        highlight: 'var(--color-highlight)',
-        focus: 'var(--color-focus)',
-        success: 'var(--color-success)',
-        warning: 'var(--color-warning)',
-        danger: 'var(--color-danger)',
+        highlight: color('highlight'),
+        control: color('control'),
+        focus: color('focus'),
+        success: color('success'),
+        warning: color('warning'),
+        danger: color('danger'),
+        auth: {
+          navy: color('auth-navy'),
+          'navy-subtle': color('auth-navy-subtle'),
+          canvas: color('auth-canvas'),
+          accent: color('auth-accent'),
+          'on-accent': color('auth-on-accent'),
+          border: color('auth-border'),
+        },
       },
       borderRadius: {
         sm: 'var(--radius-sm)',
         md: 'var(--radius-md)',
         lg: 'var(--radius-lg)',
+        xl: 'var(--radius-xl)',
         pill: 'var(--radius-pill)',
       },
-      boxShadow: {
-        xs: 'var(--shadow-sm)',
-        sm: 'var(--shadow-sm)',
-        md: 'var(--shadow-md)',
-        lg: 'var(--shadow-lg)',
-      },
       fontFamily: {
-        display: ['var(--font-roboto)', 'system-ui', 'sans-serif'],
-        sans: ['var(--font-roboto)', 'system-ui', 'sans-serif'],
+        display: ['var(--font-space-grotesk)', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-dm-sans)', 'system-ui', 'sans-serif'],
         mono: ['var(--font-roboto-mono)', 'ui-monospace', 'monospace'],
+        'auth-display': ['var(--font-space-grotesk)', 'system-ui', 'sans-serif'],
+        'auth-sans': ['var(--font-dm-sans)', 'system-ui', 'sans-serif'],
       },
     },
   },

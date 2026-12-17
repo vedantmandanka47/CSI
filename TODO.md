@@ -1,0 +1,301 @@
+# CSI GCET SB — Frontend completion and production readiness
+
+**Planning baseline · 18 December 2026**
+Branch `feat/frontend-updates` at `d0f4561` · local main `df899ba` · 5 frontend commits · 50 reachable commits · 27 page routes · 18 API module directories
+
+**Next work** — Verify public data and navigation.
+
+Use this file to track each phase. Check an item only after verifying it. Add the commit, test results and any limitations to the [evidence log](#evidence-log). For failed checks, record the route, user role, reproduction steps and expected behavior. Keep credentials, tokens and personal data out of evidence.
+
+| Priority | Meaning |
+| --- | --- |
+| P0 | Protect the working tree and correct functional defects first |
+| P1 | Complete core journeys, visual consistency and accessibility |
+| P2 | Improve maintainability, performance and regression prevention |
+| P3 | Verify release readiness and document remaining limitations |
+
+## Scope and audit basis
+
+- Follow the working copy of [DESIGN.md](DESIGN.md). Preserve the Next.js App Router, React, TypeScript, Tailwind, NestJS, Prisma, PostgreSQL and shared schemas.
+- Keep public URLs, session behavior, permissions and existing workflows stable. Limit API work to verified frontend dependencies. No new public endpoint or database migration is planned.
+- The pasted audit describes CSI. The supplied `Report.md` assesses the GCET × Exxat Hackathon Portal. Use its general review criteria for accessibility, contracts, testing and release checks. Its Supabase and candidate-management findings and production verdict do not apply to this checkout.
+- Existing validation covers source patterns and six light-theme contrast pairs. It cannot establish accessibility or production readiness for rendered pages.
+
+## Phase 0 — Preserve existing work and establish the baseline · P0
+
+- [x] Review workspace structure, branch history, tracked changes and untracked files.
+- [x] Compare both reports with the current project and identify CSI-specific issues.
+- [x] Rerun color, contrast, content, web typecheck, web lint and web unit checks.
+- [x] Record baseline, planned changes and acceptance criteria in this root checklist.
+- [x] Compare each deleted auth page at HEAD with its replacement under `apps/web/src/app/(auth)`. Review request bodies, field validation, session updates, links, query parameters, errors and redirects.
+- [x] Verify all five old URLs resolve directly and after refresh. Capture the baseline before refactoring.
+- [x] Account for all pre-existing changes when preparing commits. Keep unrelated edits separate and inspect both staged and unstaged diffs.
+
+### History to preserve
+
+| Commit | Relevant work |
+| --- | --- |
+| `2d71847` | Design system, design reference and accessibility foundations |
+| `567f5fe` | Focus indicators, search labels and required markers |
+| `981b67d` | Terms page, footer link and responsive navigation |
+| `b5322b4` | Visible navbar auth controls and heading cleanup |
+| `d0f4561` | Palette, hero behavior, admin status view and copy |
+
+### Working tree before this checklist
+
+| State | Contents |
+| --- | --- |
+| 9 modified | Design spec, root layout, homepage, navbar, footer, landing thread, global CSS, tokens and Tailwind config |
+| 5 deleted | Former login, registration, forgot-password, reset-password and email-verification pages |
+| 18 untracked | 5 replacement pages, auth group layout, 5 auth components, SiteChrome and 6 shared UI files |
+| Staged | None |
+
+**Exit criterion** — Every moved route has an equivalent entry point and every existing edit has been accounted for before staging.
+
+## Phase 1 — Correct public data and navigation · P0
+
+### Homepage statistics and membership
+
+- [ ] In [the homepage](apps/web/src/app/page.tsx), remove fallback counts of 120, 15 and 95, the 14 and 85 substitutions for zero, and artificial plus signs. Label totals according to what the API counts.
+- [ ] Render genuine zeros. Hide unavailable metrics or show an unavailable message on failed or malformed responses. Never substitute example data.
+- [ ] [PublicService](apps/api/src/modules/public/public.service.ts) now counts generated certificates with an issuance timestamp and no revocation timestamp. The unit test checks the count filter and zero case. Preserve the response shape.
+- [ ] Remove the fallback membership dates, hardcoded academic session and default-open flag. Use `membership_drive` for open and closed states and separate unavailable messaging for failed requests.
+- [ ] Use the same drive messaging across hero, join section and auth panels. Preserve account creation independently of membership enrollment where supported.
+- [ ] Test open, closed, missing and expired drive windows, API outages and a valid all-zero response.
+
+### Event data
+
+- [ ] Replace `limit=1` with `per_page=1` in the homepage and login requests. Use `status=upcoming` and the shared event summary type.
+- [ ] Read the event list from `data` on login. Removed the array and `events` assumptions. Preserve server-side fetching on home and non-blocking client fetching on login.
+- [ ] Replace fictional hero and flagship events, dates and venues with real data. Provide distinct no-events and service-unavailable states with a working calendar link.
+- [ ] Check the registration window before offering registration or a waitlist. Reflect full, closed and past states consistently on cards and detail pages.
+- [ ] Verify a populated result, empty list, network failure and malformed response without blocking sign-in.
+
+### Authentication-aware actions
+
+- [ ] Restore signed-in dashboard navigation in the hero. Keep guest actions visible after session resolution and avoid guest-action flicker while loading.
+- [ ] Honor the event page's `/login?redirect=/events/<slug>` after a successful login. Validate a same-origin event detail path, reject external or malformed destinations and default to `/`.
+- [ ] Test direct login, event-originated login, failed login followed by retry and invalid redirect values.
+
+**Exit criterion** — No invented live data appears during builds, outages or empty responses. Signed-in visitors can reach the dashboard and event visitors return to the selected event.
+
+### Authentication release blocker · P0
+
+- [ ] The signup and recovery responses currently include verification or reset tokens, and the forms display them. Provide verified email delivery and restrict development helpers to isolated non-production environments before release.
+- [ ] Test that production responses omit tokens, recovery responses remain neutral, and expiring single-use links work through a test mailbox. No delivery service was verified in this review.
+
+## Phase 2 — Complete shared design foundations · P1
+
+### Tokens, type and surfaces
+
+- [ ] Reconcile the design reference, CSS variables and Tailwind mappings. Cover semantic states, auth panels, typography fallbacks, spacing, radius, border and container width.
+- [ ] Preserve Space Grotesk headings, DM Sans body and Roboto Mono technical labels. Use a logical heading sequence and readable uppercase labels.
+- [ ] Replace 10px and 11px readable text with at least `text-xs` (0.75rem). Inspect inline styles and other arbitrary sizes. Reflow dense badges and tables.
+- [ ] Review 186 `shadow-` matches and 3 `backdrop-blur` matches. These are text matches, including variants and illustration effects. Replace decorative elevation with flat surfaces and 1.5px borders. Preserve focus visibility and dialog separation.
+- [ ] Replace hover shadows with border or background feedback. Remove obsolete transitions, decorative gradients and unused shadow tokens after reference checks.
+- [ ] Extend contrast coverage to auth, semantic, interactive and focus states. Verify normal text at 4.5:1 and large text and required control boundaries at 3:1.
+
+**Typography baseline** — 86 matches on 85 lines. The table counts matching lines.
+
+| Area | Lines |
+| --- | ---: |
+| Admin terms | 26 |
+| Workspace details | 14 |
+| Dashboard | 11 |
+| Admin members | 7 |
+| Admin venues | 6 |
+| Event details | 4 |
+| Admin attendance | 3 |
+| Digital ID | 3 |
+| Scanner | 3 |
+| Certificate verification | 3 |
+| Landing timeline | 3 |
+| Admin drives | 1 |
+| Passport | 2 |
+
+### Reuse before adding components
+
+- [ ] Review Button, ButtonLink, Badge, Card, SectionHeader, EventCard and PersonCard against actual page requirements.
+- [ ] Review AuthLayout, AuthInput, PasswordInput, PasswordChecklist and AuthButton. Share field behaviors with non-auth forms where practical.
+- [ ] Extract repeated field labels, hints, field errors, selects and textareas.
+- [ ] Extract repeated spinners, skeletons, empty states, retry panels, alerts and status messages.
+- [ ] Extract confirmation dialogs, responsive table containers, pagination, page headings and filter toolbars where patterns repeat.
+- [ ] Test applicable disabled, pending, validation, keyboard, focus and mobile states before broad adoption.
+
+**Exit criterion** — Shared controls cover page requirements. Migrated surfaces use tokens, readable type and consistent focus states. Repeat global scans after all page migrations.
+
+## Phase 3 — Homepage and public pages · P1
+
+### Home `/`
+
+- [ ] Retain the new hero direction. Check hierarchy, lattice placement, spacing, session-aware actions and real next-event content at mobile and desktop widths.
+- [ ] Rebuild About and verified statistics with shared headings and cards. Explain member benefits using the existing activities.
+- [ ] Replace the static flagship block with upcoming events from the existing list API. Avoid duplicating the featured event. Preserve calendar and archive navigation.
+- [ ] Add a committee preview from approved team information. Link to the full team page.
+- [ ] Keep accessible FAQ disclosures and useful section anchors. Remove redundant copy and repeated actions.
+- [ ] Use a full-width dark branded section for the closing membership action. Respect session and drive state.
+
+### Events
+
+- [ ] `/events` — Consolidate both EventCard implementations. Preserve category, date, venue, capacity, status, details, individual ICS download and feed subscription.
+- [ ] Preserve search, filters, upcoming and past views, pagination and predictable back navigation. Verify mobile controls and loading, empty and retry states.
+- [ ] `/events/[slug]` — Improve schedule, venue and action hierarchy. Verify anonymous, guest and member paths, cancellation and calendar downloads.
+- [ ] Exercise open, registered, full, waitlisted, closed and cancelled states. Verify invalid slugs, failed submissions and inline feedback.
+
+### People, information and recovery
+
+- [ ] `/team` — Migrate faculty advisory, executive and working-group sections. Use PersonCard only for verified people. Use role cards for unnamed positions and avoid invented portraits.
+- [ ] `/about` — Preserve accurate CSI and GCET information, simplify repetitive copy and link to events, team and membership.
+- [ ] `/privacy` and `/terms` — Improve line lengths and document typography. Check footer links and flag unsupported claims for content review.
+- [ ] Review global error and not-found views. Provide clear recovery actions and test direct links to missing content.
+
+**Exit criterion** — Public pages use consistent shared UI and continue to provide useful navigation when live data is unavailable.
+
+## Phase 4 — Authentication · P1
+
+- [ ] Verify the split layout, visible home link, hidden global navbar and footer, 48px controls, field labels and required indicators on every auth route.
+- [ ] Associate errors and instructions with inputs. Verify autocomplete, password toggles, keyboard order, announcements and disabled submissions.
+- [ ] Match the shared 10–128 character password rules, including uppercase, lowercase, number and special character. Use the same validation on registration and reset.
+- [ ] Preserve session and API error handling. Keep credentials and tokens out of diagnostics and screenshots.
+- [ ] `/register` — Check name, email, password, optional enrollment number and phone, validation feedback and verification instructions.
+- [ ] `/login` — Check credentials, session creation, redirect behavior, unavailable event previews and repeat submission prevention.
+- [ ] `/forgot-password` — Verify email validation, neutral response and retry.
+- [ ] `/reset-password` — Verify missing, expired, invalid and valid tokens, password confirmation, completion and return to sign-in.
+- [ ] `/verify-email` — Verify missing, expired, invalid and valid tokens, resend, countdown and redirect.
+
+**Exit criterion** — All five routes retain their contracts, direct links, success paths and recovery flows.
+
+## Phase 5 — Member and verification journeys · P1
+
+- [ ] `/dashboard` — Standardize cards and headings. Check upcoming registrations, activity timeline, verification state, membership actions, ID and passport links and new accounts without activity.
+- [ ] `/id-card` — Improve identity hierarchy and text size. Preserve QR generation, contrast and quiet space. Test mobile presentation, inactive, expired and unavailable memberships.
+- [ ] `/passport` — Refine activity and certificate cards. Check downloads, sharing, empty records and visibility of personal details.
+- [ ] Review the camera permissions policy before hardware testing. The global policy currently disables camera access even on the scanner route.
+- [ ] `/scanner` — Test mobile camera layout, permission denial, unavailable camera, successful scans, failures and duplicates.
+- [ ] Verify offline queue persistence, reconnection, synchronization feedback and duplicate prevention.
+- [ ] `/verify` — Improve code entry, validation and navigation to the correct result.
+- [ ] `/verify/[code]` and `/verify/passport/[code]` — Distinguish valid, invalid, unavailable and revoked results where supported. Preserve verification logic and restrict visible details to the public response.
+
+**Exit criterion** — Member workflows work across desktop and mobile. Check QR readability with a real device and record any hardware checks still pending.
+
+## Phase 6 — Administration and workspaces · P1
+
+### Administrative routes
+
+- [ ] `/admin/attendance` — Review session controls, attendance tables and check-in feedback.
+- [ ] `/admin/drives` — Check membership windows, date fields and availability indicators against public status.
+- [ ] `/admin/members` — Check search, filters, member status and administrative actions.
+- [ ] `/admin/terms` — Reflow dense labels and review lifecycle, archives and rollover confirmation in isolated test data.
+- [ ] `/admin/venues` — Review forms, scheduling and conflict feedback.
+- [ ] `/health` — Preserve admin-only page visibility, loading and service feedback. Distinguish UI access from infrastructure probe requirements.
+- [ ] Across admin pages, standardize cards, filters, tables and actions. Contain scrolling inside wide tables and keep column headers meaningful.
+- [ ] Test keyboard confirmation, pending, success and failure states. Prevent repeated destructive submissions.
+- [ ] Verify signed-out, unauthorized and permitted roles against existing access rules and API tests. Preserve server-side authorization.
+
+### Committee workspaces
+
+- [ ] `/workspaces` — Standardize committee cards, role information, navigation, empty and unavailable states.
+- [ ] `/workspaces/[code]` — Extract focused views for tasks, checklists and assets. Preserve role-specific controls and improve mobile layouts.
+- [ ] Verify permitted, unauthorized, unknown and archived workspaces. Exercise task status changes, checklists and asset interactions.
+
+**Exit criterion** — Authorized users can complete each existing workflow. Restricted users see appropriate feedback without access to protected actions.
+
+## Phase 7 — Accessibility and responsive review · P1
+
+- [ ] Check a working skip link, one main landmark, heading order, accessible control names and image alternatives.
+- [ ] Walk primary journeys with keyboard only. Verify visible focus around sticky headers, mobile menu behavior, Escape dismissal, dialog focus containment and restoration.
+- [ ] Verify field error associations and live announcements for asynchronous actions. Check status indicators without color.
+- [ ] Inspect rendered text, controls and focus contrast. Verify reduced motion and zoom at 200% and narrow-screen reflow.
+- [ ] Test all routes at 360px, 768px and 1440px. Add 320px, 390px, 1024px and 1920px checks for navigation, forms, cards, tables, dialogs and QR views.
+- [ ] Check for page-level overflow, clipped actions, overlapping headings, inaccessible table columns and off-screen dialogs. Document failures by viewport.
+
+**Exit criterion** — Primary journeys meet the WCAG 2.2 AA review target in manual and automated checks. Record any remaining exceptions.
+
+## Phase 8 — Cleanup, performance and tooling · P2
+
+- [ ] Check imports and behavior before removing landing `thread.tsx`, `hero-illustration.tsx`, `hero-headline.tsx`, `auth-action.tsx` and `timeline.tsx`. Migrate useful signed-in actions first.
+- [ ] Preserve used HeroLattice, Counter and FAQ behavior. Remove unused imports, styles, duplicates and dependencies only after repository-wide reference checks.
+- [ ] Record production route bundle sizes before migration and compare afterward. Investigate increases, unnecessary client boundaries and duplicate event requests.
+- [ ] Preserve server rendering for static content. Review cache freshness around drive deadlines. Verify image sizes, font loading, layout stability, hydration and animation cost.
+- [ ] Verify page metadata, canonical URLs, organization structured data, social previews and private-page indexing behavior. Remove obsolete academic-year references.
+- [ ] Replace deprecated `next lint` with the ESLint CLI. Ensure Next.js rules run and root and workspace checks agree.
+- [ ] Add checks for readable text below 12px and decorative shadows or blur. Test positive and negative examples, retain accessible focus styling and wire checks into CI.
+
+**Exit criterion** — No unintended legacy styles, unused implementations or unexplained performance regressions remain.
+
+## Phase 9 — Regression coverage · P1–P2
+
+Add regression tests alongside the corresponding changes. Complete the cross-route suite here.
+
+- [ ] Confirm existing web tests cover the API client (3) and offline queue (2).
+- [ ] Add unit or component tests for validation, password checklist and toggle, drive states, event parsing and availability, genuine zeros, unavailable data, login destinations and permission-aware actions.
+- [ ] Add component tests for loading, empty, retry, error and disabled states.
+- [ ] Add a tracked Playwright suite under `tests/browser` and expose a root `npm run test:browser` script. Keep browser tests separate from API end-to-end tests.
+- [ ] Use deterministic fixtures, isolated accounts and a controlled frontend instance. Include guest, member, committee and administrator contexts.
+- [ ] Cover home, registration, verification, sign-in, sign-out and password recovery.
+- [ ] Cover event discovery, filtering, registration, waitlist and cancellation.
+- [ ] Cover dashboard, ID, public certificate and passport verification, workspace access and admin restrictions.
+- [ ] Cover keyboard navigation, mobile menus, API outage, recovery and responsive overflow.
+- [ ] Capture mobile and desktop reference screenshots after design review. Inspect visual changes before updating snapshots.
+- [ ] Add browser checks to CI and retain actionable failure traces without sensitive data.
+
+**Exit criterion** — Critical journeys have repeatable coverage. Existing web, shared and API tests still pass.
+
+## Phase 10 — Release verification · P3
+
+Run from the repository root using the configured Node and npm versions. Build shared types first. Use an isolated database for API integration tests and controlled fixtures for browser checks.
+
+```powershell
+npm.cmd run check:colors
+npm.cmd run check:contrast
+npm.cmd run check:content
+npm.cmd run build:shared
+npm.cmd run typecheck
+npm.cmd run lint
+npm.cmd run test
+npm.cmd run build
+npm.cmd run audit:deps
+git diff --check
+git diff --cached --check
+```
+
+Run the following once the test database is isolated and the Phase 9 browser script exists.
+
+```powershell
+npm.cmd run test:e2e --prefix apps/api
+npm.cmd run test:browser
+```
+
+- [ ] Verify all 27 routes, including all five auth URLs, and record role and viewport coverage.
+- [ ] Confirm all design checks, workspace lint, typecheck, unit tests, API integration tests, browser tests and production builds pass.
+- [ ] Investigate intermittent React hydration error 418 during production Chromium navigation with fixture APIs. Observed on events and admin terms. Final interaction checks passed, but an additional alternating-route run reported the error once. Two diagnostic runs of 16 loads each then passed. Capture a component stack before attributing a cause.
+- [ ] Inspect dependency findings and review unresolved risks. Check browser console errors, broken navigation and failed requests.
+- [ ] Repeat typography, decorative shadow and blur scans. Verify no fabricated statistics, events or membership statuses remain.
+- [ ] Confirm there are no unresolved P0 or P1 issues. Document any outstanding lower-priority work.
+- [ ] Review the final Git diff, synchronize DESIGN.md with the implementation and add verification evidence below.
+
+**Definition of done** — The existing CSI journeys work with real data, accessible controls and responsive layouts. Each release claim is supported by recorded checks. Preserve pre-existing work throughout. Publishing, deployment and remote Git operations are separate actions.
+
+## Suggested commit sequence
+
+1. `docs: record frontend audit and implementation backlog`
+2. `feat(web): consolidate existing auth and design system changes`
+3. `fix(web): correct public data and authentication navigation`
+4. `refactor(web): complete shared UI primitives and design tokens`
+5. `feat(web): complete homepage and public page redesign`
+6. `feat(web): refine authentication workflows`
+7. `feat(web): migrate member dashboard and verification pages`
+8. `feat(web): migrate administration and committee workspaces`
+9. `fix(web): resolve accessibility and responsive regressions`
+10. `refactor(web): remove obsolete components and improve performance`
+11. `test(web): add component and browser regression coverage`
+12. `docs: record final frontend readiness assessment`
+
+## Evidence log
+
+| Date and revision | Checks | Result and limitations |
+| --- | --- | --- |
+| 2026-12-18 · d0f4561 + local edits | Colors, contrast, content | Passed. 99 files for colors, 6 light-theme pairs, 64 files for content in development warning mode |
+| 2026-12-18 · same tree | Web typecheck, lint, Vitest | Typecheck passed. Lint reported no rule violations but warned about deprecated next lint and missing Next plugin detection. 5 tests passed in 2 files |
+| 2026-12-18 · same tree | TSX source scans and Git | 31 matches at 10px, 55 at 11px, 186 shadow-prefix matches, 3 backdrop blur matches. Tracked diff whitespace check passed |
+| Pending | Integration and device checks | Live database, real email delivery, complete browser matrix, full test suite and release gates remain pending. |
