@@ -1,0 +1,41 @@
+# CSI GCET SB — Caddy 2 Reverse Proxy Configuration
+# Automatic HTTPS via Let's Encrypt / ZeroSSL with HSTS and reverse proxy routing.
+# Replace {$SITE_DOMAIN:csi.gcet.ac.in} via /etc/csi-gcet/caddy.env
+
+{$SITE_DOMAIN:csi.gcet.ac.in} {
+	encode zstd gzip
+
+	# Production transport & framing defense-in-depth
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+
+	# Health check & API reverse proxy
+	handle /api/* {
+		reverse_proxy 127.0.0.1:4000 {
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+			health_uri /api/health
+			health_interval 15s
+			health_timeout 5s
+		}
+	}
+
+	# Next.js frontend
+	handle {
+		reverse_proxy 127.0.0.1:3000 {
+			header_up X-Real-IP {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+
+	log {
+		output file /var/log/caddy/csi-access.log {
+			roll_size 50mb
+			roll_keep 10
+		}
+		format json
+	}
+}

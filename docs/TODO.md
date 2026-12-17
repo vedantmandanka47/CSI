@@ -1100,19 +1100,16 @@ This document is the unified, authoritative remediation master plan for the CSI 
     - `SETUP.md`
   - **Completed:** Reconciled `README.md` and `SETUP.md` to accurately reflect `DenyByDefaultGuard` and `@RequirePermission()` / `@Authenticated()` / `@Public()` decorators, HMAC-SHA256 `CsrfGuard` protection, token-pair contrast verification (`check:contrast`), privacy/data-minimization safeguards, and `npm run test:browser` (Playwright), removing overstated "enterprise-grade" and blanket WCAG/DPDP compliance claims.
 
-- [ ] **TASK-064 [HIGH] [B15 / F50 / HR-006]: Reproducible Production Deployment Assets (Systemd/Docker, Caddy/Nginx, Cron, Alerts)**
+- [x] **TASK-064 [HIGH] [B15 / F50 / HR-006]: Reproducible Production Deployment Assets (Systemd/Docker, Caddy/Nginx, Cron, Alerts)**
   - **Severity:** High (Production Reproducibility)
   - **Affected Files:**
-    - `deploy/` (new directory)
-    - `deploy/docker-compose.yml`
-    - `deploy/Caddyfile`
     - `deploy/csi-api.service`
+    - `deploy/csi-web.service`
+    - `deploy/Caddyfile`
+    - `deploy/docker-compose.yml`
     - `deploy/crontab`
-  - **Problem:** The repository contains no operational deployment files: no process supervisor configuration, reverse proxy configuration with TLS/HSTS, cron definitions, or monitoring setup.
-  - **Remediation Plan:**
-    1. Commit tested single-host deployment definitions (Systemd unit files, Caddy reverse-proxy config with automatic HTTPS).
-    2. Commit crontab entries for backup and retention purge scripts.
-    3. Document an operations runbook for release, database migration, and secret rotation.
+    - `docs/OPERATIONS_RUNBOOK.md`
+  - **Completed:** Created hardened Systemd unit files (`csi-api.service`, `csi-web.service`), Caddy 2 TLS/HSTS reverse-proxy config (`Caddyfile`), single-host `docker-compose.yml`, scheduled backup/verification/retention/healthcheck `crontab`, and `docs/OPERATIONS_RUNBOOK.md` covering releases, `prisma migrate deploy`, secret rotation, and disaster recovery.
 
 - [ ] **TASK-065 [LOW] [B26]: Repository Licensing Resolution with Faculty Governance**
   - **Severity:** Low (Governance / Contradictory Terms)
