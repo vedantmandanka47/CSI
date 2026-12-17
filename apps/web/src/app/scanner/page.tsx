@@ -448,7 +448,7 @@ export default function VolunteerScannerPage() {
           <select
             value={selectedSessionId}
             onChange={(e) => setSelectedSessionId(e.target.value)}
-            className="mt-2 w-full rounded-md border border-border bg-surface p-2.5 text-sm font-semibold text-text focus:border-primary focus:outline-none"
+            className="mt-2 w-full rounded-md border border-border bg-surface p-2.5 text-sm font-semibold text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           >
             {sessions.map((s) => (
               <option key={s.id} value={s.id}>
@@ -568,7 +568,7 @@ export default function VolunteerScannerPage() {
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') void handleQrSubmit();
                   }}
-                  className="flex-1 rounded-md border border-border bg-surface p-2.5 font-mono text-xs text-text focus:border-primary focus:outline-none"
+                  className="flex-1 rounded-md border border-border bg-surface p-2.5 font-mono text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
                 <button
                   type="button"
@@ -595,7 +595,7 @@ export default function VolunteerScannerPage() {
                 placeholder="Target student User UUID"
                 value={memberIdInput}
                 onChange={(e) => setMemberIdInput(e.target.value)}
-                className="mt-1 w-full rounded-md border border-border bg-surface p-2.5 text-xs font-mono text-text focus:border-primary focus:outline-none"
+                className="mt-1 w-full rounded-md border border-border bg-surface p-2.5 text-xs font-mono text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
 
@@ -609,7 +609,7 @@ export default function VolunteerScannerPage() {
                 placeholder="e.g. 583921"
                 value={totpCodeInput}
                 onChange={(e) => setTotpCodeInput(e.target.value)}
-                className="mt-1 w-full rounded-md border border-border bg-surface p-3 font-mono text-xl tracking-widest text-primary focus:border-primary focus:outline-none"
+                className="mt-1 w-full rounded-md border border-border bg-surface p-3 font-mono text-xl tracking-widest text-primary focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
 
@@ -636,7 +636,7 @@ export default function VolunteerScannerPage() {
                 placeholder="Member User ID"
                 value={memberIdInput}
                 onChange={(e) => setMemberIdInput(e.target.value)}
-                className="mt-1 w-full rounded-md border border-border bg-surface p-2.5 text-xs font-mono text-text focus:border-primary focus:outline-none"
+                className="mt-1 w-full rounded-md border border-border bg-surface p-2.5 text-xs font-mono text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
 
@@ -649,7 +649,7 @@ export default function VolunteerScannerPage() {
                 placeholder="e.g. Student forgot mobile phone; identity confirmed via College ID card."
                 value={manualNotes}
                 onChange={(e) => setManualNotes(e.target.value)}
-                className="mt-1 w-full rounded-md border border-border bg-surface p-2.5 text-xs text-text focus:border-primary focus:outline-none"
+                className="mt-1 w-full rounded-md border border-border bg-surface p-2.5 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
 

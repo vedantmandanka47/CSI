@@ -358,7 +358,7 @@ export default function AdminDrivesPage() {
                             type="datetime-local"
                             value={opensAtInput}
                             onChange={(e) => setOpensAtInput(e.target.value)}
-                            className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text focus:border-primary focus:outline-none"
+                            className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                           />
                         </div>
                         <div>
@@ -369,7 +369,7 @@ export default function AdminDrivesPage() {
                             type="datetime-local"
                             value={closesAtInput}
                             onChange={(e) => setClosesAtInput(e.target.value)}
-                            className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text focus:border-primary focus:outline-none"
+                            className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                           />
                         </div>
                       </div>

@@ -76,6 +76,7 @@ export function EventFilters({
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-muted" aria-hidden="true" />
             <input
               type="text"
+              aria-label="Search events by topic or speaker"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Search by topic or speaker..."

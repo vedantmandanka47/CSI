@@ -411,7 +411,7 @@ export default function AdminMembersPage() {
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
                 placeholder="e.g. Enrollment number does not match GCET academic roster records..."
-                className="mt-1 w-full rounded-md border border-border bg-surface p-2.5 text-xs text-text focus:border-primary focus:outline-none"
+                className="mt-1 w-full rounded-md border border-border bg-surface p-2.5 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
 

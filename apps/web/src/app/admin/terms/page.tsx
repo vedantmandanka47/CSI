@@ -647,7 +647,7 @@ export default function AdminTermsPage() {
                   placeholder="e.g. Academic Year 2027–2028"
                   value={createForm.name}
                   onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
-                  className="mt-1 block w-full rounded-md border border-border px-3 py-2 text-xs text-text shadow-sm focus:border-primary focus:outline-none"
+                  className="mt-1 block w-full rounded-md border border-border px-3 py-2 text-xs text-text shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>
 
@@ -659,7 +659,7 @@ export default function AdminTermsPage() {
                   placeholder="e.g. 2027-2028"
                   value={createForm.code}
                   onChange={(e) => setCreateForm({ ...createForm, code: e.target.value })}
-                  className="mt-1 block w-full rounded-md border border-border px-3 py-2 text-xs font-mono text-text shadow-sm focus:border-primary focus:outline-none"
+                  className="mt-1 block w-full rounded-md border border-border px-3 py-2 text-xs font-mono text-text shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>
 
@@ -671,7 +671,7 @@ export default function AdminTermsPage() {
                     required
                     value={createForm.startDate}
                     onChange={(e) => setCreateForm({ ...createForm, startDate: e.target.value })}
-                    className="mt-1 block w-full rounded-md border border-border px-3 py-2 text-xs text-text shadow-sm focus:border-primary focus:outline-none"
+                    className="mt-1 block w-full rounded-md border border-border px-3 py-2 text-xs text-text shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
                 <div>
@@ -681,7 +681,7 @@ export default function AdminTermsPage() {
                     required
                     value={createForm.endDate}
                     onChange={(e) => setCreateForm({ ...createForm, endDate: e.target.value })}
-                    className="mt-1 block w-full rounded-md border border-border px-3 py-2 text-xs text-text shadow-sm focus:border-primary focus:outline-none"
+                    className="mt-1 block w-full rounded-md border border-border px-3 py-2 text-xs text-text shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
               </div>
@@ -758,7 +758,7 @@ export default function AdminTermsPage() {
                   <select
                     value={selectedTargetTermId}
                     onChange={(e) => setSelectedTargetTermId(e.target.value)}
-                    className="mt-1 block w-full rounded-md border border-border px-3 py-2 text-xs text-text shadow-sm focus:border-primary focus:outline-none"
+                    className="mt-1 block w-full rounded-md border border-border px-3 py-2 text-xs text-text shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     <option value="">-- Select Incoming Academic Term --</option>
                     {terms
@@ -784,12 +784,12 @@ export default function AdminTermsPage() {
                       placeholder="User ID (UUID)"
                       value={newApptUserId}
                       onChange={(e) => setNewApptUserId(e.target.value)}
-                      className="rounded border border-border px-2.5 py-1.5 text-xs text-text focus:outline-none sm:col-span-2"
+                      className="rounded border border-border px-2.5 py-1.5 text-xs text-text focus:outline-none focus:ring-2 focus:ring-primary/20 sm:col-span-2"
                     />
                     <select
                       value={newApptRoleCode}
                       onChange={(e) => setNewApptRoleCode(e.target.value)}
-                      className="rounded border border-border px-2.5 py-1.5 text-xs text-text focus:outline-none"
+                      className="rounded border border-border px-2.5 py-1.5 text-xs text-text focus:outline-none focus:ring-2 focus:ring-primary/20"
                     >
                       <option value={RoleCode.PRESIDENT}>President</option>
                       <option value={RoleCode.VP}>Vice President</option>
@@ -802,7 +802,7 @@ export default function AdminTermsPage() {
                       placeholder="Committee Code (e.g. technical)"
                       value={newApptCommitteeCode}
                       onChange={(e) => setNewApptCommitteeCode(e.target.value)}
-                      className="rounded border border-border px-2.5 py-1.5 text-xs text-text focus:outline-none"
+                      className="rounded border border-border px-2.5 py-1.5 text-xs text-text focus:outline-none focus:ring-2 focus:ring-primary/20"
                     />
                   </div>
 
@@ -1016,7 +1016,7 @@ export default function AdminTermsPage() {
                     placeholder="Document justification, handover meeting reference, or board approval notes..."
                     value={rolloverNotes}
                     onChange={(e) => setRolloverNotes(e.target.value)}
-                    className="mt-1 block w-full rounded-md border border-border p-2 text-xs text-text shadow-sm focus:border-primary focus:outline-none"
+                    className="mt-1 block w-full rounded-md border border-border p-2 text-xs text-text shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
 
@@ -1033,7 +1033,7 @@ export default function AdminTermsPage() {
                     placeholder={rolloverPreview.suggestedConfirmationCode}
                     value={confirmationCodeInput}
                     onChange={(e) => setConfirmationCodeInput(e.target.value)}
-                    className="mt-2 block w-full rounded-md border border-border px-3 py-2 text-xs font-mono text-text shadow-sm focus:border-danger focus:outline-none"
+                    className="mt-2 block w-full rounded-md border border-border px-3 py-2 text-xs font-mono text-text shadow-sm focus:border-danger focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
 

@@ -613,7 +613,7 @@ export default function AdminVenuesPage() {
                       setSelectedVenueId(e.target.value);
                       setConflictResult(null);
                     }}
-                    className="mt-1.5 w-full rounded-md border border-border bg-surface p-2.5 text-xs font-semibold text-text focus:border-primary focus:outline-none"
+                    className="mt-1.5 w-full rounded-md border border-border bg-surface p-2.5 text-xs font-semibold text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     {venues.map((v) => (
                       <option key={v.id} value={v.id}>
@@ -635,7 +635,7 @@ export default function AdminVenuesPage() {
                       setStartTime(e.target.value);
                       setConflictResult(null);
                     }}
-                    className="mt-1.5 w-full rounded-md border border-border bg-surface p-2 text-xs font-medium text-text focus:border-primary focus:outline-none"
+                    className="mt-1.5 w-full rounded-md border border-border bg-surface p-2 text-xs font-medium text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
 
@@ -651,7 +651,7 @@ export default function AdminVenuesPage() {
                       setEndTime(e.target.value);
                       setConflictResult(null);
                     }}
-                    className="mt-1.5 w-full rounded-md border border-border bg-surface p-2 text-xs font-medium text-text focus:border-primary focus:outline-none"
+                    className="mt-1.5 w-full rounded-md border border-border bg-surface p-2 text-xs font-medium text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
 
@@ -781,7 +781,7 @@ export default function AdminVenuesPage() {
                           );
                         }
                       }}
-                      className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none"
+                      className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                     />
                   </div>
 
@@ -793,7 +793,7 @@ export default function AdminVenuesPage() {
                       placeholder="e.g. linux-kernel-deep-dive"
                       value={eventSlug}
                       onChange={(e) => setEventSlug(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-border bg-surface p-2 font-mono text-xs text-text focus:border-primary focus:outline-none"
+                      className="mt-1 w-full rounded-md border border-border bg-surface p-2 font-mono text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                     />
                   </div>
                 </div>
@@ -804,7 +804,7 @@ export default function AdminVenuesPage() {
                     <select
                       value={eventCategory}
                       onChange={(e) => setEventCategory(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs font-medium text-text focus:border-primary focus:outline-none"
+                      className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs font-medium text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                     >
                       <option value="workshop">Workshop</option>
                       <option value="seminar">Seminar</option>
@@ -825,7 +825,7 @@ export default function AdminVenuesPage() {
                       max={selectedVenueObj?.capacity ?? 500}
                       value={eventCapacity}
                       onChange={(e) => setEventCapacity(parseInt(e.target.value, 10) || 1)}
-                      className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none"
+                      className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                     />
                   </div>
                 </div>
@@ -837,7 +837,7 @@ export default function AdminVenuesPage() {
                     placeholder="Provide an overview of the event..."
                     value={eventDesc}
                     onChange={(e) => setEventDesc(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
 
@@ -903,7 +903,7 @@ export default function AdminVenuesPage() {
                     placeholder="e.g. Auditorium A"
                     value={venueForm.name}
                     onChange={(e) => setVenueForm({ ...venueForm, name: e.target.value })}
-                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
 
@@ -915,7 +915,7 @@ export default function AdminVenuesPage() {
                     placeholder="e.g. Main Block"
                     value={venueForm.building}
                     onChange={(e) => setVenueForm({ ...venueForm, building: e.target.value })}
-                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
               </div>
@@ -928,7 +928,7 @@ export default function AdminVenuesPage() {
                     placeholder="e.g. AUD-01 or Lab 202"
                     value={venueForm.room_number}
                     onChange={(e) => setVenueForm({ ...venueForm, room_number: e.target.value })}
-                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
 
@@ -942,7 +942,7 @@ export default function AdminVenuesPage() {
                     onChange={(e) =>
                       setVenueForm({ ...venueForm, capacity: parseInt(e.target.value, 10) || 1 })
                     }
-                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
               </div>
@@ -954,7 +954,7 @@ export default function AdminVenuesPage() {
                   placeholder="Overview of venue layout, stage, or acoustics..."
                   value={venueForm.description}
                   onChange={(e) => setVenueForm({ ...venueForm, description: e.target.value })}
-                  className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>
 
@@ -992,7 +992,7 @@ export default function AdminVenuesPage() {
                     placeholder="https://maps.google.com/..."
                     value={venueForm.map_url}
                     onChange={(e) => setVenueForm({ ...venueForm, map_url: e.target.value })}
-                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
 
@@ -1003,7 +1003,7 @@ export default function AdminVenuesPage() {
                     placeholder="e.g. Prof. Shah (Ext 304)"
                     value={venueForm.contact}
                     onChange={(e) => setVenueForm({ ...venueForm, contact: e.target.value })}
-                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
               </div>
@@ -1015,7 +1015,7 @@ export default function AdminVenuesPage() {
                   placeholder="e.g. Key available in Electrical Dept staffroom"
                   value={venueForm.notes}
                   onChange={(e) => setVenueForm({ ...venueForm, notes: e.target.value })}
-                  className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>
 

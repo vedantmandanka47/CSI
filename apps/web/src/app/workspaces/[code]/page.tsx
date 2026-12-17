@@ -751,7 +751,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                   id="task-filter-status"
                   value={taskFilterStatus}
                   onChange={(e) => setTaskFilterStatus(e.target.value)}
-                  className="rounded bg-transparent font-medium text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="rounded bg-transparent font-medium text-text focus-visible:focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <option value="all">All</option>
                   <option value="todo">To Do</option>
@@ -767,7 +767,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                   id="task-filter-priority"
                   value={taskFilterPriority}
                   onChange={(e) => setTaskFilterPriority(e.target.value)}
-                  className="rounded bg-transparent font-medium text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="rounded bg-transparent font-medium text-text focus-visible:focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <option value="all">All</option>
                   <option value="low">Low</option>
@@ -799,7 +799,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                   placeholder="Task title (min 3 chars)"
                   value={taskTitle}
                   onChange={(e) => setTaskTitle(e.target.value)}
-                  className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text outline-none focus:border-primary"
+                  className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                 />
               </div>
               <div>
@@ -809,7 +809,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                   placeholder="Supporting instructions, links, or requirements"
                   value={taskDesc}
                   onChange={(e) => setTaskDesc(e.target.value)}
-                  className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text outline-none focus:border-primary"
+                  className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -818,7 +818,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                   <select
                     value={taskPriority}
                     onChange={(e) => setTaskPriority(e.target.value)}
-                    className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text outline-none"
+                    className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     <option value="low">Low</option>
                     <option value="medium">Medium</option>
@@ -831,7 +831,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                   <select
                     value={taskAssignee}
                     onChange={(e) => setTaskAssignee(e.target.value)}
-                    className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text outline-none"
+                    className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     <option value="">Unassigned</option>
                     {workspace.members.map((m) => (
@@ -847,7 +847,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                     type="date"
                     value={taskDueDate}
                     onChange={(e) => setTaskDueDate(e.target.value)}
-                    className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text outline-none"
+                    className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
               </div>
@@ -952,7 +952,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                   placeholder="e.g. Auditorium Audio/Visual Setup"
                   value={chkTitle}
                   onChange={(e) => setChkTitle(e.target.value)}
-                  className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text outline-none focus:border-primary"
+                  className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                 />
               </div>
               <div>
@@ -962,7 +962,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                   placeholder="Verify HDMI connection to projector&#10;Test stage wireless mics&#10;Confirm lighting presets"
                   value={chkItemsInput}
                   onChange={(e) => setChkItemsInput(e.target.value)}
-                  className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text outline-none focus:border-primary font-mono"
+                  className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary font-mono"
                 />
               </div>
               <div className="flex items-center gap-2 pt-2">
@@ -1087,7 +1087,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                             placeholder="Sign-off notes"
                             value={signOffNotes}
                             onChange={(e) => setSignOffNotes(e.target.value)}
-                            className="rounded-md border border-border bg-canvas px-2.5 py-1 text-xs text-text outline-none"
+                            className="rounded-md border border-border bg-canvas px-2.5 py-1 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                           />
                           <button
                             onClick={() => handleSignOffRun(run.id)}
@@ -1152,7 +1152,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                   placeholder="e.g. Annual Symposium Poster"
                   value={assetTitle}
                   onChange={(e) => setAssetTitle(e.target.value)}
-                  className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text outline-none focus:border-primary"
+                  className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1161,7 +1161,7 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
                   <select
                     value={assetCategory}
                     onChange={(e) => setAssetCategory(e.target.value)}
-                    className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text outline-none"
+                    className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
                     <option value="poster">Poster</option>
                     <option value="banner">Banner</option>

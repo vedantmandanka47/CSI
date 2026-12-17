@@ -159,12 +159,13 @@ export default function RegisterPage() {
           <div className="space-y-3">
             <div>
               <label htmlFor="fullName" className="block text-xs font-semibold text-text">
-                Full Name (as per college ID)
+                Full Name (as per college ID) <span className="text-danger" aria-hidden="true">*</span>
               </label>
               <input
                 id="fullName"
                 type="text"
                 required
+                aria-invalid={Boolean(fieldErrors?.['full_name'])}
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="e.g. Vedant Patel"
@@ -178,12 +179,13 @@ export default function RegisterPage() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="email" className="block text-xs font-semibold text-text">
-                  Institutional Email
+                  Institutional Email <span className="text-danger" aria-hidden="true">*</span>
                 </label>
                 <input
                   id="email"
                   type="email"
                   required
+                  aria-invalid={Boolean(fieldErrors?.['email'])}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="student@gcet.ac.in"
@@ -229,7 +231,7 @@ export default function RegisterPage() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="password" className="block text-xs font-semibold text-text">
-                  Password
+                  Password <span className="text-danger" aria-hidden="true">*</span>
                 </label>
                 <input
                   id="password"
@@ -244,7 +246,7 @@ export default function RegisterPage() {
 
               <div>
                 <label htmlFor="confirmPassword" className="block text-xs font-semibold text-text">
-                  Confirm Password
+                  Confirm Password <span className="text-danger" aria-hidden="true">*</span>
                 </label>
                 <input
                   id="confirmPassword"
