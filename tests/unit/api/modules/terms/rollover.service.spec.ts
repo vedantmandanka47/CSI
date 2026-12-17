@@ -475,6 +475,7 @@ describe('RolloverService', () => {
         code: RoleCode.PRESIDENT,
         name: 'President',
       });
+      prisma.roleAssignment.findMany.mockResolvedValueOnce([{ id: 'ra-outgoing-1' }]);
 
       const res = await service.executeRollover('admin-uuid', {
         fromTermId: mockFromTerm.id,
@@ -507,6 +508,63 @@ describe('RolloverService', () => {
       expect(prisma.auditLog.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ action: 'term.rollover_executed' }),
+        }),
+      );
+    });
+
+    it('strictly scopes role closures, graduating rosters, and task archival to outgoing term (TASK-036 / F26)', async () => {
+      prisma.academicTerm.findUnique.mockImplementation(
+        ({ where }: { where: { id: string } }) => {
+          if (where.id === mockToTerm.id) return Promise.resolve(mockToTerm);
+          if (where.id === mockFromTerm.id) return Promise.resolve(mockFromTerm);
+          return Promise.resolve(null);
+        },
+      );
+      prisma.roleAssignment.findMany
+        .mockResolvedValueOnce([{ id: 'ra-from-term-1' }])
+        .mockResolvedValueOnce([]);
+      prisma.task.findMany.mockResolvedValueOnce([{ id: 'task-from-term-1' }]);
+      prisma.rosterEntry.findMany.mockResolvedValueOnce([{ enrollmentNo: '22IT001' }]);
+
+      await service.executeRollover('admin-uuid', {
+        fromTermId: mockFromTerm.id,
+        toTermId: mockToTerm.id,
+        confirmationCode: 'CONFIRM_ROLLOVER_2026-2027',
+        password: mockAdminPassword,
+        archiveOpenTasks: true,
+        transitionGraduatingMembers: true,
+        incomingAppointments: [],
+      });
+
+      expect(prisma.roleAssignment.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            termStart: { lte: mockFromTerm.endDate },
+          }),
+        }),
+      );
+      expect(prisma.roleAssignment.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: { in: ['ra-from-term-1'] } },
+        }),
+      );
+      expect(prisma.rosterEntry.findMany).toHaveBeenCalledWith({
+        where: {
+          academicYear: mockFromTerm.code,
+          year: { gte: 4 },
+        },
+      });
+      expect(prisma.task.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            createdAt: { lte: mockFromTerm.endDate },
+          }),
+        }),
+      );
+      expect(prisma.task.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: { in: ['task-from-term-1'] } },
+          data: { status: 'cancelled' },
         }),
       );
     });

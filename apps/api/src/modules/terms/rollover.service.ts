@@ -86,25 +86,27 @@ export class RolloverService {
 
     const now = new Date();
 
-    // 3. Identify Outgoing Appointments (active assignments)
-    // Exclude system administrators and permanent faculty advisors from tenure termination
+    // 3. Identify Outgoing Appointments (active assignments strictly within outgoing term) (TASK-036 / F26)
     const rolesToExclude = await this.prisma.role.findMany({
       where: { code: { in: [RoleCode.ADMIN, RoleCode.FACULTY] } },
       select: { id: true },
     });
     const excludedRoleIds = rolesToExclude.map((r) => r.id);
 
-    const outgoingRoles = await this.prisma.roleAssignment.findMany({
-      where: {
-        roleId: { notIn: excludedRoleIds },
-        OR: [{ termEnd: null }, { termEnd: { gt: now } }],
-      },
-      include: {
-        user: true,
-        role: true,
-        committee: true,
-      },
-    });
+    const outgoingRoles = fromTerm
+      ? await this.prisma.roleAssignment.findMany({
+          where: {
+            roleId: { notIn: excludedRoleIds },
+            termStart: { lte: fromTerm.endDate },
+            OR: [{ termEnd: null }, { termEnd: { gt: now } }],
+          },
+          include: {
+            user: true,
+            role: true,
+            committee: true,
+          },
+        })
+      : [];
 
     const outgoingAppointments = outgoingRoles.map((r) => ({
       id: r.id,
@@ -119,77 +121,102 @@ export class RolloverService {
       termEnd: r.termEnd ? r.termEnd.toISOString() : null,
     }));
 
-    // 4. Identify Graduating Members (active users in year 4 or active students)
-    const activeUsers = await this.prisma.user.findMany({
-      where: { status: UserStatus.ACTIVE },
-      include: {
-        roleAssignments: {
-          include: { role: true },
-        },
-      },
-    });
-
-    // Check roster entries for year >= 4
+    // 4. Identify Graduating Members (active users in year >= 4 for outgoing academic year) (TASK-036 / F26)
     const graduatingUsers = [];
-    for (const u of activeUsers) {
-      let isGraduating = false;
-      let branchName = null;
-      let yearNum = null;
+    if (fromTerm) {
+      const activeUsers = await this.prisma.user.findMany({
+        where: { status: UserStatus.ACTIVE },
+        include: {
+          roleAssignments: {
+            include: { role: true },
+          },
+        },
+      });
 
-      if (u.enrollmentNo) {
-        const roster = await this.prisma.rosterEntry.findFirst({
-          where: { enrollmentNo: u.enrollmentNo },
-          orderBy: { importedAt: 'desc' },
-        });
-        if (roster) {
-          branchName = roster.branch;
-          yearNum = roster.year;
-          if (roster.year >= 4) {
-            isGraduating = true;
+      for (const u of activeUsers) {
+        let isGraduating = false;
+        let branchName = null;
+        let yearNum = null;
+
+        if (u.enrollmentNo) {
+          const roster = await this.prisma.rosterEntry.findFirst({
+            where: {
+              enrollmentNo: u.enrollmentNo,
+              academicYear: fromTerm.code,
+            },
+            orderBy: { importedAt: 'desc' },
+          });
+          if (roster) {
+            branchName = roster.branch;
+            yearNum = roster.year;
+            if (roster.year >= 4) {
+              isGraduating = true;
+            }
           }
         }
-      }
 
-      if (isGraduating) {
-        graduatingUsers.push({
-          id: u.id,
-          name: u.name,
-          email: u.email,
-          year: yearNum,
-          branch: branchName,
-          currentRoles: u.roleAssignments.map((ra) => ra.role.name),
-        });
+        if (isGraduating) {
+          graduatingUsers.push({
+            id: u.id,
+            name: u.name,
+            email: u.email,
+            year: yearNum,
+            branch: branchName,
+            currentRoles: u.roleAssignments.map((ra) => ra.role.name),
+          });
+        }
       }
     }
 
-    // 5. Identify Unresolved Operational Workflows
-    const openTasks = await this.prisma.task.findMany({
-      where: {
-        status: { in: ['todo', 'in_progress', 'in_review'] },
-      },
-      include: {
-        committee: true,
-      },
-    });
+    // 5. Identify Unresolved Operational Workflows scoped to outgoing term (TASK-036 / F26)
+    const openTasks = fromTerm
+      ? await this.prisma.task.findMany({
+          where: {
+            status: { in: ['todo', 'in_progress', 'in_review'] },
+            createdAt: { lte: fromTerm.endDate },
+            OR: [
+              { eventId: null },
+              { event: { startsAt: { lte: fromTerm.endDate } } },
+            ],
+          },
+          include: {
+            committee: true,
+          },
+        })
+      : [];
 
-    const openChecklistRuns = await this.prisma.checklistRun.findMany({
-      where: {
-        status: 'in_progress',
-      },
-      include: {
-        checklist: true,
-        committee: true,
-      },
-    });
+    const openChecklistRuns = fromTerm
+      ? await this.prisma.checklistRun.findMany({
+          where: {
+            status: 'in_progress',
+            createdAt: { lte: fromTerm.endDate },
+            OR: [
+              { eventId: null },
+              { event: { startsAt: { lte: fromTerm.endDate } } },
+            ],
+          },
+          include: {
+            checklist: true,
+            committee: true,
+          },
+        })
+      : [];
 
-    const pendingAssets = await this.prisma.committeeAsset.findMany({
-      where: {
-        status: { in: ['draft', 'in_review'] },
-      },
-      include: {
-        committee: true,
-      },
-    });
+    const pendingAssets = fromTerm
+      ? await this.prisma.committeeAsset.findMany({
+          where: {
+            status: { in: ['draft', 'in_review'] },
+            createdAt: { lte: fromTerm.endDate },
+            OR: [
+              { eventId: null },
+              { event: { startsAt: { lte: fromTerm.endDate } } },
+            ],
+          },
+          include: {
+            committee: true,
+          },
+        })
+      : [];
 
     // 6. Validate Proposed Incoming Appointments
     const incomingValidation = [];
@@ -518,9 +545,9 @@ export class RolloverService {
       let tasksArchivedCount = 0;
       let snapshotId: string | null = null;
 
-      // A. If an outgoing term exists, close it and capture historical snapshot
+      // A. If an outgoing term exists, close it and capture historical snapshot (TASK-036 / F26)
       if (fromTerm) {
-        // Close active role assignments by setting termEnd = now
+        // Close active role assignments belonging to the outgoing term (termStart <= fromTerm.endDate)
         // Exclude system administrators and permanent faculty advisors from tenure termination
         const rolesToExclude = await tx.role.findMany({
           where: { code: { in: [RoleCode.ADMIN, RoleCode.FACULTY] } },
@@ -528,21 +555,36 @@ export class RolloverService {
         });
         const excludedRoleIds = rolesToExclude.map((r) => r.id);
 
-        const closedRoles = await tx.roleAssignment.updateMany({
-          where: {
-            roleId: { notIn: excludedRoleIds },
-            OR: [{ termEnd: null }, { termEnd: { gt: now } }],
-          },
-          data: {
-            termEnd: now,
-          },
-        });
-        outgoingRolesClosedCount = closedRoles.count;
+        const outgoingRoleIds = (
+          await tx.roleAssignment.findMany({
+            where: {
+              roleId: { notIn: excludedRoleIds },
+              termStart: { lte: fromTerm.endDate },
+              OR: [{ termEnd: null }, { termEnd: { gt: now } }],
+            },
+            select: { id: true },
+          })
+        ).map((r) => r.id);
 
-        // Transition graduating students (year >= 4) to alumnus status
+        if (outgoingRoleIds.length > 0) {
+          const closedRoles = await tx.roleAssignment.updateMany({
+            where: {
+              id: { in: outgoingRoleIds },
+            },
+            data: {
+              termEnd: now,
+            },
+          });
+          outgoingRolesClosedCount = closedRoles.count;
+        }
+
+        // Transition graduating students (year >= 4 in outgoing academicYear) to alumnus status
         if (params.transitionGraduatingMembers) {
           const graduatingRosters = await tx.rosterEntry.findMany({
-            where: { year: { gte: 4 } },
+            where: {
+              academicYear: fromTerm.code,
+              year: { gte: 4 },
+            },
           });
           const graduatingEnrollments = graduatingRosters.map((r) => r.enrollmentNo);
 
@@ -560,17 +602,33 @@ export class RolloverService {
           }
         }
 
-        // Archive open tasks from outgoing term
+        // Archive open tasks strictly belonging to the outgoing term
         if (params.archiveOpenTasks) {
-          const openTasks = await tx.task.updateMany({
-            where: {
-              status: { in: ['todo', 'in_progress', 'in_review'] },
-            },
-            data: {
-              status: 'cancelled',
-            },
-          });
-          tasksArchivedCount = openTasks.count;
+          const openTaskIds = (
+            await tx.task.findMany({
+              where: {
+                status: { in: ['todo', 'in_progress', 'in_review'] },
+                createdAt: { lte: fromTerm.endDate },
+                OR: [
+                  { eventId: null },
+                  { event: { startsAt: { lte: fromTerm.endDate } } },
+                ],
+              },
+              select: { id: true },
+            })
+          ).map((t) => t.id);
+
+          if (openTaskIds.length > 0) {
+            const openTasks = await tx.task.updateMany({
+              where: {
+                id: { in: openTaskIds },
+              },
+              data: {
+                status: 'cancelled',
+              },
+            });
+            tasksArchivedCount = openTasks.count;
+          }
         }
 
         // Capture historical term snapshot

@@ -772,10 +772,17 @@ This document is the unified, authoritative remediation master plan for the CSI 
 
 ### Phase 5: Annual Rollover, Checklists, Workspaces & Transactions
 
-- [ ] **TASK-036 [HIGH] [F26]: Bind Rollover Scope Strictly to Selected Term & Academic Year**
+- [x] **TASK-036 [HIGH] [F26]: Bind Rollover Scope Strictly to Selected Term & Academic Year**
   - **Severity:** High (Unintended Data Mutation Across Terms)
+  - **Completed:**
+    - Scoped `RolloverService.generatePreview` and `RolloverService.executeRollover` (`apps/api/src/modules/terms/rollover.service.ts`) strictly to `fromTerm` and `fromTerm.code`:
+      - Outgoing role assignment queries and closures now filter `termStart <= fromTerm.endDate`, preventing future-term appointments (`termStart > fromTerm.endDate`) from being terminated, and resolve exact IDs before `updateMany`.
+      - Graduating member lookups (`rosterEntry.findFirst` / `findMany`) now filter strictly by `academicYear: fromTerm.code` and `year >= 4`.
+      - Unresolved workflow queries (`task`, `checklistRun`, `committeeAsset`) and task archival now filter strictly to `createdAt <= fromTerm.endDate` and `event.startsAt <= fromTerm.endDate` (or `eventId: null`), resolving exact `openTaskIds` before `updateMany`.
+    - Updated `tests/unit/api/modules/terms/rollover.service.spec.ts` (16/16 passed) with dedicated term-scoping assertions.
   - **Affected Files:**
     - `apps/api/src/modules/terms/rollover.service.ts`
+    - `tests/unit/api/modules/terms/rollover.service.spec.ts`
   - **Problem:** Rollover closes all non-admin role assignments with a null/future end, regardless of whether they belong to the outgoing term. It also cancels open tasks across all terms and queries students with year >= 4 without academic year filters.
   - **Remediation Plan:**
     1. Bind all closures strictly to `term_id === outgoingTermId`.
