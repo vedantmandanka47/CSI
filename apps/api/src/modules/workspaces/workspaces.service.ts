@@ -4,6 +4,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
+import { resolveAuthorizedPhotoUrl } from '../../common/utils/photo-consent.util.js';
 import {
   RoleCode,
   PermissionCode,
@@ -328,7 +329,13 @@ export class WorkspacesService {
         roleName: this.formatRoleName(ra.role.code),
         branch: ra.user.branch,
         year: ra.user.year,
-        avatarUrl: ra.user.photo,
+        avatarUrl: resolveAuthorizedPhotoUrl({
+          photo: ra.user.photo,
+          photoConsent: ra.user.photoConsent,
+          targetUserId: ra.user.id,
+          viewerUserId: userId,
+          allowSelf: true,
+        }),
         termStart: ra.termStart.toISOString(),
         termEnd: ra.termEnd ? ra.termEnd.toISOString() : null,
         isActive,

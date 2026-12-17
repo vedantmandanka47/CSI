@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
+import { resolveAuthorizedPhotoUrl } from '../../common/utils/photo-consent.util.js';
 import {
   UserQuery,
   UserSummary,
@@ -70,7 +71,7 @@ export class UsersService {
       phone: u.phone,
       branch: u.branch,
       year: u.year,
-      photo: u.photoConsent ? u.photo : null,
+      photo: resolveAuthorizedPhotoUrl({ photo: u.photo, photoConsent: u.photoConsent }),
       photo_consent: u.photoConsent,
       status: u.status as UserStatus,
       created_at: u.createdAt.toISOString(),
@@ -123,7 +124,7 @@ export class UsersService {
       phone: user.phone,
       branch: user.branch,
       year: user.year,
-      photo: user.photoConsent ? user.photo : null,
+      photo: resolveAuthorizedPhotoUrl({ photo: user.photo, photoConsent: user.photoConsent }),
       photo_consent: user.photoConsent,
       status: user.status as UserStatus,
       created_at: user.createdAt.toISOString(),
@@ -199,7 +200,7 @@ export class UsersService {
       phone: updated.phone,
       branch: updated.branch,
       year: updated.year,
-      photo: updated.photoConsent ? updated.photo : null,
+      photo: resolveAuthorizedPhotoUrl({ photo: updated.photo, photoConsent: updated.photoConsent }),
       photo_consent: updated.photoConsent,
       status: updated.status as UserStatus,
       created_at: updated.createdAt.toISOString(),
@@ -274,7 +275,7 @@ export class UsersService {
       phone: updated.phone,
       branch: updated.branch,
       year: updated.year,
-      photo: updated.photoConsent ? updated.photo : null,
+      photo: resolveAuthorizedPhotoUrl({ photo: updated.photo, photoConsent: updated.photoConsent }),
       photo_consent: updated.photoConsent,
       status: updated.status as UserStatus,
       created_at: updated.createdAt.toISOString(),

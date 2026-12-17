@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Logger,
 } from '@nestjs/common';
+import { resolveAuthorizedPhotoUrl } from '../../common/utils/photo-consent.util.js';
 import {
   createHmac,
   timingSafeEqual,
@@ -194,7 +195,13 @@ export class IdCardService {
       issued_at: user.createdAt.toISOString(),
       valid_until: validUntil.toISOString(),
       qr_token: qrToken,
-      photo_url: user.photo,
+      photo_url: resolveAuthorizedPhotoUrl({
+        photo: user.photo,
+        photoConsent: user.photoConsent,
+        targetUserId: user.id,
+        viewerUserId: userId,
+        allowSelf: true,
+      }),
     };
   }
 

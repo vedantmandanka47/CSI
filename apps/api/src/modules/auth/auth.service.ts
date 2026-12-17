@@ -9,6 +9,7 @@ import {
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { EmailService } from '../../infra/email/email.service.js';
 import { DriveWindowsService } from '../admin/drives/drive-windows.service.js';
+import { resolveAuthorizedPhotoUrl } from '../../common/utils/photo-consent.util.js';
 import {
   SignupPayload,
   LoginPayload,
@@ -346,7 +347,13 @@ export class AuthService {
       full_name: user.name,
       status: user.status as UserStatus,
       enrollment_no: user.enrollmentNo,
-      avatar_url: user.photo,
+      avatar_url: resolveAuthorizedPhotoUrl({
+        photo: user.photo,
+        photoConsent: user.photoConsent,
+        targetUserId: user.id,
+        viewerUserId: user.id,
+        allowSelf: true,
+      }),
       roles,
       permissions,
     };
@@ -564,7 +571,13 @@ export class AuthService {
       full_name: user.name,
       status: user.status as UserStatus,
       enrollment_no: user.enrollmentNo,
-      avatar_url: user.photo,
+      avatar_url: resolveAuthorizedPhotoUrl({
+        photo: user.photo,
+        photoConsent: user.photoConsent,
+        targetUserId: user.id,
+        viewerUserId: user.id,
+        allowSelf: true,
+      }),
       roles,
       permissions,
     };

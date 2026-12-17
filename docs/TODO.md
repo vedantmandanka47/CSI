@@ -893,12 +893,24 @@ This document is the unified, authoritative remediation master plan for the CSI 
   - **Severity:** Medium (Operational Safety)
   - **Completed in Phase A:** Added strict numeric parsing, range validation (1–3650 days), trimming, rejection of non-numeric suffixes (`90days`), negative values, and decimals in `scripts/maintenance/run-retention-purge.ts`. 10/10 unit tests passing in `tests/unit/api/maintenance/retention-purge.spec.ts`.
 
-- [ ] **TASK-043 [MEDIUM] [F32]: Centralize & Unify Photo Consent Verification across All API Surfaces**
+- [x] **TASK-043 [MEDIUM] [F32]: Centralize & Unify Photo Consent Verification across All API Surfaces**
   - **Severity:** Medium (Privacy Leakage)
+  - **Completed:**
+    - Created centralized DPDP photo consent predicate `resolveAuthorizedPhotoUrl` in `apps/api/src/common/utils/photo-consent.util.ts`.
+    - Applied `resolveAuthorizedPhotoUrl` across all user/member photo surfaces:
+      - `WorkspacesService.getWorkspaceDetails` (`apps/api/src/modules/workspaces/workspaces.service.ts`), redacting `avatarUrl` for other committee members unless `photoConsent` is `true` (while allowing self-view).
+      - `UsersService` (`apps/api/src/modules/users/users.service.ts`) across `findAll`, `findById`, `updatePhotoConsent`, and `updateStatus`.
+      - `IdCardService.getIdCard` (`apps/api/src/modules/id-card/id-card.service.ts`), `AuthMiddleware` (`apps/api/src/common/middleware/auth.middleware.ts`), and `AuthService` (`apps/api/src/modules/auth/auth.service.ts`).
+    - Added unit tests in `tests/unit/api/common/utils/photo-consent.util.spec.ts` (5/5 passed) and `tests/unit/api/modules/workspaces/workspaces.service.spec.ts` (7/7 passed).
   - **Affected Files:**
+    - `apps/api/src/common/utils/photo-consent.util.ts` (new)
     - `apps/api/src/modules/users/users.service.ts`
-    - `apps/api/src/modules/id-card/id-card.service.ts`
     - `apps/api/src/modules/workspaces/workspaces.service.ts`
+    - `apps/api/src/modules/id-card/id-card.service.ts`
+    - `apps/api/src/common/middleware/auth.middleware.ts`
+    - `apps/api/src/modules/auth/auth.service.ts`
+    - `tests/unit/api/common/utils/photo-consent.util.spec.ts` (new)
+    - `tests/unit/api/modules/workspaces/workspaces.service.spec.ts`
   - **Problem:** `UsersService` redacts photos when `photoConsent` is false, but ID card, auth middleware, and workspace endpoints return avatars without checking consent.
   - **Remediation Plan:**
     1. Centralize photo redaction predicate: redact photo URLs unless viewer is user themselves, an administrator, or consent is `true`.

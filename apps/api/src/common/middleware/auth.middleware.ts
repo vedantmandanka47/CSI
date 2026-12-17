@@ -3,6 +3,7 @@ import { Request, Response, NextFunction } from 'express';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { hashToken } from '../crypto/tokens.js';
 import { RoleCode, computeEffectivePermissions } from '@csi/shared';
+import { resolveAuthorizedPhotoUrl } from '../utils/photo-consent.util.js';
 
 @Injectable()
 export class AuthMiddleware implements NestMiddleware {
@@ -55,7 +56,13 @@ export class AuthMiddleware implements NestMiddleware {
         full_name: user.name,
         status: user.status,
         enrollment_no: user.enrollmentNo,
-        avatar_url: user.photo,
+        avatar_url: resolveAuthorizedPhotoUrl({
+          photo: user.photo,
+          photoConsent: user.photoConsent,
+          targetUserId: user.id,
+          viewerUserId: user.id,
+          allowSelf: true,
+        }),
         roles,
         permissions,
       };
