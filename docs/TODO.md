@@ -652,10 +652,19 @@ This document is the unified, authoritative remediation master plan for the CSI 
     - `tests/unit/api/common/storage/storage.service.spec.ts`
     - `tests/e2e/certificate-verification.e2e-spec.ts`
 
-- [ ] **TASK-029 [HIGH] [F22]: Durable Distributed Worker Ownership & Leases for Certificate Batch Processor**
+- [x] **TASK-029 [HIGH] [F22]: Durable Distributed Worker Ownership & Leases for Certificate Batch Processor**
   - **Severity:** High (Race Conditions / Overwritten Certificates)
+  - **Completed:**
+    - Added `lockedBy` (`locked_by VARCHAR(100)`) and `lockedAt` (`locked_at TIMESTAMPTZ(6)`) columns and composite index `certificate_batches_status_locked_at_idx` to `CertificateBatch` in `apps/api/prisma/schema.prisma` and migration `20261111000000_certificate_batch_leases` (with `down.sql`).
+    - Updated `CertificateBatchProcessorService` (`apps/api/src/modules/certificates/batches/certificate-batch-processor.service.ts`) with unique per-instance `workerId`, atomic compare-and-swap (CAS) batch claiming (`PENDING`, `PARTIALLY_COMPLETED`, same-worker `PROCESSING`, `lockedAt IS NULL`, or expired lease `lockedAt < NOW() - 5m`), zombie certificate recovery, chunk-level lease heartbeat renewal (`renewLease`), and clean lock release on finalization or unexpected failure.
+    - Implemented NestJS `OnApplicationShutdown` lifecycle hook in `CertificateBatchProcessorService` to reject new batch dispatches/retries during shutdown and drain active workers within the configured timeout.
+    - Added 6 unit tests in `tests/unit/api/modules/certificates/certificate-batch.service.spec.ts` (24/24 passed) covering CAS collision rejection, expired lease takeover, zombie certificate recovery, lease heartbeat loss halt, graceful shutdown drain, and interrupted batch lock release.
   - **Affected Files:**
+    - `apps/api/prisma/schema.prisma`
+    - `apps/api/prisma/migrations/20261111000000_certificate_batch_leases/migration.sql` (new)
+    - `apps/api/prisma/migrations/20261111000000_certificate_batch_leases/down.sql` (new)
     - `apps/api/src/modules/certificates/batches/certificate-batch-processor.service.ts`
+    - `tests/unit/api/modules/certificates/certificate-batch.service.spec.ts`
   - **Problem:** Batch processor uses `setImmediate` and a process-local `activeWorkers` Map. Database batch claiming allows claiming batches in `PROCESSING` status, so two processes or concurrent retries can claim the same batch, overwriting PDFs and invalidating verification hashes.
   - **Remediation Plan:**
     1. Implement compare-and-swap claiming: `UPDATE certificate_batches SET status = 'PROCESSING', locked_by = $1, locked_at = NOW() WHERE id = $2 AND status IN ('PENDING', 'PARTIALLY_COMPLETED')`.

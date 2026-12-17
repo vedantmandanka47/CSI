@@ -1,4 +1,12 @@
-import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  BadRequestException,
+  OnApplicationShutdown,
+} from '@nestjs/common';
+import { hostname } from 'os';
+import { randomUUID } from 'crypto';
 import { PrismaService } from '../../../infra/prisma/prisma.service.js';
 import { CertificateTemplateEngineService } from '../templates/certificate-template-engine.service.js';
 import { CertificateStorageService } from '../storage/certificate-storage.service.js';
@@ -11,11 +19,18 @@ import {
   CertificateBatchResponse,
 } from '@csi/shared';
 
+export const DEFAULT_BATCH_LEASE_TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes
+export const DEFAULT_BATCH_SHUTDOWN_TIMEOUT_MS = 10 * 1000; // 10 seconds
+
 @Injectable()
-export class CertificateBatchProcessorService {
+export class CertificateBatchProcessorService implements OnApplicationShutdown {
   private readonly logger = new Logger(CertificateBatchProcessorService.name);
   private readonly chunkSize = 10;
   private readonly activeWorkers = new Map<string, Promise<void>>();
+  private workerId = `${hostname()}-${process.pid}-${randomUUID().slice(0, 8)}`;
+  private leaseTimeoutMs = DEFAULT_BATCH_LEASE_TIMEOUT_MS;
+  private shutdownTimeoutMs = DEFAULT_BATCH_SHUTDOWN_TIMEOUT_MS;
+  private isShuttingDown = false;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -25,9 +40,62 @@ export class CertificateBatchProcessorService {
   ) {}
 
   /**
+   * Retrieves the current unique worker ID.
+   */
+  getWorkerId(): string {
+    return this.workerId;
+  }
+
+  /**
+   * Overrides worker ID for concurrency / collision testing.
+   */
+  setWorkerIdForTesting(workerId: string): void {
+    this.workerId = workerId;
+  }
+
+  /**
+   * Overrides lease timeout for testing recovery scenarios.
+   */
+  setLeaseTimeoutForTesting(timeoutMs: number): void {
+    this.leaseTimeoutMs = timeoutMs;
+  }
+
+  /**
+   * Overrides shutdown timeout for testing graceful drain.
+   */
+  setShutdownTimeoutForTesting(timeoutMs: number): void {
+    this.shutdownTimeoutMs = timeoutMs;
+  }
+
+  /**
+   * Graceful application shutdown lifecycle hook (DEP-15 / TASK-029).
+   * Refuses new batch dispatch and drains active background workers within shutdown timeout.
+   */
+  async onApplicationShutdown(signal?: string): Promise<void> {
+    this.isShuttingDown = true;
+    const activeCount = this.activeWorkers.size;
+    if (activeCount > 0) {
+      this.logger.log(
+        `Graceful shutdown initiated (${signal || 'SIGTERM'}). Awaiting ${activeCount} active batch worker(s)...`,
+      );
+      const drainPromise = Promise.allSettled(Array.from(this.activeWorkers.values()));
+      const timeoutPromise = new Promise<void>((resolve) =>
+        setTimeout(resolve, this.shutdownTimeoutMs),
+      );
+      await Promise.race([drainPromise, timeoutPromise]);
+      this.logger.log('Active certificate batch workers drained or timed out.');
+    }
+  }
+
+  /**
    * Dispatches asynchronous batch processing in the background without blocking the HTTP request.
    */
   dispatchBatch(batchId: string): void {
+    if (this.isShuttingDown) {
+      this.logger.warn(`Rejecting dispatch of batch '${batchId}': application is shutting down.`);
+      return;
+    }
+
     setImmediate(async () => {
       try {
         await this.processBatch(batchId);
@@ -40,12 +108,17 @@ export class CertificateBatchProcessorService {
 
   /**
    * Executes batch certificate generation in memory-bounded chunks with failure isolation.
-   * If an active worker is already running for the batch, returns the active worker promise.
+   * If an active worker is already running for the batch locally, returns the active worker promise.
    */
   async processBatch(batchId: string): Promise<void> {
+    if (this.isShuttingDown) {
+      this.logger.warn(`Rejecting processBatch for '${batchId}': application is shutting down.`);
+      return;
+    }
+
     const existing = this.activeWorkers.get(batchId);
     if (existing) {
-      this.logger.log(`Batch '${batchId}' is already being processed. Awaiting active worker.`);
+      this.logger.log(`Batch '${batchId}' is already being processed locally. Awaiting active worker.`);
       return existing;
     }
 
@@ -60,25 +133,86 @@ export class CertificateBatchProcessorService {
   }
 
   /**
-   * Internal execution logic for chunked certificate processing.
+   * Renews the distributed worker lease heartbeat in the database.
+   */
+  private async renewLease(batchId: string): Promise<boolean> {
+    try {
+      const res = await this.prisma.certificateBatch.updateMany({
+        where: {
+          id: batchId,
+          status: BatchStatus.PROCESSING,
+          lockedBy: this.workerId,
+        },
+        data: {
+          lockedAt: new Date(),
+        },
+      });
+      return res.count > 0;
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.error(`Failed to renew lease for batch '${batchId}': ${msg}`);
+      return false;
+    }
+  }
+
+  /**
+   * Internal execution logic for chunked certificate processing with durable leases.
    */
   private async executeBatch(batchId: string): Promise<void> {
     try {
-      // 1. Concurrency control: Atomic state transition from 'pending', 'partially_completed', or retry 'processing' to 'processing'
+      const leaseThreshold = new Date(Date.now() - this.leaseTimeoutMs);
+
+      // 1. Concurrency control: Atomic compare-and-swap claiming (TASK-029 / F22)
+      // Claim batch if:
+      //  - status in ('pending', 'partially_completed')
+      //  - OR (status = 'processing' AND lockedBy = this.workerId)
+      //  - OR (status = 'processing' AND lockedAt IS NULL)
+      //  - OR (status = 'processing' AND lockedAt < leaseThreshold [expired lease of crashed worker])
       const updated = await this.prisma.certificateBatch.updateMany({
         where: {
           id: batchId,
-          status: { in: [BatchStatus.PENDING, BatchStatus.PARTIALLY_COMPLETED, BatchStatus.PROCESSING] },
+          OR: [
+            {
+              status: { in: [BatchStatus.PENDING, BatchStatus.PARTIALLY_COMPLETED] },
+            },
+            {
+              status: BatchStatus.PROCESSING,
+              lockedBy: this.workerId,
+            },
+            {
+              status: BatchStatus.PROCESSING,
+              lockedAt: null,
+            },
+            {
+              status: BatchStatus.PROCESSING,
+              lockedAt: { lt: leaseThreshold },
+            },
+          ],
         },
         data: {
           status: BatchStatus.PROCESSING,
+          lockedBy: this.workerId,
+          lockedAt: new Date(),
         },
       });
 
       if (updated.count === 0) {
-        this.logger.log(`Batch '${batchId}' was already picked up or is not in processable state.`);
+        this.logger.log(
+          `Batch '${batchId}' was already claimed by another active worker or is not in processable state.`,
+        );
         return;
       }
+
+      // Recover any zombie processing certificates left by an interrupted predecessor
+      await this.prisma.certificate.updateMany({
+        where: {
+          batchId,
+          status: CertificateStatus.PROCESSING,
+        },
+        data: {
+          status: CertificateStatus.PENDING,
+        },
+      });
 
       const batch = await this.prisma.certificateBatch.findUnique({
         where: { id: batchId },
@@ -93,6 +227,22 @@ export class CertificateBatchProcessorService {
 
       // 2. Process pending certificates in chunks to control memory
       while (true) {
+        if (this.isShuttingDown) {
+          this.logger.warn(
+            `Worker '${this.workerId}' halting batch '${batchId}' processing due to application shutdown.`,
+          );
+          break;
+        }
+
+        // Renew lease heartbeat before processing chunk
+        const leaseRenewed = await this.renewLease(batchId);
+        if (!leaseRenewed) {
+          this.logger.warn(
+            `Worker '${this.workerId}' lost lease for batch '${batchId}'. Halting execution.`,
+          );
+          return;
+        }
+
         const pendingCertificates = await this.prisma.certificate.findMany({
           where: {
             batchId,
@@ -106,6 +256,13 @@ export class CertificateBatchProcessorService {
         }
 
         for (const cert of pendingCertificates) {
+          if (this.isShuttingDown) {
+            this.logger.warn(
+              `Worker '${this.workerId}' interrupted mid-chunk for batch '${batchId}' due to shutdown.`,
+            );
+            break;
+          }
+
           let savedFile: { storagePath: string; fileHash: string; fileSizeBytes: number } | null = null;
           try {
             // Mark certificate processing
@@ -145,7 +302,7 @@ export class CertificateBatchProcessorService {
               custom_placeholders: metadataObj,
             };
 
-            // Render PDF via M11 Pure JS Engine
+            // Render PDF via Pure JS Engine
             const rendered = await this.templateEngine.renderCertificate(
               templateConfig,
               certData,
@@ -194,8 +351,22 @@ export class CertificateBatchProcessorService {
         }
       }
 
-      // 3. Finalize batch summary status
+      // 3. Finalize batch summary status and release lease
       await this.finalizeBatchStatus(batchId);
+    } catch (err: unknown) {
+      const errorMsg = err instanceof Error ? err.message : String(err);
+      this.logger.error(`Batch '${batchId}' execution failed unexpectedly: ${errorMsg}`);
+      // Safely release worker lease so it can be reclaimed/retried
+      await this.prisma.certificateBatch.updateMany({
+        where: { id: batchId, lockedBy: this.workerId },
+        data: {
+          lockedBy: null,
+          lockedAt: null,
+          status: BatchStatus.PARTIALLY_COMPLETED,
+          failureReason: `Worker error: ${errorMsg}`,
+        },
+      }).catch(() => {});
+      throw err;
     } finally {
       this.activeWorkers.delete(batchId);
     }
@@ -205,6 +376,10 @@ export class CertificateBatchProcessorService {
    * Retries all eligible failed certificates within a batch.
    */
   async retryBatch(batchId: string, maxRetries: number = 3): Promise<CertificateBatchResponse> {
+    if (this.isShuttingDown) {
+      throw new BadRequestException('Application is shutting down. Cannot retry batch.');
+    }
+
     const batch = await this.prisma.certificateBatch.findUnique({
       where: { id: batchId },
     });
@@ -241,12 +416,14 @@ export class CertificateBatchProcessorService {
       },
     });
 
-    // Mark batch processing
+    // Mark batch processing and clear lease so it can be claimed
     await this.prisma.certificateBatch.update({
       where: { id: batchId },
       data: {
         status: BatchStatus.PROCESSING,
         failureReason: null,
+        lockedBy: null,
+        lockedAt: null,
       },
     });
 
@@ -257,7 +434,7 @@ export class CertificateBatchProcessorService {
   }
 
   /**
-   * Finalizes the state and progress counts of a completed batch.
+   * Finalizes the state, progress counts, and lease release of a batch.
    */
   private async finalizeBatchStatus(batchId: string): Promise<void> {
     const certificates = await this.prisma.certificate.findMany({
@@ -268,11 +445,20 @@ export class CertificateBatchProcessorService {
     const totalCount = certificates.length;
     const successCount = certificates.filter((c) => c.status === CertificateStatus.GENERATED).length;
     const failedCount = certificates.filter((c) => c.status === CertificateStatus.FAILED).length;
+    const pendingCount = certificates.filter(
+      (c) => c.status === CertificateStatus.PENDING || c.status === CertificateStatus.PROCESSING,
+    ).length;
 
     let finalStatus: BatchStatus = BatchStatus.COMPLETED;
     let failureReason: string | null = null;
+    let completedAt: Date | null = new Date();
 
-    if (failedCount > 0 && successCount > 0) {
+    if (pendingCount > 0) {
+      // Processing was interrupted (e.g., shutdown) before all certificates finished
+      finalStatus = BatchStatus.PARTIALLY_COMPLETED;
+      failureReason = `${pendingCount} of ${totalCount} certificates remain pending.`;
+      completedAt = null;
+    } else if (failedCount > 0 && successCount > 0) {
       finalStatus = BatchStatus.PARTIALLY_COMPLETED;
       failureReason = `${failedCount} of ${totalCount} certificates encountered errors during generation.`;
     } else if (failedCount > 0 && successCount === 0) {
@@ -288,7 +474,9 @@ export class CertificateBatchProcessorService {
         successCount,
         failedCount,
         failureReason,
-        completedAt: new Date(),
+        lockedBy: null,
+        lockedAt: null,
+        completedAt,
       },
     });
   }
@@ -344,4 +532,3 @@ export class CertificateBatchProcessorService {
     };
   }
 }
-

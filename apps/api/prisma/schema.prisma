@@ -350,6 +350,8 @@ model CertificateBatch {
   failedCount     Int           @default(0) @map("failed_count")
   createdById     String        @map("created_by_id") @db.Uuid
   failureReason   String?       @map("failure_reason") @db.Text
+  lockedBy        String?       @map("locked_by") @db.VarChar(100)
+  lockedAt        DateTime?     @map("locked_at") @db.Timestamptz(6)
   createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   completedAt     DateTime?     @map("completed_at") @db.Timestamptz(6)
@@ -360,6 +362,7 @@ model CertificateBatch {
 
   @@index([eventId, status])
   @@index([createdById])
+  @@index([status, lockedAt])
   @@map("certificate_batches")
 }
 

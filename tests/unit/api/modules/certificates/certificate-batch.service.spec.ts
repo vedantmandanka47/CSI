@@ -4,6 +4,7 @@ import {
   BadRequestException,
   ForbiddenException,
   ConflictException,
+  Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../../../../../apps/api/src/infra/prisma/prisma.service.js';
 import {
@@ -401,6 +402,230 @@ describe('Certificate Batch Subsystem (M12 Unit Tests)', () => {
           data: expect.objectContaining({
             status: CertificateStatus.FAILED,
             errorReason: 'Prisma write timeout',
+          }),
+        }),
+      );
+    });
+
+    it('should implement compare-and-swap claiming and skip execution if batch is already claimed by another active worker (F22)', async () => {
+      mockPrisma.certificateBatch.updateMany.mockResolvedValueOnce({ count: 0 }); // CAS claim fails: another worker has the lock
+
+      await batchProcessor.processBatch('batch-already-claimed');
+
+      expect(mockPrisma.certificateBatch.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'batch-already-claimed',
+            OR: expect.arrayContaining([
+              expect.objectContaining({
+                status: { in: [BatchStatus.PENDING, BatchStatus.PARTIALLY_COMPLETED] },
+              }),
+              expect.objectContaining({
+                status: BatchStatus.PROCESSING,
+                lockedBy: batchProcessor.getWorkerId(),
+              }),
+              expect.objectContaining({
+                status: BatchStatus.PROCESSING,
+                lockedAt: null,
+              }),
+              expect.objectContaining({
+                status: BatchStatus.PROCESSING,
+                lockedAt: expect.any(Object),
+              }),
+            ]),
+          }),
+          data: expect.objectContaining({
+            status: BatchStatus.PROCESSING,
+            lockedBy: batchProcessor.getWorkerId(),
+            lockedAt: expect.any(Date),
+          }),
+        }),
+      );
+
+      // No certificates should be queried or rendered when claim fails
+      expect(mockPrisma.certificate.findMany).not.toHaveBeenCalled();
+      expect(mockTemplateEngine.renderCertificate).not.toHaveBeenCalled();
+    });
+
+    it('should claim and process an abandoned batch with an expired lease from a crashed predecessor (F22)', async () => {
+      mockPrisma.certificateBatch.updateMany
+        .mockResolvedValueOnce({ count: 1 }) // CAS claim succeeds on expired lease
+        .mockResolvedValueOnce({ count: 1 }); // renewLease heartbeat succeeds
+
+      mockPrisma.certificate.updateMany.mockResolvedValueOnce({ count: 1 }); // reset zombie cert
+
+      mockPrisma.certificateBatch.findUnique.mockResolvedValue({
+        id: 'batch-expired-lease',
+        templateConfig: CertificateTemplateEngineService.DEFAULT_CSI_PARTICIPATION_TEMPLATE,
+        event: { title: 'Cloud Summit', category: 'Conference' },
+      });
+
+      mockPrisma.certificate.findMany
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ status: CertificateStatus.GENERATED }]);
+
+      mockPrisma.certificateBatch.update.mockResolvedValue({});
+
+      await batchProcessor.processBatch('batch-expired-lease');
+
+      expect(mockPrisma.certificateBatch.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'batch-expired-lease',
+          }),
+          data: expect.objectContaining({
+            status: BatchStatus.PROCESSING,
+            lockedBy: batchProcessor.getWorkerId(),
+            lockedAt: expect.any(Date),
+          }),
+        }),
+      );
+
+      expect(mockPrisma.certificateBatch.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'batch-expired-lease' },
+          data: expect.objectContaining({
+            status: BatchStatus.COMPLETED,
+            lockedBy: null,
+            lockedAt: null,
+          }),
+        }),
+      );
+    });
+
+    it('should acquire lease, reset zombie processing certificates, and record workerId and lockedAt (F22)', async () => {
+      mockPrisma.certificateBatch.updateMany
+        .mockResolvedValueOnce({ count: 1 }) // CAS claim succeeds
+        .mockResolvedValueOnce({ count: 1 }); // renewLease heartbeat succeeds
+
+      mockPrisma.certificate.updateMany.mockResolvedValueOnce({ count: 2 }); // reset zombie certificates
+
+      mockPrisma.certificateBatch.findUnique.mockResolvedValue({
+        id: 'batch-zombie-recovery',
+        templateConfig: CertificateTemplateEngineService.DEFAULT_CSI_PARTICIPATION_TEMPLATE,
+        event: { title: 'AI Symposium', category: 'Symposium' },
+      });
+
+      mockPrisma.certificate.findMany
+        .mockResolvedValueOnce([]) // no pending certificates in chunk loop
+        .mockResolvedValueOnce([{ status: CertificateStatus.GENERATED }]); // finalize query
+
+      mockPrisma.certificateBatch.update.mockResolvedValue({});
+
+      await batchProcessor.processBatch('batch-zombie-recovery');
+
+      // Verify zombie processing certificates were reset to pending upon acquiring lease
+      expect(mockPrisma.certificate.updateMany).toHaveBeenCalledWith({
+        where: {
+          batchId: 'batch-zombie-recovery',
+          status: CertificateStatus.PROCESSING,
+        },
+        data: {
+          status: CertificateStatus.PENDING,
+        },
+      });
+
+      // Verify batch finalized and lease released
+      expect(mockPrisma.certificateBatch.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'batch-zombie-recovery' },
+          data: expect.objectContaining({
+            status: BatchStatus.COMPLETED,
+            lockedBy: null,
+            lockedAt: null,
+          }),
+        }),
+      );
+    });
+
+    it('should halt execution if lease renewal fails during chunk loop (lease lost or preempted) (F22)', async () => {
+      mockPrisma.certificateBatch.updateMany
+        .mockResolvedValueOnce({ count: 1 }) // CAS claim succeeds
+        .mockResolvedValueOnce({ count: 0 }); // renewLease returns 0 (lease lost!)
+
+      mockPrisma.certificate.updateMany.mockResolvedValueOnce({ count: 0 });
+      mockPrisma.certificateBatch.findUnique.mockResolvedValue({
+        id: 'batch-lease-lost',
+        templateConfig: CertificateTemplateEngineService.DEFAULT_CSI_PARTICIPATION_TEMPLATE,
+        event: { title: 'Hackathon', category: 'Competition' },
+      });
+
+      await batchProcessor.processBatch('batch-lease-lost');
+
+      // Worker should have aborted without querying certificates for rendering
+      expect(mockPrisma.certificate.findMany).not.toHaveBeenCalled();
+      expect(mockTemplateEngine.renderCertificate).not.toHaveBeenCalled();
+    });
+
+    it('should gracefully drain active workers on application shutdown and reject new dispatches (DEP-15 / F22)', async () => {
+      // 1. Process a batch normally first
+      mockPrisma.certificateBatch.updateMany
+        .mockResolvedValueOnce({ count: 1 })
+        .mockResolvedValueOnce({ count: 1 });
+      mockPrisma.certificate.updateMany.mockResolvedValueOnce({ count: 0 });
+      mockPrisma.certificateBatch.findUnique.mockResolvedValue({
+        id: 'batch-pre-shutdown',
+        templateConfig: CertificateTemplateEngineService.DEFAULT_CSI_PARTICIPATION_TEMPLATE,
+        event: { title: 'Web Summit', category: 'Seminar' },
+      });
+      mockPrisma.certificate.findMany
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ status: CertificateStatus.GENERATED }]);
+      mockPrisma.certificateBatch.update.mockResolvedValue({});
+
+      await batchProcessor.processBatch('batch-pre-shutdown');
+
+      // 2. Trigger application shutdown hook
+      await batchProcessor.onApplicationShutdown('SIGTERM');
+
+      // 3. New dispatches should be safely rejected
+      const warnSpy = jest.spyOn(Logger.prototype, 'warn');
+      batchProcessor.dispatchBatch('batch-rejected-1');
+      await batchProcessor.processBatch('batch-rejected-2');
+
+      // Verify retryBatch throws BadRequestException
+      await expect(batchProcessor.retryBatch('batch-rejected-3')).rejects.toThrow(
+        BadRequestException,
+      );
+
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining('application is shutting down'),
+      );
+    });
+
+    it('should release lock and mark batch partially completed with completedAt=null if interrupted mid-batch (F22)', async () => {
+      mockPrisma.certificateBatch.updateMany
+        .mockResolvedValueOnce({ count: 1 }) // CAS claim
+        .mockResolvedValueOnce({ count: 1 }); // renewLease
+
+      mockPrisma.certificate.updateMany.mockResolvedValueOnce({ count: 0 });
+      mockPrisma.certificateBatch.findUnique.mockResolvedValue({
+        id: 'batch-interrupted',
+        templateConfig: CertificateTemplateEngineService.DEFAULT_CSI_PARTICIPATION_TEMPLATE,
+        event: { title: 'Robotics Workshop', category: 'Workshop' },
+      });
+
+      mockPrisma.certificate.findMany
+        .mockResolvedValueOnce([]) // chunk loop finishes
+        .mockResolvedValueOnce([
+          { status: CertificateStatus.GENERATED },
+          { status: CertificateStatus.PENDING }, // 1 certificate still pending
+        ]);
+
+      mockPrisma.certificateBatch.update.mockResolvedValue({});
+
+      await batchProcessor.processBatch('batch-interrupted');
+
+      // Assert partially completed with null completedAt and released lock
+      expect(mockPrisma.certificateBatch.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'batch-interrupted' },
+          data: expect.objectContaining({
+            status: BatchStatus.PARTIALLY_COMPLETED,
+            completedAt: null,
+            lockedBy: null,
+            lockedAt: null,
+            failureReason: expect.stringContaining('1 of 2 certificates remain pending'),
           }),
         }),
       );
