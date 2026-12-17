@@ -29,14 +29,10 @@ import {
   ListTodo,
   CheckSquare,
   Image,
-  Upload,
-  Download,
-  Plus,
-  Trash2,
-  Clock,
-  Flag,
-  Filter,
 } from 'lucide-react';
+import { WorkspaceTasksTab } from '@/components/workspaces/workspace-tasks-tab';
+import { WorkspaceChecklistsTab } from '@/components/workspaces/workspace-checklists-tab';
+import { WorkspaceAssetsTab } from '@/components/workspaces/workspace-assets-tab';
 
 interface WorkspacePageProps {
   params: Promise<{ code: string }>;
@@ -741,537 +737,71 @@ export default function CommitteeWorkspacePage({ params }: WorkspacePageProps) {
 
       {/* Tab: Tasks (M16) */}
       {activeTab === 'tasks' && (
-        <div className="mt-8 space-y-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text">
-                <Filter className="h-3.5 w-3.5 text-text-muted" />
-                <span className="font-medium text-text-muted">Status:</span>
-                <select
-                  value={taskFilterStatus}
-                  onChange={(e) => setTaskFilterStatus(e.target.value)}
-                  className="bg-transparent font-medium text-text outline-none"
-                >
-                  <option value="all">All</option>
-                  <option value="todo">To Do</option>
-                  <option value="in_progress">In Progress</option>
-                  <option value="completed">Completed</option>
-                </select>
-              </div>
-
-              <div className="flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text">
-                <Flag className="h-3.5 w-3.5 text-text-muted" />
-                <span className="font-medium text-text-muted">Priority:</span>
-                <select
-                  value={taskFilterPriority}
-                  onChange={(e) => setTaskFilterPriority(e.target.value)}
-                  className="bg-transparent font-medium text-text outline-none"
-                >
-                  <option value="all">All</option>
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                  <option value="urgent">Urgent</option>
-                </select>
-              </div>
-            </div>
-
-            <button
-              onClick={() => setShowNewTaskForm(!showNewTaskForm)}
-              className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-sm hover:opacity-90"
-            >
-              <Plus className="h-4 w-4" />
-              New Task
-            </button>
-          </div>
-
-          {/* New Task Form */}
-          {showNewTaskForm && (
-            <form onSubmit={handleCreateTask} className="rounded-lg border border-border bg-surface p-6 shadow-sm space-y-4">
-              <h3 className="font-display text-md font-bold text-text">Create Committee Task</h3>
-              <div>
-                <label className="block text-xs font-semibold text-text mb-1">Title</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Task title (min 3 chars)"
-                  value={taskTitle}
-                  onChange={(e) => setTaskTitle(e.target.value)}
-                  className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text outline-none focus:border-primary"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-text mb-1">Description (Optional)</label>
-                <textarea
-                  rows={2}
-                  placeholder="Supporting instructions, links, or requirements"
-                  value={taskDesc}
-                  onChange={(e) => setTaskDesc(e.target.value)}
-                  className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text outline-none focus:border-primary"
-                />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-text mb-1">Priority</label>
-                  <select
-                    value={taskPriority}
-                    onChange={(e) => setTaskPriority(e.target.value)}
-                    className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text outline-none"
-                  >
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                    <option value="urgent">Urgent</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-text mb-1">Assignee (Optional)</label>
-                  <select
-                    value={taskAssignee}
-                    onChange={(e) => setTaskAssignee(e.target.value)}
-                    className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text outline-none"
-                  >
-                    <option value="">Unassigned</option>
-                    {workspace.members.map((m) => (
-                      <option key={m.userId} value={m.userId}>
-                        {m.name} ({m.roleName})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-text mb-1">Due Date (Optional)</label>
-                  <input
-                    type="date"
-                    value={taskDueDate}
-                    onChange={(e) => setTaskDueDate(e.target.value)}
-                    className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text outline-none"
-                  />
-                </div>
-              </div>
-              <div className="flex items-center gap-2 pt-2">
-                <button
-                  type="submit"
-                  className="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
-                >
-                  Create Task
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowNewTaskForm(false)}
-                  className="rounded-md border border-border bg-surface px-4 py-2 text-xs font-medium text-text hover:bg-surface-raised"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          )}
-
-          {/* Tasks List */}
-          <div className="space-y-3">
-            {filteredTasks.map((t) => (
-              <div key={t.id} className="rounded-lg border border-border bg-surface p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-sm text-text">{t.title}</span>
-                    <span className="rounded-pill bg-surface-raised px-2 py-0.5 text-[10px] font-semibold text-primary uppercase">
-                      {t.priority}
-                    </span>
-                  </div>
-                  {t.description && <p className="text-xs text-text-muted">{t.description}</p>}
-                  <div className="flex flex-wrap items-center gap-4 text-[11px] text-text-muted pt-1">
-                    {t.assignedTo && <span>Assigned: {t.assignedTo.fullName}</span>}
-                    {t.dueDate && (
-                      <span className="flex items-center gap-1">
-                        <Clock className="h-3 w-3" /> Due {new Date(t.dueDate).toLocaleDateString()}
-                      </span>
-                    )}
-                    <span>Created by {t.createdBy?.fullName}</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 self-start sm:self-auto">
-                  <select
-                    value={t.status}
-                    onChange={(e) => handleUpdateTaskStatus(t.id, e.target.value)}
-                    className="rounded-md border border-border bg-canvas px-2.5 py-1.5 text-xs font-semibold text-primary uppercase"
-                  >
-                    <option value="todo">To Do</option>
-                    <option value="in_progress">In Progress</option>
-                    <option value="completed">Completed</option>
-                    <option value="cancelled">Cancelled</option>
-                  </select>
-                  <button
-                    onClick={() => handleDeleteTask(t.id)}
-                    className="rounded-md p-1.5 text-text-muted hover:text-accent hover:bg-surface-raised"
-                    title="Delete task"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
-
-            {filteredTasks.length === 0 && (
-              <div className="rounded-lg border border-border bg-surface p-8 text-center text-sm text-text-muted">
-                No tasks match the active filters.
-              </div>
-            )}
-          </div>
-        </div>
+        <WorkspaceTasksTab
+          workspace={workspace}
+          filteredTasks={filteredTasks}
+          taskFilterStatus={taskFilterStatus}
+          setTaskFilterStatus={setTaskFilterStatus}
+          taskFilterPriority={taskFilterPriority}
+          setTaskFilterPriority={setTaskFilterPriority}
+          showNewTaskForm={showNewTaskForm}
+          setShowNewTaskForm={setShowNewTaskForm}
+          taskTitle={taskTitle}
+          setTaskTitle={setTaskTitle}
+          taskDesc={taskDesc}
+          setTaskDesc={setTaskDesc}
+          taskPriority={taskPriority}
+          setTaskPriority={setTaskPriority}
+          taskAssignee={taskAssignee}
+          setTaskAssignee={setTaskAssignee}
+          taskDueDate={taskDueDate}
+          setTaskDueDate={setTaskDueDate}
+          onCreateTask={handleCreateTask}
+          onUpdateTaskStatus={handleUpdateTaskStatus}
+          onDeleteTask={handleDeleteTask}
+        />
       )}
 
       {/* Tab: Checklists (M16) */}
       {activeTab === 'checklists' && (
-        <div className="mt-8 space-y-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="font-display text-lg font-bold text-text">Operational Checklists & Protocols</h2>
-              <p className="text-xs text-text-muted">Standard pre-event checklists and verifiable run sign-offs</p>
-            </div>
-            <button
-              onClick={() => setShowNewChecklistForm(!showNewChecklistForm)}
-              className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-sm hover:opacity-90"
-            >
-              <Plus className="h-4 w-4" />
-              New Checklist
-            </button>
-          </div>
-
-          {/* New Checklist Form */}
-          {showNewChecklistForm && (
-            <form onSubmit={handleCreateChecklist} className="rounded-lg border border-border bg-surface p-6 shadow-sm space-y-4">
-              <h3 className="font-display text-md font-bold text-text">Create Operational Protocol</h3>
-              <div>
-                <label className="block text-xs font-semibold text-text mb-1">Checklist Title</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Auditorium Audio/Visual Setup"
-                  value={chkTitle}
-                  onChange={(e) => setChkTitle(e.target.value)}
-                  className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text outline-none focus:border-primary"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-text mb-1">Items (One per line)</label>
-                <textarea
-                  rows={4}
-                  placeholder="Verify HDMI connection to projector&#10;Test stage wireless mics&#10;Confirm lighting presets"
-                  value={chkItemsInput}
-                  onChange={(e) => setChkItemsInput(e.target.value)}
-                  className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text outline-none focus:border-primary font-mono"
-                />
-              </div>
-              <div className="flex items-center gap-2 pt-2">
-                <button
-                  type="submit"
-                  className="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
-                >
-                  Create Checklist
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowNewChecklistForm(false)}
-                  className="rounded-md border border-border bg-surface px-4 py-2 text-xs font-medium text-text hover:bg-surface-raised"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          )}
-
-          {/* Checklists List */}
-          <div className="space-y-6">
-            {checklists.map((chk) => {
-              const progressPct = chk.totalItems > 0 ? Math.round((chk.completedItems / chk.totalItems) * 100) : 0;
-              return (
-                <div key={chk.id} className="rounded-lg border border-border bg-surface p-6 shadow-sm space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-display text-md font-bold text-text">{chk.title}</h3>
-                        {chk.isTemplate && (
-                          <span className="rounded-pill bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary uppercase">
-                            Protocol Template
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-text-muted mt-1">
-                        Progress: {chk.completedItems} of {chk.totalItems} items completed ({progressPct}%)
-                      </p>
-                    </div>
-
-                    <button
-                      onClick={() => handleStartRun(chk.id)}
-                      className="rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text hover:bg-surface-raised"
-                    >
-                      Start Pre-Event Run
-                    </button>
-                  </div>
-
-                  {/* Progress Bar */}
-                  <div className="w-full bg-surface-raised h-2 rounded-pill overflow-hidden">
-                    <div className="bg-primary h-full transition-all duration-300" style={{ width: `${progressPct}%` }} />
-                  </div>
-
-                  {/* Checklist Items */}
-                  <div className="space-y-2 pt-2">
-                    {chk.items.map((item) => (
-                      <div
-                        key={item.id}
-                        onClick={() => handleToggleItem(chk.id, item.id, item.isCompleted)}
-                        className="flex items-center gap-3 p-2.5 rounded-md border border-border bg-canvas cursor-pointer hover:bg-surface-raised transition-colors"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={item.isCompleted}
-                          onChange={() => {}} // handled by parent div click
-                          className="h-4 w-4 rounded border-border text-primary"
-                        />
-                        <span className={`text-xs ${item.isCompleted ? 'line-through text-text-muted' : 'text-text font-medium'}`}>
-                          {item.title}
-                        </span>
-                        {item.completedBy && (
-                          <span className="ml-auto text-[10px] text-text-muted">
-                            Done by {item.completedBy.fullName}
-                          </span>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-
-            {checklists.length === 0 && (
-              <div className="rounded-lg border border-border bg-surface p-8 text-center text-sm text-text-muted">
-                No checklists registered yet. Click &quot;New Checklist&quot; to define an operational protocol.
-              </div>
-            )}
-          </div>
-
-          {/* Checklist Runs Section */}
-          <div className="pt-6 border-t border-border">
-            <h3 className="font-display text-md font-bold text-text mb-4">Pre-Event Runs & Sign-Offs</h3>
-            <div className="space-y-3">
-              {checklistRuns.map((run) => (
-                <div key={run.id} className="rounded-lg border border-border bg-surface p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-sm text-text">{run.checklistTitle}</span>
-                      <span className={`rounded-pill px-2.5 py-0.5 text-[10px] font-semibold uppercase ${
-                        run.status === 'signed_off'
-                          ? 'bg-success/10 text-success'
-                          : 'bg-primary/10 text-primary'
-                      }`}>
-                        {run.status === 'signed_off' ? 'Signed Off' : 'In Progress'}
-                      </span>
-                    </div>
-                    {run.signOffNotes && (
-                      <p className="text-xs text-text-muted italic">&quot;{run.signOffNotes}&quot;</p>
-                    )}
-                    <span className="text-[11px] text-text-muted block">
-                      Started by {run.createdBy?.fullName} on {new Date(run.createdAt).toLocaleDateString()}
-                    </span>
-                  </div>
-
-                  {run.status !== 'signed_off' && isLeadOrExecutive && (
-                    <div>
-                      {activeRunSignOffId === run.id ? (
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="text"
-                            placeholder="Sign-off notes"
-                            value={signOffNotes}
-                            onChange={(e) => setSignOffNotes(e.target.value)}
-                            className="rounded-md border border-border bg-canvas px-2.5 py-1 text-xs text-text outline-none"
-                          />
-                          <button
-                            onClick={() => handleSignOffRun(run.id)}
-                            className="rounded-md bg-success px-3 py-1 text-xs font-semibold text-white hover:opacity-90"
-                          >
-                            Sign Off
-                          </button>
-                          <button
-                            onClick={() => setActiveRunSignOffId(null)}
-                            className="rounded-md border border-border px-2 py-1 text-xs text-text-muted"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          onClick={() => setActiveRunSignOffId(run.id)}
-                          className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90"
-                        >
-                          Sign Off Run
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              ))}
-
-              {checklistRuns.length === 0 && (
-                <p className="text-xs text-text-muted">No runs launched yet.</p>
-              )}
-            </div>
-          </div>
-        </div>
+        <WorkspaceChecklistsTab
+          checklists={checklists}
+          checklistRuns={checklistRuns}
+          isLeadOrExecutive={isLeadOrExecutive}
+          showNewChecklistForm={showNewChecklistForm}
+          setShowNewChecklistForm={setShowNewChecklistForm}
+          chkTitle={chkTitle}
+          setChkTitle={setChkTitle}
+          chkItemsInput={chkItemsInput}
+          setChkItemsInput={setChkItemsInput}
+          activeRunSignOffId={activeRunSignOffId}
+          setActiveRunSignOffId={setActiveRunSignOffId}
+          signOffNotes={signOffNotes}
+          setSignOffNotes={setSignOffNotes}
+          onCreateChecklist={handleCreateChecklist}
+          onStartRun={handleStartRun}
+          onToggleItem={handleToggleItem}
+          onSignOffRun={handleSignOffRun}
+        />
       )}
 
       {/* Tab: Media Assets (M16) */}
       {activeTab === 'assets' && (
-        <div className="mt-8 space-y-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="font-display text-lg font-bold text-text">Media Asset Pipeline</h2>
-              <p className="text-xs text-text-muted">Submit and review promotional posters, banners, and copy</p>
-            </div>
-            <button
-              onClick={() => setShowNewAssetForm(!showNewAssetForm)}
-              className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-sm hover:opacity-90"
-            >
-              <Upload className="h-4 w-4" />
-              Upload Asset
-            </button>
-          </div>
-
-          {/* Upload Asset Form */}
-          {showNewAssetForm && (
-            <form onSubmit={handleUploadAsset} className="rounded-lg border border-border bg-surface p-6 shadow-sm space-y-4">
-              <h3 className="font-display text-md font-bold text-text">Upload Media Asset</h3>
-              <div>
-                <label className="block text-xs font-semibold text-text mb-1">Title</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Annual Symposium Poster"
-                  value={assetTitle}
-                  onChange={(e) => setAssetTitle(e.target.value)}
-                  className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text outline-none focus:border-primary"
-                />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-text mb-1">Category</label>
-                  <select
-                    value={assetCategory}
-                    onChange={(e) => setAssetCategory(e.target.value)}
-                    className="w-full rounded-md border border-border bg-canvas px-3 py-2 text-xs text-text outline-none"
-                  >
-                    <option value="poster">Poster</option>
-                    <option value="banner">Banner</option>
-                    <option value="copy">Promotional Copy</option>
-                    <option value="video_clip">Video Clip</option>
-                    <option value="document">Document / PDF</option>
-                    <option value="other">Other</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-text mb-1">File (PNG, JPEG, PDF, WEBP, MD)</label>
-                  <input
-                    type="file"
-                    required
-                    onChange={handleFileSelect}
-                    className="w-full text-xs text-text file:mr-2 file:py-1 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-surface-raised file:text-primary hover:file:opacity-80"
-                  />
-                </div>
-              </div>
-              <div className="flex items-center gap-2 pt-2">
-                <button
-                  type="submit"
-                  className="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
-                >
-                  Submit to Pipeline
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowNewAssetForm(false)}
-                  className="rounded-md border border-border bg-surface px-4 py-2 text-xs font-medium text-text hover:bg-surface-raised"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          )}
-
-          {/* Assets Grid */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {assets.map((a) => (
-              <div key={a.id} className="rounded-lg border border-border bg-surface p-5 shadow-sm space-y-3 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="rounded-pill bg-surface-raised px-2.5 py-0.5 text-[10px] font-semibold text-primary uppercase">
-                      {a.category}
-                    </span>
-                    <span className={`rounded-pill px-2.5 py-0.5 text-[10px] font-semibold uppercase ${
-                      a.status === 'approved'
-                        ? 'bg-success/10 text-success'
-                        : a.status === 'rejected'
-                        ? 'bg-danger/10 text-danger'
-                        : 'bg-primary/10 text-primary'
-                    }`}>
-                      {a.status}
-                    </span>
-                  </div>
-                  <h3 className="font-display text-md font-bold text-text mt-2">{a.title}</h3>
-                  <p className="text-xs text-text-muted mt-0.5 font-mono truncate">{a.fileName}</p>
-                  <p className="text-[11px] text-text-muted mt-1">
-                    {(a.fileSizeBytes / 1024).toFixed(1)} KB | Uploaded by {a.uploadedBy?.fullName}
-                  </p>
-                  {a.reviewNotes && (
-                    <p className="mt-2 text-xs italic text-text-muted bg-canvas p-2 rounded border border-border">
-                      &quot;{a.reviewNotes}&quot;
-                    </p>
-                  )}
-                </div>
-
-                <div className="pt-3 border-t border-border flex items-center justify-between gap-2">
-                  <a
-                    href={`/api/workspaces/${committeeCode}/assets/${a.id}/download`}
-                    className="flex items-center gap-1.5 rounded-md bg-surface-raised px-3 py-1.5 text-xs font-medium text-text hover:bg-surface-raised/80"
-                  >
-                    <Download className="h-3.5 w-3.5 text-primary" />
-                    Download
-                  </a>
-
-                  {isLeadOrExecutive && a.status !== 'approved' && (
-                    <div className="flex items-center gap-1">
-                      <button
-                        onClick={() => handleReviewAsset(a.id, 'approved')}
-                        className="rounded-md bg-success/10 px-2.5 py-1.5 text-xs font-semibold text-success hover:bg-success/20"
-                      >
-                        Approve
-                      </button>
-                      <button
-                        onClick={() => handleReviewAsset(a.id, 'rejected')}
-                        className="rounded-md bg-danger/10 px-2.5 py-1.5 text-xs font-semibold text-danger hover:bg-danger/20"
-                      >
-                        Reject
-                      </button>
-                    </div>
-                  )}
-
-                  <button
-                    onClick={() => handleDeleteAsset(a.id)}
-                    className="p-1.5 text-text-muted hover:text-accent"
-                    title="Delete asset"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
-
-            {assets.length === 0 && (
-              <div className="col-span-full rounded-lg border border-border bg-surface p-8 text-center text-sm text-text-muted">
-                No media assets in the pipeline. Click Upload Asset to submit creative assets.
-              </div>
-            )}
-          </div>
-        </div>
+        <WorkspaceAssetsTab
+          committeeCode={committeeCode}
+          assets={assets}
+          isLeadOrExecutive={isLeadOrExecutive}
+          showNewAssetForm={showNewAssetForm}
+          setShowNewAssetForm={setShowNewAssetForm}
+          assetTitle={assetTitle}
+          setAssetTitle={setAssetTitle}
+          assetCategory={assetCategory}
+          setAssetCategory={setAssetCategory}
+          onFileSelect={handleFileSelect}
+          onUploadAsset={handleUploadAsset}
+          onReviewAsset={handleReviewAsset}
+          onDeleteAsset={handleDeleteAsset}
+        />
       )}
 
       {/* Tab: Team Roster */}

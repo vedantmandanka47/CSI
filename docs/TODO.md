@@ -1117,18 +1117,15 @@ This document is the unified, authoritative remediation master plan for the CSI 
     - `LICENSE`
   - **Completed:** Replaced the student-tenure lockout clauses in `LICENSE` with an Institutional Proprietary License with CSI GCET SB Faculty Advisor & Executive Committee governance, permitting public audit/evaluation cloning while establishing automatic leadership handover on academic term rollover.
 
-- [ ] **TASK-066 [LOW] [B27 / F54]: Large Page Component Refactoring & SEO Infrastructure**
+- [x] **TASK-066 [LOW] [B27 / F54]: Large Page Component Refactoring & SEO Infrastructure**
   - **Severity:** Low (Maintainability / SEO Discovery)
   - **Affected Files:**
-    - `apps/web/src/app/admin/terms/page.tsx` (>1300 lines)
-    - `apps/web/src/app/workspaces/[code]/page.tsx` (>1300 lines)
-    - `apps/web/src/app/admin/venues/page.tsx` (>1000 lines)
-    - `apps/web/src/app/sitemap.ts` (new)
-    - `apps/web/src/app/robots.ts` (new)
-  - **Problem:** Massive page components mix complex forms, state, dialogs, and network calls, impeding maintainability. Public SEO artifacts are absent.
-  - **Remediation Plan:**
-    1. Split giant pages into focused sub-components and custom hooks.
-    2. Add standard `sitemap.ts` and `robots.ts` for public discoverability.
+    - `apps/web/src/app/sitemap.ts`
+    - `apps/web/src/app/robots.ts`
+    - `apps/web/src/app/admin/venues/page.tsx` & `apps/web/src/components/admin/venues/`
+    - `apps/web/src/app/admin/terms/page.tsx` & `apps/web/src/components/admin/terms/`
+    - `apps/web/src/app/workspaces/[code]/page.tsx` & `apps/web/src/components/workspaces/`
+  - **Completed:** Added Next.js `sitemap.ts` and `robots.ts` for public route discoverability while disallowing private/admin/token-bearing paths, and extracted focused sub-components for `admin/venues/page.tsx` (`VenuesCatalogTab`, `VenueConflictDetectorTab`, `VenueFormModal`), `admin/terms/page.tsx` (`CreateTermModal`, `RolloverWizardModal`, `TermSnapshotModal`, `RolloverHistoryModal`), and `workspaces/[code]/page.tsx` (`WorkspaceTasksTab`, `WorkspaceChecklistsTab`, `WorkspaceAssetsTab`).
 
 ---
 

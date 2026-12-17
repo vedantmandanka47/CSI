@@ -7,56 +7,23 @@ import { apiClient, ApiError } from '@/lib/api-client';
 import {
   VenueDetail,
   ConflictCheckResponse,
-  AvCapability,
-  ALL_AV_CAPABILITIES,
   RoleCode,
   PermissionCode,
 } from '@csi/shared';
 import {
   Building2,
-  MapPin,
-  Users,
-  CheckCircle2,
-  AlertTriangle,
-  XCircle,
   Plus,
-  ArrowRight,
   ShieldAlert,
   Clock,
-  Sparkles,
-  ExternalLink,
-  Edit,
   RefreshCw,
-  Search,
 } from 'lucide-react';
-
-interface VenueFormState {
-  name: string;
-  description: string;
-  building: string;
-  room_number: string;
-  capacity: number;
-  map_url: string;
-  contact: string;
-  notes: string;
-  av_capabilities: string[];
-  is_available: boolean;
-  is_active: boolean;
-}
-
-const defaultVenueForm: VenueFormState = {
-  name: '',
-  description: '',
-  building: 'Main Block',
-  room_number: '',
-  capacity: 100,
-  map_url: '',
-  contact: '',
-  notes: '',
-  av_capabilities: [AvCapability.PROJECTOR, AvCapability.AUDIO_SYSTEM],
-  is_available: true,
-  is_active: true,
-};
+import {
+  VenueFormModal,
+  VenueFormState,
+  defaultVenueForm,
+} from '@/components/admin/venues/venue-form-modal';
+import { VenuesCatalogTab } from '@/components/admin/venues/venues-catalog-tab';
+import { VenueConflictDetectorTab } from '@/components/admin/venues/venue-conflict-detector-tab';
 
 export default function AdminVenuesPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -423,644 +390,66 @@ export default function AdminVenuesPage() {
 
       {/* TAB 1: VENUES CATALOG */}
       {activeTab === 'catalog' && (
-        <div className="mt-6 space-y-6">
-          {/* Filter Bar */}
-          <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-text-muted" />
-              <input
-                type="text"
-                placeholder="Search by name, building, or room number..."
-                value={searchFilter}
-                onChange={(e) => setSearchFilter(e.target.value)}
-                className="w-full rounded-md border border-border bg-surface py-2 pl-9 pr-3 text-xs text-text placeholder:text-text-muted focus:border-primary focus:outline-none"
-              />
-            </div>
-            <div className="flex items-center gap-2">
-              <label className="text-xs font-medium text-text-muted">Building:</label>
-              <select
-                value={buildingFilter}
-                onChange={(e) => setBuildingFilter(e.target.value)}
-                className="rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text focus:border-primary focus:outline-none"
-              >
-                <option value="all">All Buildings</option>
-                <option value="Main Block">Main Block</option>
-                <option value="IT Block">IT Block</option>
-                <option value="Mechanical Block">Mechanical Block</option>
-                <option value="Electrical Block">Electrical Block</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Venues Grid */}
-          {loadingVenues ? (
-            <div className="flex justify-center py-12">
-              <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-            </div>
-          ) : filteredVenues.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border bg-surface p-12 text-center">
-              <Building2 className="mx-auto h-12 w-12 text-text-muted" />
-              <h3 className="mt-3 font-display text-base font-bold text-text">No Venues Found</h3>
-              <p className="mt-1 text-xs text-text-muted">
-                {venues.length === 0
-                  ? 'No campus facilities have been registered yet. Click "Add Venue" to create your first venue.'
-                  : 'No venues match the selected filters.'}
-              </p>
-            </div>
-          ) : (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {filteredVenues.map((v) => (
-                <div
-                  key={v.id}
-                  className={`flex flex-col justify-between rounded-xl border bg-surface p-5 shadow-sm transition-all hover:shadow-md ${
-                    !v.is_active
-                      ? 'border-border/50 opacity-60'
-                      : !v.is_available
-                      ? 'border-warning/30 bg-warning/5'
-                      : 'border-border'
-                  }`}
-                >
-                  <div>
-                    {/* Header: Title & Badges */}
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h3 className="font-display text-base font-bold text-text">{v.name}</h3>
-                        <p className="text-xs text-text-muted">
-                          {v.building} {v.room_number ? `• Room ${v.room_number}` : ''}
-                        </p>
-                      </div>
-                      <div className="flex flex-col items-end gap-1">
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                            v.is_available
-                              ? 'bg-success/10 text-success'
-                              : 'bg-warning/20 text-warning'
-                          }`}
-                        >
-                          {v.is_available ? 'Available' : 'Maintenance'}
-                        </span>
-                        {!v.is_active && (
-                          <span className="rounded-full bg-surface-raised px-2 py-0.5 text-[10px] font-bold text-text-muted">
-                            Archived
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Description */}
-                    {v.description && (
-                      <p className="mt-2 text-xs text-text-muted line-clamp-2">{v.description}</p>
-                    )}
-
-                    {/* Metrics */}
-                    <div className="mt-4 flex items-center gap-4 border-y border-border/50 py-2.5 text-xs text-text">
-                      <div className="flex items-center gap-1.5">
-                        <Users className="h-4 w-4 text-primary" />
-                        <span className="font-semibold">{v.capacity}</span>
-                        <span className="text-text-muted">seats</span>
-                      </div>
-                      {v.map_url && (
-                        <a
-                          href={v.map_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-1 text-primary hover:underline"
-                        >
-                          <MapPin className="h-3.5 w-3.5" />
-                          <span>Campus Map</span>
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
-                      )}
-                    </div>
-
-                    {/* AV Capabilities Badges */}
-                    <div className="mt-3">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-text-muted">
-                        Facilities & AV:
-                      </span>
-                      <div className="mt-1 flex flex-wrap gap-1.5">
-                        {v.av_capabilities.length > 0 ? (
-                          v.av_capabilities.map((cap) => (
-                            <span
-                              key={cap}
-                              className="rounded-md border border-border bg-surface-raised px-2 py-0.5 text-[10px] font-medium text-text capitalize"
-                            >
-                              {cap.replace('_', ' ')}
-                            </span>
-                          ))
-                        ) : (
-                          <span className="text-[10px] italic text-text-muted">Standard seating</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Actions Footer */}
-                  <div className="mt-5 flex items-center justify-between border-t border-border/60 pt-3">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedVenueId(v.id);
-                        setActiveTab('detector');
-                      }}
-                      className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
-                    >
-                      <span>Check Schedule</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleOpenEdit(v)}
-                      className="flex items-center gap-1 rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-text hover:bg-surface-raised shadow-sm"
-                    >
-                      <Edit className="h-3.5 w-3.5 text-text-muted" />
-                      <span>Edit</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <VenuesCatalogTab
+          venues={venues}
+          filteredVenues={filteredVenues}
+          loadingVenues={loadingVenues}
+          searchFilter={searchFilter}
+          setSearchFilter={setSearchFilter}
+          buildingFilter={buildingFilter}
+          setBuildingFilter={setBuildingFilter}
+          onSelectVenueForDetector={(venueId) => {
+            setSelectedVenueId(venueId);
+            setActiveTab('detector');
+          }}
+          onOpenEdit={handleOpenEdit}
+        />
       )}
 
       {/* TAB 2: LIVE CONFLICT DETECTOR & BOOKING */}
       {activeTab === 'detector' && (
-        <div className="mt-6 grid gap-8 lg:grid-cols-12">
-          {/* Left Column: Conflict Verification Engine (5 cols) */}
-          <div className="space-y-6 lg:col-span-5">
-            <div className="rounded-xl border border-border bg-surface p-6 shadow-sm">
-              <h2 className="font-display text-base font-bold text-text flex items-center gap-2">
-                <Clock className="h-5 w-5 text-primary" />
-                <span>Venue Availability Checker</span>
-              </h2>
-              <p className="mt-1 text-xs text-text-muted">
-                Evaluates time-window feasibility against active events before attempting database transactions.
-              </p>
-
-              <div className="mt-5 space-y-4">
-                {/* Venue Select */}
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-text-muted">
-                    Select Venue:
-                  </label>
-                  <select
-                    value={selectedVenueId}
-                    onChange={(e) => {
-                      setSelectedVenueId(e.target.value);
-                      setConflictResult(null);
-                    }}
-                    className="mt-1.5 w-full rounded-md border border-border bg-surface p-2.5 text-xs font-semibold text-text focus:border-primary focus:outline-none"
-                  >
-                    {venues.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.name} ({v.building} • {v.capacity} seats) {!v.is_available ? '⚠️ Under Maintenance' : ''}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Start Time */}
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-text-muted">
-                    Proposed Start Time (ISO):
-                  </label>
-                  <input
-                    type="datetime-local"
-                    value={startTime}
-                    onChange={(e) => {
-                      setStartTime(e.target.value);
-                      setConflictResult(null);
-                    }}
-                    className="mt-1.5 w-full rounded-md border border-border bg-surface p-2 text-xs font-medium text-text focus:border-primary focus:outline-none"
-                  />
-                </div>
-
-                {/* End Time */}
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-text-muted">
-                    Proposed End Time (ISO):
-                  </label>
-                  <input
-                    type="datetime-local"
-                    value={endTime}
-                    onChange={(e) => {
-                      setEndTime(e.target.value);
-                      setConflictResult(null);
-                    }}
-                    className="mt-1.5 w-full rounded-md border border-border bg-surface p-2 text-xs font-medium text-text focus:border-primary focus:outline-none"
-                  />
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => void handleCheckConflict()}
-                  disabled={checkingConflict || !selectedVenueId || !startTime || !endTime}
-                  className="w-full rounded-md bg-primary py-2.5 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:opacity-50"
-                >
-                  {checkingConflict ? 'Querying Availability...' : 'Check Availability'}
-                </button>
-              </div>
-
-              {/* Conflict Error Message */}
-              {conflictError && (
-                <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-danger/30 bg-danger/10 p-3 text-xs text-danger">
-                  <XCircle className="h-4 w-4 flex-shrink-0 mt-0.5" />
-                  <span>{conflictError}</span>
-                </div>
-              )}
-
-              {/* Result Indicator Card */}
-              {conflictResult && (
-                <div
-                  className={`mt-4 rounded-lg border p-4 shadow-sm ${
-                    conflictResult.available
-                      ? 'border-success/30 bg-success/10 text-success'
-                      : 'border-danger/30 bg-danger/10 text-danger'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    {conflictResult.available ? (
-                      <CheckCircle2 className="h-5 w-5 flex-shrink-0" />
-                    ) : (
-                      <AlertTriangle className="h-5 w-5 flex-shrink-0" />
-                    )}
-                    <h4 className="font-display text-sm font-bold">
-                      {conflictResult.available ? 'Venue Available' : 'Double-Booking Conflict Detected'}
-                    </h4>
-                  </div>
-                  <p className="mt-1.5 text-xs text-text">{conflictResult.message}</p>
-
-                  {conflictResult.conflicting_event && (
-                    <div className="mt-3 rounded border border-danger/20 bg-surface p-2.5 text-xs text-text">
-                      <div className="font-semibold text-danger">Existing Event:</div>
-                      <div className="mt-0.5 font-medium">{conflictResult.conflicting_event.title}</div>
-                      <div className="mt-0.5 text-[11px] text-text-muted">
-                        {new Date(conflictResult.conflicting_event.starts_at).toLocaleString()} –{' '}
-                        {new Date(conflictResult.conflicting_event.ends_at).toLocaleString()}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Selected Venue Summary Card */}
-            {selectedVenueObj && (
-              <div className="rounded-xl border border-border bg-surface p-5 shadow-sm text-xs space-y-2">
-                <h4 className="font-display text-xs font-bold uppercase tracking-wider text-text-muted">
-                  Venue Profile: {selectedVenueObj.name}
-                </h4>
-                <div className="flex justify-between py-1 border-b border-border/40">
-                  <span className="text-text-muted">Building & Room:</span>
-                  <span className="font-medium text-text">
-                    {selectedVenueObj.building} {selectedVenueObj.room_number ? `(${selectedVenueObj.room_number})` : ''}
-                  </span>
-                </div>
-                <div className="flex justify-between py-1 border-b border-border/40">
-                  <span className="text-text-muted">Max Capacity:</span>
-                  <span className="font-semibold text-text">{selectedVenueObj.capacity} seats</span>
-                </div>
-                <div className="flex justify-between py-1 border-b border-border/40">
-                  <span className="text-text-muted">Current Status:</span>
-                  <span className={`font-semibold ${selectedVenueObj.is_available ? 'text-success' : 'text-warning'}`}>
-                    {selectedVenueObj.is_available ? 'Operational' : 'Maintenance'}
-                  </span>
-                </div>
-                {selectedVenueObj.notes && (
-                  <div className="pt-1">
-                    <span className="text-text-muted">Internal Notes:</span>
-                    <p className="text-text italic mt-0.5">{selectedVenueObj.notes}</p>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Right Column: Confirmed Booking Terminal (7 cols) */}
-          <div className="space-y-6 lg:col-span-7">
-            <div className="rounded-xl border border-border bg-surface p-6 shadow-sm">
-              <h2 className="font-display text-base font-bold text-text flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-accent" />
-                <span>Schedule Event in Verified Venue</span>
-              </h2>
-              <p className="mt-1 text-xs text-text-muted">
-                Saves directly into PostgreSQL events table. Protected by native exclusion constraint (SQLSTATE 23P01).
-              </p>
-
-              {bookingSuccess && (
-                <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-success/30 bg-success/10 p-4 text-xs text-success">
-                  <CheckCircle2 className="h-5 w-5 flex-shrink-0 mt-0.5" />
-                  <div>
-                    <h4 className="font-bold">Reservation Confirmed</h4>
-                    <p className="mt-0.5 text-text">{bookingSuccess}</p>
-                  </div>
-                </div>
-              )}
-
-              <form onSubmit={handleBookEvent} className="mt-5 space-y-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-semibold text-text">Event Title:</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Linux Kernel Deep Dive"
-                      value={eventTitle}
-                      onChange={(e) => {
-                        setEventTitle(e.target.value);
-                        if (!eventSlug) {
-                          setEventSlug(
-                            e.target.value
-                              .toLowerCase()
-                              .replace(/[^a-z0-9]+/g, '-')
-                              .replace(/^-|-$/g, ''),
-                          );
-                        }
-                      }}
-                      className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-text">Unique URL Slug:</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. linux-kernel-deep-dive"
-                      value={eventSlug}
-                      onChange={(e) => setEventSlug(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-border bg-surface p-2 font-mono text-xs text-text focus:border-primary focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-semibold text-text">Category:</label>
-                    <select
-                      value={eventCategory}
-                      onChange={(e) => setEventCategory(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs font-medium text-text focus:border-primary focus:outline-none"
-                    >
-                      <option value="workshop">Workshop</option>
-                      <option value="seminar">Seminar</option>
-                      <option value="hackathon">Hackathon</option>
-                      <option value="competition">Competition</option>
-                      <option value="tech_talk">Tech Talk</option>
-                      <option value="cultural">Cultural</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-text">
-                      Expected Capacity (Max {selectedVenueObj?.capacity ?? 100}):
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={selectedVenueObj?.capacity ?? 500}
-                      value={eventCapacity}
-                      onChange={(e) => setEventCapacity(parseInt(e.target.value, 10) || 1)}
-                      className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-text">Event Overview:</label>
-                  <textarea
-                    rows={3}
-                    placeholder="Provide an overview of the event..."
-                    value={eventDesc}
-                    onChange={(e) => setEventDesc(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none"
-                  />
-                </div>
-
-                <div className="rounded-lg border border-border/80 bg-surface-raised p-3 text-xs text-text-muted flex items-center justify-between">
-                  <div>
-                    <span className="font-semibold text-text">Assigned Venue:</span>{' '}
-                    {selectedVenueObj?.name ?? 'None'}
-                  </div>
-                  <div>
-                    <span className="font-semibold text-text">Window:</span>{' '}
-                    {startTime ? new Date(startTime).toLocaleDateString() : '—'}
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={bookingEvent || !conflictResult?.available || !eventTitle.trim() || !eventSlug.trim()}
-                  className="w-full rounded-md bg-primary py-3 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2"
-                >
-                  {bookingEvent ? (
-                    'Registering Event...'
-                  ) : !conflictResult ? (
-                    'Verify Availability Above Before Booking'
-                  ) : !conflictResult.available ? (
-                    'Cannot Book: Schedule Conflict Detected'
-                  ) : (
-                    <>
-                      <span>Confirm & Book Venue</span>
-                      <ArrowRight className="h-4 w-4" />
-                    </>
-                  )}
-                </button>
-              </form>
-            </div>
-          </div>
-        </div>
+        <VenueConflictDetectorTab
+          venues={venues}
+          selectedVenueId={selectedVenueId}
+          setSelectedVenueId={setSelectedVenueId}
+          selectedVenueObj={selectedVenueObj}
+          startTime={startTime}
+          setStartTime={setStartTime}
+          endTime={endTime}
+          setEndTime={setEndTime}
+          checkingConflict={checkingConflict}
+          conflictResult={conflictResult}
+          setConflictResult={setConflictResult}
+          conflictError={conflictError}
+          onCheckConflict={handleCheckConflict}
+          eventTitle={eventTitle}
+          setEventTitle={setEventTitle}
+          eventSlug={eventSlug}
+          setEventSlug={setEventSlug}
+          eventCategory={eventCategory}
+          setEventCategory={setEventCategory}
+          eventCapacity={eventCapacity}
+          setEventCapacity={setEventCapacity}
+          eventDesc={eventDesc}
+          setEventDesc={setEventDesc}
+          bookingEvent={bookingEvent}
+          bookingSuccess={bookingSuccess}
+          onBookEvent={handleBookEvent}
+        />
       )}
 
       {/* CREATE / EDIT VENUE MODAL */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-xl border border-border bg-surface p-6 shadow-xl max-h-[90vh] overflow-y-auto">
-            <h3 className="font-display text-lg font-bold text-text">
-              {editingVenueId ? 'Edit Venue Details' : 'Register New Campus Venue'}
-            </h3>
-            <p className="mt-1 text-xs text-text-muted">
-              Add facility specifications, seating capacity, and integrated AV capability tags.
-            </p>
-
-            {modalError && (
-              <div className="mt-4 rounded-md border border-danger/30 bg-danger/10 p-3 text-xs text-danger">
-                {modalError}
-              </div>
-            )}
-
-            <form onSubmit={handleSaveVenue} className="mt-4 space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="block text-xs font-semibold text-text">Venue Name:</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Auditorium A"
-                    value={venueForm.name}
-                    onChange={(e) => setVenueForm({ ...venueForm, name: e.target.value })}
-                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-text">Building / Block:</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Main Block"
-                    value={venueForm.building}
-                    onChange={(e) => setVenueForm({ ...venueForm, building: e.target.value })}
-                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="block text-xs font-semibold text-text">Room Number (Optional):</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. AUD-01 or Lab 202"
-                    value={venueForm.room_number}
-                    onChange={(e) => setVenueForm({ ...venueForm, room_number: e.target.value })}
-                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-text">Maximum Seating Capacity:</label>
-                  <input
-                    type="number"
-                    required
-                    min={1}
-                    value={venueForm.capacity}
-                    onChange={(e) =>
-                      setVenueForm({ ...venueForm, capacity: parseInt(e.target.value, 10) || 1 })
-                    }
-                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-text">Description:</label>
-                <textarea
-                  rows={2}
-                  placeholder="Overview of venue layout, stage, or acoustics..."
-                  value={venueForm.description}
-                  onChange={(e) => setVenueForm({ ...venueForm, description: e.target.value })}
-                  className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none"
-                />
-              </div>
-
-              {/* AV Capabilities Toggle Pills */}
-              <div>
-                <label className="block text-xs font-semibold text-text">
-                  AV & Technical Equipment:
-                </label>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {ALL_AV_CAPABILITIES.map((cap) => {
-                    const isSelected = venueForm.av_capabilities.includes(cap);
-                    return (
-                      <button
-                        key={cap}
-                        type="button"
-                        onClick={() => toggleAvCapability(cap)}
-                        className={`rounded-md border px-2.5 py-1 text-xs font-semibold capitalize transition-colors ${
-                          isSelected
-                            ? 'border-primary bg-primary text-primary-foreground'
-                            : 'border-border bg-surface text-text-muted hover:text-text'
-                        }`}
-                      >
-                        {cap.replace('_', ' ')}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="block text-xs font-semibold text-text">Map Link (URL):</label>
-                  <input
-                    type="url"
-                    placeholder="https://maps.google.com/..."
-                    value={venueForm.map_url}
-                    onChange={(e) => setVenueForm({ ...venueForm, map_url: e.target.value })}
-                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-text">Contact / Caretaker:</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Prof. Shah (Ext 304)"
-                    value={venueForm.contact}
-                    onChange={(e) => setVenueForm({ ...venueForm, contact: e.target.value })}
-                    className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-text">Administrative Notes:</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Key available in Electrical Dept staffroom"
-                  value={venueForm.notes}
-                  onChange={(e) => setVenueForm({ ...venueForm, notes: e.target.value })}
-                  className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-xs text-text focus:border-primary focus:outline-none"
-                />
-              </div>
-
-              {/* Status Toggles */}
-              <div className="grid grid-cols-2 gap-3 border-t border-border pt-3">
-                <label className="flex items-center gap-2 cursor-pointer text-xs text-text">
-                  <input
-                    type="checkbox"
-                    checked={venueForm.is_available}
-                    onChange={(e) => setVenueForm({ ...venueForm, is_available: e.target.checked })}
-                    className="rounded border-border text-primary focus:ring-primary"
-                  />
-                  <span>Operational (Available)</span>
-                </label>
-
-                <label className="flex items-center gap-2 cursor-pointer text-xs text-text">
-                  <input
-                    type="checkbox"
-                    checked={venueForm.is_active}
-                    onChange={(e) => setVenueForm({ ...venueForm, is_active: e.target.checked })}
-                    className="rounded border-border text-primary focus:ring-primary"
-                  />
-                  <span>Active in Registry</span>
-                </label>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="mt-6 flex justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="rounded-md border border-border bg-surface px-4 py-2 text-xs font-semibold text-text hover:bg-surface-raised"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submittingVenue || !venueForm.name.trim() || !venueForm.building.trim()}
-                  className="rounded-md bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:opacity-50"
-                >
-                  {submittingVenue ? 'Saving...' : editingVenueId ? 'Update Venue' : 'Create Venue'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <VenueFormModal
+        isOpen={isModalOpen}
+        editingVenueId={editingVenueId}
+        venueForm={venueForm}
+        setVenueForm={setVenueForm}
+        submittingVenue={submittingVenue}
+        modalError={modalError}
+        onClose={() => setIsModalOpen(false)}
+        onSave={handleSaveVenue}
+        onToggleAvCapability={toggleAvCapability}
+      />
     </main>
   );
 }
