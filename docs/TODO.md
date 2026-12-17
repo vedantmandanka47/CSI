@@ -875,11 +875,15 @@ This document is the unified, authoritative remediation master plan for the CSI 
 
 ### Phase 6: Privacy, Data Protection, DPDP & Retention System
 
-- [ ] **TASK-041 [HIGH] [B05 / CR-004]: Fix Missing `updated_at` Column in Retention Purge SQL**
+- [x] **TASK-041 [HIGH] [B05 / CR-004]: Fix Missing `updated_at` Column in Retention Purge SQL**
   - **Severity:** High (DPDP Privacy Compliance Failure / SQL Error)
+  - **Completed:**
+    - Removed the non-existent `"updated_at" = NOW()` assignment from the raw `UPDATE "event_guests"` SQL query in `scripts/maintenance/run-retention-purge.ts`.
+    - Extracted and exported `executeRetentionPurge(prisma, guestRetentionDays, now)` wrapping session/token/idempotency purge, guest anonymization, and `DPDP_RETENTION_PURGE` audit logging in `prisma.$transaction`.
+    - Added live PostgreSQL E2E integration test in `tests/e2e/retention-purge.e2e-spec.ts` verifying guest anonymization against the migrated `event_guests` schema, retention window boundary preservation, and audit log creation.
   - **Affected Files:**
-    - `scripts/maintenance/run-retention-purge.ts` (line 78)
-    - `apps/api/prisma/migrations/20261030000000_events_and_registrations/migration.sql`
+    - `scripts/maintenance/run-retention-purge.ts`
+    - `tests/e2e/retention-purge.e2e-spec.ts` (new)
   - **Problem:** Retention script executes `UPDATE event_guests ... SET updated_at = NOW()`. The `event_guests` table does not have an `updated_at` column in any migration or Prisma model. The privacy purge fails every time it executes.
   - **Remediation Plan:**
     1. Remove `updated_at = NOW()` from the raw SQL query in `scripts/maintenance/run-retention-purge.ts`.

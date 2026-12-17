@@ -51,6 +51,95 @@ export function validateGuestRetentionDays(rawRetention: string | undefined): nu
   return days;
 }
 
+export interface RetentionPurgeRunResult {
+  sessionsPurged: number;
+  tokensPurged: number;
+  idempotencyKeysPurged: number;
+  guestsAnonymized: number;
+}
+
+/**
+ * Executes the DPDP retention purge and guest anonymization routine atomically.
+ * Removes expired sessions/tokens/idempotency keys, anonymizes concluded event guests,
+ * and records an immutable audit log entry.
+ */
+export async function executeRetentionPurge(
+  prisma: PrismaClient,
+  guestRetentionDays: number,
+  now: Date = new Date(),
+): Promise<RetentionPurgeRunResult> {
+  return prisma.$transaction(async (tx) => {
+    // 1. Purge expired sessions
+    const sessions = await tx.session.deleteMany({
+      where: { expiresAt: { lt: now } },
+    });
+
+    // 2. Purge expired verification tokens & password reset tokens
+    const verifTokens = await tx.verificationToken.deleteMany({
+      where: { expiresAt: { lt: now } },
+    });
+    const pwdTokens = await tx.passwordResetToken.deleteMany({
+      where: { expiresAt: { lt: now } },
+    });
+
+    // 3. Purge expired idempotency keys
+    const idempotency = await tx.idempotencyKey.deleteMany({
+      where: { expiresAt: { lt: now } },
+    });
+
+    // 4. Anonymize concluded event guests (TASK-041 / B05 / CR-004: event_guests has no updated_at column)
+    const cutoffDate = new Date(now.getTime() - guestRetentionDays * 24 * 60 * 60 * 1000);
+    const concludedEvents = await tx.event.findMany({
+      where: { endsAt: { lt: cutoffDate } },
+      select: { id: true },
+    });
+
+    let anonymizedCount = 0;
+    if (concludedEvents.length > 0) {
+      const eventIds = concludedEvents.map((e) => e.id);
+      const updateResult = await tx.$executeRawUnsafe(
+        `UPDATE "event_guests"
+         SET "name" = 'Anonymized Guest',
+             "email" = 'anonymized-' || "id"::text || '@anonymized.local',
+             "college" = 'Anonymized',
+             "phone" = '0000000000',
+             "status" = 'anonymized'
+         WHERE "event_id" = ANY($1::uuid[]) AND "status" != 'anonymized';`,
+        eventIds,
+      );
+      anonymizedCount = updateResult;
+    }
+
+    const tokensPurged = verifTokens.count + pwdTokens.count;
+
+    // 5. Record audit trail
+    await tx.auditLog.create({
+      data: {
+        actorId: null,
+        action: 'DPDP_RETENTION_PURGE',
+        targetType: 'system_retention',
+        targetId: null,
+        afterJson: {
+          trigger: 'system_cron',
+          sessionsPurged: sessions.count,
+          tokensPurged,
+          idempotencyKeysPurged: idempotency.count,
+          guestsAnonymized: anonymizedCount,
+          guestRetentionDays,
+          executedAt: now.toISOString(),
+        },
+      },
+    });
+
+    return {
+      sessionsPurged: sessions.count,
+      tokensPurged,
+      idempotencyKeysPurged: idempotency.count,
+      guestsAnonymized: anonymizedCount,
+    };
+  });
+}
+
 async function main() {
   const rawRetention = process.env.GUEST_RETENTION_DAYS;
   let guestRetentionDays: number;
@@ -70,73 +159,11 @@ async function main() {
   console.log('================================================================\n');
 
   try {
-    const now = new Date();
-
-    // 1. Purge expired sessions
-    const sessions = await prisma.session.deleteMany({
-      where: { expiresAt: { lt: now } },
-    });
-    console.log(`[PASS] Purged ${sessions.count} expired sessions.`);
-
-    // 2. Purge expired verification tokens
-    const verifTokens = await prisma.verificationToken.deleteMany({
-      where: { expiresAt: { lt: now } },
-    });
-    const pwdTokens = await prisma.passwordResetToken.deleteMany({
-      where: { expiresAt: { lt: now } },
-    });
-    console.log(`[PASS] Purged ${verifTokens.count + pwdTokens.count} expired tokens.`);
-
-    // 3. Purge expired idempotency keys
-    const idempotency = await prisma.idempotencyKey.deleteMany({
-      where: { expiresAt: { lt: now } },
-    });
-    console.log(`[PASS] Purged ${idempotency.count} expired idempotency keys.`);
-
-    // 4. Anonymize concluded event guests
-    const cutoffDate = new Date(Date.now() - guestRetentionDays * 24 * 60 * 60 * 1000);
-    const concludedEvents = await prisma.event.findMany({
-      where: { endsAt: { lt: cutoffDate } },
-      select: { id: true },
-    });
-
-    let anonymizedCount = 0;
-    if (concludedEvents.length > 0) {
-      const eventIds = concludedEvents.map((e) => e.id);
-      // Atomic batch update avoiding N+1 queries while maintaining unique constraint on (event_id, email)
-      const updateResult = await prisma.$executeRawUnsafe(
-        `UPDATE "event_guests"
-         SET "name" = 'Anonymized Guest',
-             "email" = 'anonymized-' || "id"::text || '@anonymized.local',
-             "college" = 'Anonymized',
-             "phone" = '0000000000',
-             "status" = 'anonymized',
-             "updated_at" = NOW()
-         WHERE "event_id" = ANY($1::uuid[]) AND "status" != 'anonymized';`,
-        eventIds,
-      );
-      anonymizedCount = updateResult;
-    }
-    console.log(`[PASS] Anonymized ${anonymizedCount} guest registrations.`);
-
-    // 5. Record audit trail
-    await prisma.auditLog.create({
-      data: {
-        actorId: null,
-        action: 'DPDP_RETENTION_PURGE',
-        targetType: 'system_retention',
-        targetId: null,
-        afterJson: {
-          trigger: 'system_cron',
-          sessionsPurged: sessions.count,
-          tokensPurged: verifTokens.count + pwdTokens.count,
-          idempotencyKeysPurged: idempotency.count,
-          guestsAnonymized: anonymizedCount,
-          guestRetentionDays,
-          executedAt: now.toISOString(),
-        },
-      },
-    });
+    const result = await executeRetentionPurge(prisma, guestRetentionDays);
+    console.log(`[PASS] Purged ${result.sessionsPurged} expired sessions.`);
+    console.log(`[PASS] Purged ${result.tokensPurged} expired tokens.`);
+    console.log(`[PASS] Purged ${result.idempotencyKeysPurged} expired idempotency keys.`);
+    console.log(`[PASS] Anonymized ${result.guestsAnonymized} guest registrations.`);
     console.log('[PASS] Audit log entry recorded successfully.');
     console.log('\n[SUCCESS] Retention purge completed without errors.');
   } catch (err) {
