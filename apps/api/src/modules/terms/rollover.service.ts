@@ -538,8 +538,42 @@ export class RolloverService {
 
     const now = new Date();
 
-    // 5. Execute Atomically in Transaction
+    // 5. Execute Atomically in Transaction with Advisory Lock (TASK-037 / F27)
     return await this.prisma.$transaction(async (tx) => {
+      // Acquire transaction-scoped advisory lock to serialize concurrent rollover executions
+      if (typeof tx.$executeRaw === 'function') {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(74281903);`;
+      }
+
+      // Re-verify term states under lock to prevent TOCTOU double-rollover races
+      const lockedToTerm = await tx.academicTerm.findUnique({
+        where: { id: toTerm.id },
+      });
+      if (!lockedToTerm || lockedToTerm.status === TermStatus.ARCHIVED) {
+        throw new BadRequestException({
+          code: ErrorCode.ROLLOVER_INVALID_TRANSITION,
+          message: `Target academic term "${toTerm.code}" is archived or missing`,
+        });
+      }
+      if (lockedToTerm.isCurrent && lockedToTerm.status === TermStatus.ACTIVE) {
+        throw new ConflictException({
+          code: ErrorCode.ROLLOVER_ALREADY_EXECUTED,
+          message: `Target academic term "${toTerm.code}" is already active and current`,
+        });
+      }
+
+      if (fromTerm) {
+        const lockedFromTerm = await tx.academicTerm.findUnique({
+          where: { id: fromTerm.id },
+        });
+        if (!lockedFromTerm || lockedFromTerm.status === TermStatus.ARCHIVED) {
+          throw new ConflictException({
+            code: ErrorCode.ROLLOVER_ALREADY_EXECUTED,
+            message: `Outgoing academic term "${fromTerm.code}" is already archived`,
+          });
+        }
+      }
+
       let outgoingRolesClosedCount = 0;
       let graduatingMembersCount = 0;
       let tasksArchivedCount = 0;

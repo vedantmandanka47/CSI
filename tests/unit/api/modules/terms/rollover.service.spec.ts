@@ -145,6 +145,7 @@ describe('RolloverService', () => {
       auditLog: {
         create: jest.fn().mockResolvedValue({ id: 'log-uuid-1' }),
       },
+      $executeRaw: jest.fn().mockResolvedValue(1),
       $transaction: jest.fn((callback) => callback(prisma)),
     };
 
@@ -510,6 +511,41 @@ describe('RolloverService', () => {
           data: expect.objectContaining({ action: 'term.rollover_executed' }),
         }),
       );
+      expect(prisma.$executeRaw).toHaveBeenCalled();
+    });
+
+    it('acquires advisory lock and aborts with ConflictException if target term became active concurrently under lock (TASK-037 / F27)', async () => {
+      let toTermCalls = 0;
+      prisma.academicTerm.findUnique.mockImplementation(
+        ({ where }: { where: { id: string } }) => {
+          if (where.id === mockToTerm.id) {
+            toTermCalls++;
+            // First check (pre-tx) sees DRAFT; second check (under lock) sees ACTIVE+isCurrent
+            return Promise.resolve(
+              toTermCalls === 1
+                ? mockToTerm
+                : { ...mockToTerm, status: TermStatus.ACTIVE, isCurrent: true },
+            );
+          }
+          if (where.id === mockFromTerm.id) return Promise.resolve(mockFromTerm);
+          return Promise.resolve(null);
+        },
+      );
+
+      await expect(
+        service.executeRollover('admin-uuid', {
+          fromTermId: mockFromTerm.id,
+          toTermId: mockToTerm.id,
+          confirmationCode: 'CONFIRM_ROLLOVER_2026-2027',
+          password: mockAdminPassword,
+          archiveOpenTasks: true,
+          transitionGraduatingMembers: true,
+          incomingAppointments: [],
+        }),
+      ).rejects.toThrow(ConflictException);
+
+      expect(prisma.$executeRaw).toHaveBeenCalled();
+      expect(prisma.termRollover.create).not.toHaveBeenCalled();
     });
 
     it('strictly scopes role closures, graduating rosters, and task archival to outgoing term (TASK-036 / F26)', async () => {

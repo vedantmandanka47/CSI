@@ -789,11 +789,18 @@ This document is the unified, authoritative remediation master plan for the CSI 
     2. Cancel only tasks belonging to the outgoing term.
     3. Preview exact IDs before execution.
 
-- [ ] **TASK-037 [HIGH] [F27]: Rollover Concurrency Locking & Database Single-Current-Term Invariant**
+- [x] **TASK-037 [HIGH] [F27]: Rollover Concurrency Locking & Database Single-Current-Term Invariant**
   - **Severity:** High (Race Condition / Multiple Active Terms)
+  - **Completed:**
+    - Added PostgreSQL partial unique index `uq_terms_single_current` (`CREATE UNIQUE INDEX IF NOT EXISTS "uq_terms_single_current" ON "academic_terms" ("is_current") WHERE "is_current" = true`) in migration `20261112000000_single_current_term_invariant` (with `down.sql`).
+    - Updated `RolloverService.executeRollover` (`apps/api/src/modules/terms/rollover.service.ts`) to acquire a transaction-scoped PostgreSQL advisory lock (`SELECT pg_advisory_xact_lock(74281903)`) inside `prisma.$transaction` and re-verify source/target term states under the lock to prevent concurrent double-rollover TOCTOU races.
+    - Added unit test in `tests/unit/api/modules/terms/rollover.service.spec.ts` (17/17 passed) and live PostgreSQL E2E test in `tests/e2e/term-rollover.e2e-spec.ts` (20/20 passed) verifying advisory lock acquisition, concurrent rollover rejection, and database-level enforcement of `uq_terms_single_current`.
   - **Affected Files:**
+    - `apps/api/prisma/migrations/20261112000000_single_current_term_invariant/migration.sql` (new)
+    - `apps/api/prisma/migrations/20261112000000_single_current_term_invariant/down.sql` (new)
     - `apps/api/src/modules/terms/rollover.service.ts`
-    - `apps/api/prisma/schema.prisma`
+    - `tests/unit/api/modules/terms/rollover.service.spec.ts`
+    - `tests/e2e/term-rollover.e2e-spec.ts`
   - **Problem:** Concurrent rollover executions can race on which term is set active. Database schema lacks a partial unique index ensuring only one term has `is_current = true`.
   - **Remediation Plan:**
     1. Add PostgreSQL partial unique index: `CREATE UNIQUE INDEX uq_terms_single_current ON academic_terms (is_current) WHERE is_current = true`.

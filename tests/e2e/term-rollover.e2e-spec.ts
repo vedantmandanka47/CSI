@@ -677,5 +677,21 @@ describe('Annual Term Rollover & Archival (E2E) (M17)', () => {
       expect(res.body.data[0].toTermCode).toBe('2027-2028');
       expect(res.body.data[0].status).toBe('completed');
     });
+
+    it('enforces single-current-term database invariant via uq_terms_single_current partial unique index (TASK-037 / F27)', async () => {
+      await expect(
+        prisma.academicTerm.create({
+          data: {
+            name: 'Duplicate Current Term',
+            code: '2029-2030',
+            startDate: new Date('2029-06-01T00:00:00Z'),
+            endDate: new Date('2030-05-31T23:59:59Z'),
+            status: TermStatus.ACTIVE,
+            isCurrent: true,
+            createdById: adminUserId,
+          },
+        }),
+      ).rejects.toThrow(/uq_terms_single_current|Unique constraint/i);
+    });
   });
 });
