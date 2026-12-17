@@ -41,7 +41,7 @@ describe('GlobalExceptionFilter (ARCH-15, Section 14.1)', () => {
     filter.catch(exception, mockHost);
 
     expect(mockResponse.status).toHaveBeenCalledWith(404);
-    expect(mockResponse.setHeader).toHaveBeenCalledWith('Cache-Control', 'no-store');
+    expect(mockResponse.setHeader).toHaveBeenCalledWith('Cache-Control', 'no-store, private');
     expect(mockResponse.json).toHaveBeenCalledWith({
       error: {
         code: ErrorCode.NOT_FOUND,
@@ -142,6 +142,35 @@ describe('GlobalExceptionFilter (ARCH-15, Section 14.1)', () => {
     filter.catch(exception, mockHost);
 
     expect(mockResponse.setHeader).toHaveBeenCalledWith('X-Request-Id', 'custom-trace-id-1234');
+  });
+
+  it('maps Prisma P2002, P2025, P2003, and P2023 errors to clean HTTP responses (TASK-058)', () => {
+    filter.catch({ code: 'P2002', message: 'Unique constraint failed' }, mockHost);
+    expect(mockResponse.status).toHaveBeenCalledWith(409);
+    expect(mockResponse.json).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        error: expect.objectContaining({ code: ErrorCode.CONFLICT }),
+      }),
+    );
+
+    filter.catch({ code: 'P2025', message: 'Record not found' }, mockHost);
+    expect(mockResponse.status).toHaveBeenCalledWith(404);
+    expect(mockResponse.json).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        error: expect.objectContaining({ code: ErrorCode.NOT_FOUND }),
+      }),
+    );
+
+    filter.catch({ code: 'P2003', message: 'Foreign key constraint failed' }, mockHost);
+    expect(mockResponse.status).toHaveBeenCalledWith(400);
+
+    filter.catch({ code: 'P2023', message: 'Inconsistent column data' }, mockHost);
+    expect(mockResponse.status).toHaveBeenCalledWith(400);
+    expect(mockResponse.json).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        error: expect.objectContaining({ code: ErrorCode.VALIDATION_ERROR }),
+      }),
+    );
   });
 });
 

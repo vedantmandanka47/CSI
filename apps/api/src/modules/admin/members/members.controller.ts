@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Param,
+  ParseUUIDPipe,
   Query,
   Body,
   BadRequestException,
@@ -47,7 +48,7 @@ export class MembersController {
   @HttpCode(HttpStatus.OK)
   @RequirePermission(PermissionCode.ROSTER_MANAGE)
   async approveApplication(
-    @Param('id') userId: string,
+    @Param('id', ParseUUIDPipe) userId: string,
     @ReqUser() currentUser: CurrentUser,
   ) {
     const data = await this.memberAdminService.approveApplication(userId, currentUser.id);
@@ -64,7 +65,7 @@ export class MembersController {
   @HttpCode(HttpStatus.OK)
   @RequirePermission(PermissionCode.ROSTER_MANAGE)
   async rejectApplication(
-    @Param('id') userId: string,
+    @Param('id', ParseUUIDPipe) userId: string,
     @Body() rawBody: unknown,
     @ReqUser() currentUser: CurrentUser,
   ) {

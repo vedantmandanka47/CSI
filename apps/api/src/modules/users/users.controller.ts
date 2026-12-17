@@ -3,6 +3,7 @@ import {
   Get,
   Patch,
   Param,
+  ParseUUIDPipe,
   Query,
   Body,
   ForbiddenException,
@@ -31,7 +32,7 @@ export class UsersController {
 
   @RequirePermission(PermissionCode.ROSTER_MANAGE)
   @Get(':id')
-  async getUserById(@Param('id') id: string) {
+  async getUserById(@Param('id', ParseUUIDPipe) id: string) {
     const user = await this.usersService.findById(id);
     return { data: user };
   }
@@ -39,7 +40,7 @@ export class UsersController {
   @RequirePermission(PermissionCode.ROSTER_MANAGE)
   @Patch(':id/status')
   async updateUserStatus(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() rawBody: unknown,
     @ReqUser() currentUser: CurrentUser,
   ) {
@@ -51,7 +52,7 @@ export class UsersController {
   @Authenticated()
   @Patch(':id/photo-consent')
   async updatePhotoConsent(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() rawBody: unknown,
     @ReqUser() currentUser: CurrentUser,
   ) {

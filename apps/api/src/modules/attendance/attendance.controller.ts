@@ -4,6 +4,7 @@ import {
   Post,
   Body,
   Param,
+  ParseUUIDPipe,
   HttpCode,
   HttpStatus,
   BadRequestException,
@@ -33,7 +34,7 @@ export class AttendanceController {
    */
   @Get('events/:eventId/attendance-sessions')
   @RequirePermission(PermissionCode.ATTENDANCE_TAKE)
-  async listSessions(@Param('eventId') eventId: string) {
+  async listSessions(@Param('eventId', ParseUUIDPipe) eventId: string) {
     const data = await this.attendanceService.listSessions(eventId);
     return { data };
   }
@@ -44,7 +45,7 @@ export class AttendanceController {
   @Post('events/:eventId/attendance-sessions')
   @RequirePermission(PermissionCode.ATTENDANCE_MANAGE)
   async createSession(
-    @Param('eventId') eventId: string,
+    @Param('eventId', ParseUUIDPipe) eventId: string,
     @Body() rawBody: unknown,
     @ReqUser() currentUser: CurrentUser,
   ) {
@@ -70,7 +71,7 @@ export class AttendanceController {
    */
   @Get('attendance/sessions/:sessionId')
   @RequirePermission(PermissionCode.ATTENDANCE_TAKE)
-  async getSession(@Param('sessionId') sessionId: string) {
+  async getSession(@Param('sessionId', ParseUUIDPipe) sessionId: string) {
     const data = await this.attendanceService.getSession(sessionId);
     return { data };
   }
@@ -81,7 +82,7 @@ export class AttendanceController {
   @Post('attendance/sessions/:sessionId/toggle')
   @RequirePermission(PermissionCode.ATTENDANCE_MANAGE)
   async toggleSession(
-    @Param('sessionId') sessionId: string,
+    @Param('sessionId', ParseUUIDPipe) sessionId: string,
     @ReqUser() currentUser: CurrentUser,
   ) {
     const data = await this.attendanceService.toggleSession(sessionId, currentUser.id);

@@ -4,6 +4,7 @@ import {
   Post,
   Put,
   Param,
+  ParseUUIDPipe,
   Query,
   Body,
   BadRequestException,
@@ -52,7 +53,7 @@ export class VenuesController {
   @Public()
   @Get(':id')
   async getVenueById(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @ReqUser() currentUser?: CurrentUser,
   ) {
     const isAdmin =
@@ -89,7 +90,7 @@ export class VenuesController {
   @Put(':id')
   @RequirePermission(PermissionCode.VENUE_BOOK)
   async updateVenue(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() rawBody: unknown,
     @ReqUser() currentUser: CurrentUser,
   ) {

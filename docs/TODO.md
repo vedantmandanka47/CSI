@@ -1045,16 +1045,14 @@ This document is the unified, authoritative remediation master plan for the CSI 
 
 ### Phase 9: Comprehensive API Validation, Error Handling & Client Resilience
 
-- [ ] **TASK-058 [MEDIUM] [F45]: Centralized UUID Validation Pipes & Standardized API Error Envelopes**
+- [x] **TASK-058 [MEDIUM] [F45]: Centralized UUID Validation Pipes & Standardized API Error Envelopes**
   - **Severity:** Medium (Input Validation / 500 Error Leakage)
   - **Affected Files:**
+    - `apps/api/src/common/filters/global-exception.filter.ts`
     - `apps/api/src/modules/events/events.controller.ts`
     - `apps/api/src/modules/workspaces/workspaces.controller.ts`
-    - `apps/api/src/common/filters/global-exception.filter.ts`
-  - **Problem:** Many controllers pass raw route params into Prisma queries without `ParseUUIDPipe`. Malformed IDs trigger database driver exceptions that surface as 500 errors.
-  - **Remediation Plan:**
-    1. Add `ParseUUIDPipe` to all UUID route parameters across all controllers.
-    2. Map known database constraint errors (e.g. `P2002`, `P2025`) to clean 400/404/409 HTTP exceptions.
+    - All UUID-parameterized controllers (`drives`, `members`, `attendance`, `certificates`, `public-verification`, `passports`, `terms`, `users`, `venues`)
+  - **Completed:** Added `ParseUUIDPipe` to all UUID route parameters across 11 controllers (preserving non-UUID slug/code params like `events/:slug` and `verify/:code`), mapped Prisma known request errors (`P2002` -> `409`, `P2025` -> `404`, `P2003`/`P2023`/`P2000` -> `400`) in `GlobalExceptionFilter`, and added unit tests in `tests/unit/api/common/filters/global-exception.filter.spec.ts`.
 
 - [ ] **TASK-059 [MEDIUM] [F46]: Role Tenure & Membership Expiry Unification across API Surfaces**
   - **Severity:** Medium (Inconsistent Identity Representation)

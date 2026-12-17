@@ -5,6 +5,7 @@ import {
   Patch,
   Delete,
   Param,
+  ParseUUIDPipe,
   Body,
   BadRequestException,
   HttpCode,
@@ -64,7 +65,7 @@ export class TermsController {
    */
   @Get('terms/:id')
   @RequirePermission(PermissionCode.ROSTER_MANAGE)
-  async getTermById(@Param('id') id: string) {
+  async getTermById(@Param('id', ParseUUIDPipe) id: string) {
     return this.termsService.getTermById(id);
   }
 
@@ -75,7 +76,7 @@ export class TermsController {
   @RequirePermission(PermissionCode.ROSTER_MANAGE)
   async updateTerm(
     @ReqUser() user: CurrentUser,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() body: unknown,
   ) {
     const parseResult = UpdateAcademicTermSchema.safeParse(body);
@@ -97,7 +98,7 @@ export class TermsController {
   @RequirePermission(PermissionCode.ROSTER_MANAGE)
   async deleteTerm(
     @ReqUser() user: CurrentUser,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.termsService.deleteTerm(user.id, id);
   }
@@ -107,7 +108,7 @@ export class TermsController {
    */
   @Get('terms/:id/snapshot')
   @RequirePermission(PermissionCode.ROSTER_MANAGE)
-  async getTermSnapshot(@Param('id') id: string) {
+  async getTermSnapshot(@Param('id', ParseUUIDPipe) id: string) {
     return this.rolloverService.getTermSnapshot(id);
   }
 

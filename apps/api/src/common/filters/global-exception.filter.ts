@@ -76,6 +76,11 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         code = this.httpStatusToErrorCode(status);
         message = rawErr.message || message;
       }
+    } else if (this.isPrismaKnownRequestError(exception)) {
+      const mapped = this.mapPrismaError(exception.code);
+      status = mapped.status;
+      code = mapped.code;
+      message = mapped.message;
     } else {
       // 500 Server error — log full error internally with requestId, never leak stack trace to client
       this.logger.error(
@@ -116,6 +121,61 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         return ErrorCode.ASSET_FILE_TOO_LARGE;
       default:
         return ErrorCode.INTERNAL_SERVER_ERROR;
+    }
+  }
+
+  private isPrismaKnownRequestError(exception: unknown): exception is { code: string } {
+    return (
+      typeof exception === 'object' &&
+      exception !== null &&
+      'code' in exception &&
+      typeof (exception as Record<string, unknown>).code === 'string' &&
+      /^P2\d{3}$/.test((exception as Record<string, unknown>).code as string)
+    );
+  }
+
+  private mapPrismaError(prismaCode: string): {
+    status: number;
+    code: string;
+    message: string;
+  } {
+    switch (prismaCode) {
+      case 'P2002':
+        return {
+          status: HttpStatus.CONFLICT,
+          code: ErrorCode.CONFLICT,
+          message: 'A record with the provided unique value already exists.',
+        };
+      case 'P2025':
+        return {
+          status: HttpStatus.NOT_FOUND,
+          code: ErrorCode.NOT_FOUND,
+          message: 'Requested resource was not found.',
+        };
+      case 'P2003':
+        return {
+          status: HttpStatus.BAD_REQUEST,
+          code: ErrorCode.VALIDATION_ERROR,
+          message: 'Invalid reference: related resource does not exist.',
+        };
+      case 'P2023':
+        return {
+          status: HttpStatus.BAD_REQUEST,
+          code: ErrorCode.VALIDATION_ERROR,
+          message: 'Invalid identifier format.',
+        };
+      case 'P2000':
+        return {
+          status: HttpStatus.BAD_REQUEST,
+          code: ErrorCode.VALIDATION_ERROR,
+          message: 'Provided value exceeds maximum allowed length.',
+        };
+      default:
+        return {
+          status: HttpStatus.BAD_REQUEST,
+          code: ErrorCode.VALIDATION_ERROR,
+          message: 'Database request constraint violation.',
+        };
     }
   }
 }

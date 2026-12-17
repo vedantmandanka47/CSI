@@ -4,6 +4,7 @@ import {
   Post,
   Put,
   Param,
+  ParseUUIDPipe,
   Query,
   Body,
   Req,
@@ -86,7 +87,7 @@ export class EventsController {
   @Public()
   @Get(':id/ics')
   async getSingleEventIcs(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Res() res: Response,
   ) {
     const { ics, slug } = await this.eventsService.generateEventIcs(id);
@@ -120,7 +121,7 @@ export class EventsController {
   @Post(':id/register')
   @HttpCode(HttpStatus.OK)
   async registerMember(
-    @Param('id') eventId: string,
+    @Param('id', ParseUUIDPipe) eventId: string,
     @ReqUser() currentUser: CurrentUser,
     @Body() body: { notes?: string },
   ): Promise<{ data: RegistrationResponse }> {
@@ -137,7 +138,7 @@ export class EventsController {
   @Post(':id/guests')
   @HttpCode(HttpStatus.OK)
   async registerGuest(
-    @Param('id') eventId: string,
+    @Param('id', ParseUUIDPipe) eventId: string,
     @Body() rawBody: unknown,
     @Req() req: Request,
   ): Promise<{ data: RegistrationResponse }> {
@@ -164,7 +165,7 @@ export class EventsController {
   @Post(':id/cancel')
   @HttpCode(HttpStatus.OK)
   async cancelRegistration(
-    @Param('id') eventId: string,
+    @Param('id', ParseUUIDPipe) eventId: string,
     @ReqUser() currentUser: CurrentUser,
   ): Promise<{ message: string; promoted_waitlist_id?: string }> {
     return this.eventsService.cancelRegistration(eventId, currentUser.id);
@@ -223,7 +224,7 @@ export class EventsController {
   @Put(':id')
   @RequirePermission(PermissionCode.EVENT_EDIT)
   async updateEvent(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() rawBody: unknown,
     @ReqUser() currentUser: CurrentUser,
   ) {

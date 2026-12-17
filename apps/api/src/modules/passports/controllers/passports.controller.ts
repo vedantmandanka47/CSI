@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Param,
+  ParseUUIDPipe,
   Body,
   Res,
   Req,
@@ -63,7 +64,7 @@ export class PassportsController {
   @Authenticated()
   @Get('user/:userId')
   async getStudentPassport(
-    @Param('userId') userId: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
     @ReqUser() currentUser: CurrentUser,
   ): Promise<StudentPassportResponse> {
     const isOwner = currentUser.id === userId;
@@ -89,7 +90,7 @@ export class PassportsController {
   @Authenticated()
   @Post('user/:userId/export')
   async exportStudentPassport(
-    @Param('userId') userId: string,
+    @Param('userId', ParseUUIDPipe) userId: string,
     @ReqUser() currentUser: CurrentUser,
     @Res() res: Response,
   ) {
@@ -128,7 +129,7 @@ export class PassportsController {
   @Authenticated()
   @Get('download/:id')
   async downloadPassportById(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @ReqUser() currentUser: CurrentUser,
     @Res() res: Response,
   ) {
@@ -154,7 +155,7 @@ export class PassportsController {
   @RequirePermission(PermissionCode.CERT_GENERATE)
   @Post(':id/revoke')
   async revokePassport(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() body: unknown,
     @ReqUser() currentUser: CurrentUser,
     @Req() req: Request,

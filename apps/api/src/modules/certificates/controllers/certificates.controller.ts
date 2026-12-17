@@ -4,6 +4,7 @@ import {
   Post,
   Body,
   Param,
+  ParseUUIDPipe,
   Query,
   Headers,
   Req,
@@ -235,7 +236,7 @@ export class CertificatesController {
    */
   @RequirePermission(PermissionCode.CERT_GENERATE)
   @Get('batches/:id')
-  async getBatchDetails(@Param('id') id: string) {
+  async getBatchDetails(@Param('id', ParseUUIDPipe) id: string) {
     return this.issuanceService.getBatchDetails(id);
   }
 
@@ -245,7 +246,7 @@ export class CertificatesController {
   @RequirePermission(PermissionCode.CERT_GENERATE)
   @Get('batches/:id/certificates')
   async listBatchCertificates(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
@@ -260,7 +261,7 @@ export class CertificatesController {
   @RequirePermission(PermissionCode.CERT_GENERATE)
   @Post('batches/:id/retry')
   async retryBatch(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() body: unknown,
   ) {
     const parseResult = RetryBatchInputSchema.safeParse(body || {});
@@ -292,7 +293,7 @@ export class CertificatesController {
   @Authenticated()
   @Get(':id/download')
   async downloadCertificate(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @ReqUser() currentUser: CurrentUser,
     @Res() res: Response,
   ) {

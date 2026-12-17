@@ -5,6 +5,7 @@ import {
   Patch,
   Delete,
   Param,
+  ParseUUIDPipe,
   Query,
   Body,
   Req,
@@ -154,7 +155,7 @@ export class WorkspacesController {
   async getTaskById(
     @ReqUser() currentUser: CurrentUser,
     @Param('committeeCode') committeeCode: string,
-    @Param('taskId') taskId: string,
+    @Param('taskId', ParseUUIDPipe) taskId: string,
   ): Promise<TaskResponse> {
     const roles = currentUser.roles as RoleCode[];
     return this.tasksService.getTaskById(currentUser.id, roles, committeeCode, taskId);
@@ -164,7 +165,7 @@ export class WorkspacesController {
   async updateTask(
     @ReqUser() currentUser: CurrentUser,
     @Param('committeeCode') committeeCode: string,
-    @Param('taskId') taskId: string,
+    @Param('taskId', ParseUUIDPipe) taskId: string,
     @Body() body: unknown,
     @Req() req: Request,
   ): Promise<TaskResponse> {
@@ -185,7 +186,7 @@ export class WorkspacesController {
   async deleteTask(
     @ReqUser() currentUser: CurrentUser,
     @Param('committeeCode') committeeCode: string,
-    @Param('taskId') taskId: string,
+    @Param('taskId', ParseUUIDPipe) taskId: string,
     @Req() req: Request,
   ): Promise<{ success: boolean; taskId: string }> {
     const roles = currentUser.roles as RoleCode[];
@@ -240,7 +241,7 @@ export class WorkspacesController {
   async getChecklistById(
     @ReqUser() currentUser: CurrentUser,
     @Param('committeeCode') committeeCode: string,
-    @Param('checklistId') checklistId: string,
+    @Param('checklistId', ParseUUIDPipe) checklistId: string,
   ): Promise<ChecklistResponse> {
     const roles = currentUser.roles as RoleCode[];
     return this.checklistsService.getChecklistById(
@@ -255,7 +256,7 @@ export class WorkspacesController {
   async addChecklistItem(
     @ReqUser() currentUser: CurrentUser,
     @Param('committeeCode') committeeCode: string,
-    @Param('checklistId') checklistId: string,
+    @Param('checklistId', ParseUUIDPipe) checklistId: string,
     @Body() body: unknown,
   ): Promise<ChecklistItemResponse> {
     const input = CreateChecklistItemInputSchema.parse(body);
@@ -273,8 +274,8 @@ export class WorkspacesController {
   async updateChecklistItem(
     @ReqUser() currentUser: CurrentUser,
     @Param('committeeCode') committeeCode: string,
-    @Param('checklistId') checklistId: string,
-    @Param('itemId') itemId: string,
+    @Param('checklistId', ParseUUIDPipe) checklistId: string,
+    @Param('itemId', ParseUUIDPipe) itemId: string,
     @Body() body: unknown,
   ): Promise<ChecklistItemResponse> {
     const input = UpdateChecklistItemSchema.parse(body);
@@ -293,8 +294,8 @@ export class WorkspacesController {
   async deleteChecklistItem(
     @ReqUser() currentUser: CurrentUser,
     @Param('committeeCode') committeeCode: string,
-    @Param('checklistId') checklistId: string,
-    @Param('itemId') itemId: string,
+    @Param('checklistId', ParseUUIDPipe) checklistId: string,
+    @Param('itemId', ParseUUIDPipe) itemId: string,
   ): Promise<{ success: boolean; itemId: string }> {
     const roles = currentUser.roles as RoleCode[];
     return this.checklistsService.deleteChecklistItem(
@@ -343,8 +344,8 @@ export class WorkspacesController {
   async updateChecklistRunItem(
     @ReqUser() currentUser: CurrentUser,
     @Param('committeeCode') committeeCode: string,
-    @Param('runId') runId: string,
-    @Param('itemId') itemId: string,
+    @Param('runId', ParseUUIDPipe) runId: string,
+    @Param('itemId', ParseUUIDPipe) itemId: string,
     @Body() body: unknown,
     @Req() req: Request,
   ): Promise<ChecklistItemResponse> {
@@ -366,7 +367,7 @@ export class WorkspacesController {
   async signOffChecklistRun(
     @ReqUser() currentUser: CurrentUser,
     @Param('committeeCode') committeeCode: string,
-    @Param('runId') runId: string,
+    @Param('runId', ParseUUIDPipe) runId: string,
     @Body() body: unknown,
     @Req() req: Request,
   ): Promise<ChecklistRunResponse> {
@@ -430,7 +431,7 @@ export class WorkspacesController {
   async getAssetById(
     @ReqUser() currentUser: CurrentUser,
     @Param('committeeCode') committeeCode: string,
-    @Param('assetId') assetId: string,
+    @Param('assetId', ParseUUIDPipe) assetId: string,
   ): Promise<AssetResponse> {
     const roles = currentUser.roles as RoleCode[];
     return this.assetsService.getAssetById(currentUser.id, roles, committeeCode, assetId);
@@ -440,7 +441,7 @@ export class WorkspacesController {
   async downloadAsset(
     @ReqUser() currentUser: CurrentUser,
     @Param('committeeCode') committeeCode: string,
-    @Param('assetId') assetId: string,
+    @Param('assetId', ParseUUIDPipe) assetId: string,
     @Res() res: Response,
   ): Promise<void> {
     const roles = currentUser.roles as RoleCode[];
@@ -464,7 +465,7 @@ export class WorkspacesController {
   async reviewAsset(
     @ReqUser() currentUser: CurrentUser,
     @Param('committeeCode') committeeCode: string,
-    @Param('assetId') assetId: string,
+    @Param('assetId', ParseUUIDPipe) assetId: string,
     @Body() body: unknown,
     @Req() req: Request,
   ): Promise<AssetResponse> {
@@ -485,7 +486,7 @@ export class WorkspacesController {
   async deleteAsset(
     @ReqUser() currentUser: CurrentUser,
     @Param('committeeCode') committeeCode: string,
-    @Param('assetId') assetId: string,
+    @Param('assetId', ParseUUIDPipe) assetId: string,
     @Req() req: Request,
   ): Promise<{ success: boolean; assetId: string }> {
     const roles = currentUser.roles as RoleCode[];
