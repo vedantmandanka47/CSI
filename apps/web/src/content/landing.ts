@@ -209,11 +209,11 @@ export const landingContent: LandingContent = {
       {
         step: 2,
         title: 'Institutional Credentials',
-        detail: 'Set up your secure student account with NIST-compliant password guidelines and institutional email confirmation.',
+        detail: 'Create your student account and verify your institutional email address.',
       },
       {
         step: 3,
-        title: 'Member Portal Access',
+        title: 'Open your dashboard',
         detail: 'Access your authenticated dashboard, event registrations, cryptographic attendance QR pass, and digital certificates.',
       },
     ],

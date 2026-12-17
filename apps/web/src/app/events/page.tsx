@@ -16,6 +16,12 @@ export default function EventsPage() {
   const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedStatus, setSelectedStatus] = useState<'upcoming' | 'past' | 'all'>('upcoming');
 
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('status') === 'past') {
+      setSelectedStatus('past');
+    }
+  }, []);
+
   const fetchEvents = useCallback(async () => {
     setIsLoading(true);
     setError(null);

@@ -1,17 +1,16 @@
 import React from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { AuthAwareAction } from '@/components/landing/auth-action';
 import { landingContent } from '@/content/landing';
-import { Thread } from '@/components/landing/thread';
 import { HeroLattice } from '@/components/landing/hero-lattice';
 import { Counter } from '@/components/landing/counter';
-import { AuthAwareAction } from '@/components/landing/auth-action';
 import { FaqSection } from '@/components/landing/faq-section';
-import { HeroIllustration } from '@/components/landing/hero-illustration';
-import { HeroHeadline } from '@/components/landing/hero-headline';
-import type { PublicStatusResponse } from '@csi/shared';
-
-export const revalidate = 300;
+import { Card } from '@/components/ui/card';
+import { EventCard } from '@/components/ui/event-card';
+import { formatEventDateTime } from '@/lib/utils';
+import { parsePublicStatus, parseUpcomingEvents } from '@/lib/public-data';
+import { registrationAvailable, upcomingEventPath } from '@/lib/event-navigation';
 
 export const metadata: Metadata = {
   title: 'CSI GCET SB — Computer Society of India GCET Student Branch',
@@ -19,54 +18,27 @@ export const metadata: Metadata = {
     'Official web platform of Computer Society of India Student Branch at G H Patel College of Engineering & Technology, Vallabh Vidyanagar.',
 };
 
-async function getPublicStatus(): Promise<PublicStatusResponse> {
+async function getPublicData(path: string): Promise<unknown> {
   const apiUrl = process.env.API_INTERNAL_URL || 'http://localhost:4000';
   try {
-    const res = await fetch(`${apiUrl}/api/public/status`, {
-      next: { revalidate: 300 },
+    const response = await fetch(`${apiUrl}/api${path}`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(4000),
     });
-    if (res.ok) {
-      return (await res.json()) as PublicStatusResponse;
-    }
+    return response.ok ? await response.json() : null;
   } catch {
-    // Fallback for static build or offline environment
+    return null;
   }
-
-  return {
-    aggregates: {
-      active_members: 120,
-      total_events: 15,
-      certificates_issued: 95,
-    },
-    membership_drive: {
-      is_open: true,
-      opens_at: '2026-07-15T00:00:00.000Z',
-      closes_at: '2026-10-31T23:59:59.000Z',
-      message: 'Annual student branch membership drive is currently open for GCET students.',
-    },
-  };
 }
 
 export default async function HomePage() {
-  const status = await getPublicStatus();
-
-  const metrics = [
-    {
-      label: 'Active Student Members',
-      value: status.aggregates.active_members,
-      suffix: '+',
-    },
-    {
-      label: 'Technical Sessions & Labs',
-      value: status.aggregates.total_events > 0 ? status.aggregates.total_events : 14,
-      suffix: '+',
-    },
-    {
-      label: 'Issued Credentials',
-      value: status.aggregates.certificates_issued > 0 ? status.aggregates.certificates_issued : 85,
-      suffix: '+',
-    },
-  ];
+  const [statusPayload, eventPayload] = await Promise.all([
+    getPublicData('/public/status'),
+    getPublicData(upcomingEventPath),
+  ]);
+  const status = parsePublicStatus(statusPayload);
+  const events = parseUpcomingEvents(eventPayload);
+  const nextEvent = events?.[0];
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -90,38 +62,66 @@ export default async function HomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      {/* The Thread: Left progress & knot navigation on desktop, top bar on mobile */}
-      <Thread showJoin={status.membership_drive.is_open} />
-
       <div className="relative flex flex-col">
         {/* Section 1: Hero */}
         <section
           id="hero"
-          className="relative min-h-[80vh] flex items-center border-b border-border py-16 sm:py-24"
+          className="relative flex items-center border-b-[1.5px] border-border py-16 sm:py-24"
         >
           <HeroLattice />
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-              <div className="lg:col-span-7 space-y-6">
-                {/* Bounded Headline Container so title stays clear of the graphic */}
-                <div className="w-full max-w-2xl min-h-[160px] sm:min-h-[200px] flex items-center">
-                  <HeroHeadline />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+              <div className="lg:col-span-7 space-y-6 text-left">
+                {/* Small Mono Status Line */}
+                <div className="inline-flex items-center gap-2 font-mono text-xs font-medium uppercase tracking-wider text-text-muted">
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      status?.open ? 'bg-success' : 'bg-primary'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {status ? (status.open ? 'Membership enrollment open' : 'Membership enrollment closed')
+                      : 'Membership status unavailable'}
+                  </span>
                 </div>
 
-                {/* Sub-headline */}
+                {/* Student-Voice Headline */}
+                <h1 className="font-display text-4xl font-bold tracking-tight text-text sm:text-5xl lg:text-6xl leading-[1.08]">
+                  Learn it. Build it.{' '}
+                  <span className="text-primary">Ship it. Together.</span>
+                </h1>
+
+                {/* Short Subline */}
                 <p className="max-w-xl text-sm leading-relaxed text-text-muted sm:text-base">
-                  {landingContent.hero.subheadline}
+                  The student tech community at GCET. Join hands-on workshops, weekend hackathons,
+                  and peer engineering sessions across CE and IT.
                 </p>
 
-                {/* State-Aware Action */}
-                <div className="pt-2">
-                  <AuthAwareAction />
-                </div>
+                <AuthAwareAction />
               </div>
 
-              {/* Hero Vector Illustration (desktop only) */}
-              <div className="hidden lg:col-span-5 lg:flex items-center justify-end">
-                <HeroIllustration />
+              {/* Right Column: Live Next Event Card */}
+              <div className="lg:col-span-5">
+                {nextEvent ? (
+                  <EventCard featured event={{
+                    slug: nextEvent.slug,
+                    title: nextEvent.title,
+                    category: nextEvent.category,
+                    dateLabel: formatEventDateTime(nextEvent.starts_at, nextEvent.ends_at),
+                    venueLabel: nextEvent.venue?.name,
+                    isRegistrationOpen: registrationAvailable(nextEvent),
+                    isFull: nextEvent.is_full,
+                  }} />
+                ) : (
+                  <Card className="space-y-3">
+                    <h2 className="font-display text-xl font-bold">Upcoming events</h2>
+                    <p className="text-sm text-text-muted">
+                      {events ? 'No upcoming events are scheduled.' : 'Upcoming events are temporarily unavailable.'}
+                    </p>
+                    <Link href="/events" className="text-primary underline">View calendar</Link>
+                  </Card>
+                )}
               </div>
             </div>
           </div>
@@ -137,11 +137,11 @@ export default async function HomePage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-xs sm:text-sm leading-relaxed text-text-muted">
-              <div className="rounded-lg border border-border bg-surface p-6 shadow-sm space-y-2">
+              <div className="rounded-lg border-[1.5px] border-border bg-surface p-6 space-y-2">
                 <h3 className="font-display text-sm font-bold text-text">National Heritage (1965)</h3>
                 <p>{landingContent.about.nationalHeritage}</p>
               </div>
-              <div className="rounded-lg border border-border bg-surface p-6 shadow-sm space-y-2">
+              <div className="rounded-lg border-[1.5px] border-border bg-surface p-6 space-y-2">
                 <h3 className="font-display text-sm font-bold text-text">GCET Student Chapter</h3>
                 <p>{landingContent.about.gcetCharter}</p>
               </div>
@@ -152,7 +152,9 @@ export default async function HomePage() {
               <h3 className="mb-4 text-xs font-bold uppercase tracking-wider text-text-muted">
                 {landingContent.about.statsHeading}
               </h3>
-              <Counter metrics={metrics} />
+              {status ? <Counter metrics={status.metrics} /> : (
+                <p className="text-sm text-text-muted">Branch statistics are temporarily unavailable.</p>
+              )}
             </div>
           </div>
         </section>
@@ -170,7 +172,7 @@ export default async function HomePage() {
               {landingContent.activities.items.map((act) => (
                 <div
                   key={act.id}
-                  className="rounded-lg border border-border bg-surface p-6 shadow-sm flex flex-col justify-between transition-all hover:border-primary/50"
+                  className="rounded-lg border-[1.5px] border-border bg-surface p-6 flex flex-col justify-between transition-all hover:border-primary/50"
                 >
                   <div className="space-y-2">
                     <h3 className="font-display text-base font-bold text-text">{act.title}</h3>
@@ -190,71 +192,19 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* Section 4: Upcoming Events Discovery */}
-        <section id="events" className="scroll-mt-16 border-b border-border py-16 sm:py-20 bg-surface/30">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
-            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-              <div>
-                <h2 className="font-display text-2xl font-bold tracking-tight text-text sm:text-3xl">
-                  Flagship Symposiums & Events
-                </h2>
-              </div>
-              <Link
-                href="/events"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-              >
-                View Full Event Calendar →
-              </Link>
-            </div>
-
-            {/* Featured Event Card */}
-            <div className="rounded-xl border border-border bg-surface p-6 shadow-sm space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-                <span className="rounded bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">
-                  Session 2026-27 Flagship
-                </span>
-                <span className="text-xs text-text-muted">Venue: GCET Department Labs & Auditorium</span>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-                <div className="md:col-span-8">
-                  <h3 className="font-display text-lg font-bold text-text">
-                    Annual Collegiate Engineering Hackathon & Systems Masterclasses
-                  </h3>
-                </div>
-                <div className="md:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-2 justify-end">
-                  <Link
-                    href="/events"
-                    className="rounded-md bg-primary px-4 py-2 text-center text-xs font-semibold text-primary-foreground shadow-sm hover:opacity-90"
-                  >
-                    Event Information & Registration
-                  </Link>
-                </div>
-              </div>
+        <section id="events" className="scroll-mt-16 border-b border-border py-12">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-4">
+            <h2 className="font-display text-2xl font-bold tracking-tight">Event calendar</h2>
+            <div className="flex flex-wrap gap-5 text-sm text-primary underline">
+              <Link href="/events">Browse upcoming events</Link>
+              <Link href="/events?status=past">Explore past events</Link>
+              <a href="/api/calendar/feed.ics">Subscribe to calendar</a>
             </div>
           </div>
         </section>
 
-        {/* Section 5: Photo Gallery Highlight Notice */}
-        <section id="gallery" className="scroll-mt-16 border-b border-border py-14 bg-surface/30">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="rounded-lg border border-border bg-surface p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
-              <div className="text-center md:text-left">
-                <h3 className="font-display text-sm font-bold text-text">
-                  Event Media & Session Archives
-                </h3>
-              </div>
-              <Link
-                href="/events"
-                className="rounded-md border border-border bg-surface px-4 py-2 text-xs font-semibold text-text hover:bg-surface-raised shrink-0"
-              >
-                Explore Session Archives
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* Section 6: Membership Onboarding Pathway (shown only when drive is open) */}
-        {status.membership_drive.is_open && (
+        {/* Membership enrollment */}
+        {status?.open && (
           <section id="join" className="scroll-mt-16 border-b border-border py-16 sm:py-20 bg-surface/30">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-10">
               <div className="max-w-3xl">
@@ -267,7 +217,7 @@ export default async function HomePage() {
               </div>
 
               {/* Membership Drive Banner */}
-              <div className="rounded-xl border border-primary/20 bg-primary/5 p-6 shadow-sm space-y-3">
+              <div className="rounded-xl border-[1.5px] border-primary/20 bg-primary/5 p-6 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="inline-block rounded bg-primary px-2.5 py-0.5 text-xs font-bold text-primary-foreground">
                     Active Enrollment Window
@@ -275,7 +225,7 @@ export default async function HomePage() {
                   <span className="text-xs font-medium text-primary">Window Open</span>
                 </div>
                 <p className="text-xs text-text leading-relaxed">
-                  {status.membership_drive.message}
+                  {status.message}
                 </p>
               </div>
 
@@ -284,7 +234,7 @@ export default async function HomePage() {
                 {landingContent.join.steps.map((st) => (
                   <div
                     key={st.step}
-                    className="rounded-lg border border-border bg-surface p-6 shadow-sm space-y-2"
+                    className="rounded-lg border-[1.5px] border-border bg-surface p-6 space-y-2"
                   >
                     <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
                       {st.step}
@@ -295,19 +245,12 @@ export default async function HomePage() {
                 ))}
               </div>
 
-              <div className="text-center pt-2">
-                <Link
-                  href="/register"
-                  className="inline-block rounded-md bg-primary px-8 py-3 text-sm font-semibold text-primary-foreground shadow-sm hover:opacity-90"
-                >
-                  Begin Membership Registration
-                </Link>
-              </div>
+              <AuthAwareAction />
             </div>
           </section>
         )}
 
-        {/* Section 9: FAQ Accordion */}
+        {/* FAQ */}
         <section id="faq" className="scroll-mt-16 py-16 sm:py-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-10">
             <div className="text-center max-w-2xl mx-auto">

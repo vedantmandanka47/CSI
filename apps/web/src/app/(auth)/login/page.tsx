@@ -1,15 +1,19 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Notice } from '@/components/ui/feedback';
+import { Calendar } from 'lucide-react';
 import { useAuth } from '@/components/auth-context';
 import { apiClient, ApiError } from '@/lib/api-client';
 import { AuthLayout } from '@/components/auth/auth-layout';
 import { AuthInput } from '@/components/auth/auth-input';
 import { PasswordInput } from '@/components/auth/password-input';
 import { AuthButton } from '@/components/auth/auth-button';
+import type { PublicEventSummary } from '@csi/shared';
+import { loginDestination, upcomingTitle, upcomingEventPath } from '@/lib/event-navigation';
+
 export default function LoginPage() {
   const router = useRouter();
   const { login } = useAuth();
@@ -18,6 +22,22 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [nextEvent, setNextEvent] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiClient
+      .get<{ data: PublicEventSummary[] }>(upcomingEventPath)
+      .then((res) => {
+        if (!cancelled) setNextEvent(upcomingTitle(res));
+      })
+      .catch(() => {
+        // Non-blocking fallback to static tagline
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,7 +46,7 @@ export default function LoginPage() {
 
     try {
       await login({ email, password });
-      router.push('/');
+      router.push(loginDestination(window.location.search));
     } catch (err: unknown) {
       if (err instanceof ApiError) {
         setErrorMsg(err.message);
@@ -38,7 +58,15 @@ export default function LoginPage() {
     }
   };
 
-  const panelDetail = (
+  const panelDetail = nextEvent ? (
+    <div className="rounded-md border border-white/15 bg-white/5 p-4 space-y-1.5">
+      <div className="flex items-center gap-2 text-xs font-medium text-white/70">
+        <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+        <span>Next up on campus</span>
+      </div>
+      <p className="text-sm font-semibold text-white">{nextEvent}</p>
+    </div>
+  ) : (
     <p className="text-sm text-white/75">
       Workshops, hackathons, and verified event passes for GCET students.
     </p>

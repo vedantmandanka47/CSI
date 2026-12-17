@@ -1,4 +1,5 @@
 import React from 'react';
+import { registrationAvailable } from '@/lib/event-navigation';
 import Link from 'next/link';
 import { PublicEventSummary } from '@csi/shared';
 import { formatEventDateTime, formatEventDateShort } from '@/lib/utils';
@@ -9,6 +10,7 @@ interface EventCardProps {
 }
 
 export function EventCard({ event }: EventCardProps) {
+  const canRegister = registrationAvailable(event);
   const { month, day } = formatEventDateShort(event.starts_at);
   const formattedDateTime = formatEventDateTime(event.starts_at, event.ends_at);
 
@@ -32,7 +34,7 @@ export function EventCard({ event }: EventCardProps) {
         {/* Top Header: Date badge + Category & Status */}
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex flex-col items-center justify-center rounded-lg border border-border bg-surface-raised px-3 py-2 text-center shadow-xs">
+            <div className="flex flex-col items-center justify-center rounded-lg border-[1.5px] border-border bg-surface-raised px-3 py-2 text-center">
               <span className="text-xs font-bold tracking-wider text-primary uppercase">{month}</span>
               <span className="font-display text-xl font-extrabold text-text leading-tight">{day}</span>
             </div>
@@ -52,17 +54,17 @@ export function EventCard({ event }: EventCardProps) {
           </div>
 
           {/* Status Badge */}
-          {event.is_full ? (
+          {canRegister && event.is_full ? (
             <span className="rounded-full bg-accent/10 border border-accent/20 px-2.5 py-0.5 text-xs font-semibold text-accent">
               Waitlist Only
             </span>
-          ) : event.is_registration_open ? (
+          ) : canRegister ? (
             <span className="rounded-full bg-success/10 border border-success/20 px-2.5 py-0.5 text-xs font-semibold text-success">
               Registration Open
             </span>
           ) : (
-            <span className="rounded-full bg-surface-raised border border-border px-2.5 py-0.5 text-xs font-semibold text-text-muted">
-              Upcoming
+            <span className="rounded-full bg-surface-raised border-[1.5px] border-border px-2.5 py-0.5 text-xs font-semibold text-text-muted">
+              Registration closed
             </span>
           )}
         </div>
@@ -102,13 +104,13 @@ export function EventCard({ event }: EventCardProps) {
             href={`/api/events/${event.id}/ics`}
             download={`${event.slug}.ics`}
             title="Download iCalendar event (.ics)"
-            className="inline-flex items-center justify-center rounded-md border border-border bg-surface-raised px-2.5 py-1 text-xs font-medium text-text-muted hover:text-text hover:bg-surface transition-colors"
+            className="inline-flex items-center justify-center rounded-md border-[1.5px] border-border bg-surface-raised px-2.5 py-1 text-xs font-medium text-text-muted hover:text-text hover:bg-surface transition-colors"
           >
             .ics
           </a>
           <Link
             href={`/events/${event.slug}`}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-3 py-1 text-xs font-semibold text-on-primary hover:bg-primary-hover transition-colors"
+            className="inline-flex items-center justify-center rounded-md bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground hover:bg-primary-hover transition-colors"
           >
             Details &amp; Register
           </Link>

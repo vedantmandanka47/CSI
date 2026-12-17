@@ -3,7 +3,7 @@
 **Planning baseline · 18 December 2026**
 Branch `feat/frontend-updates` at `d0f4561` · local main `df899ba` · 5 frontend commits · 50 reachable commits · 27 page routes · 18 API module directories
 
-**Next work** — Verify public data and navigation.
+**Next work** — Roll out shared design foundations.
 
 Use this file to track each phase. Check an item only after verifying it. Add the commit, test results and any limitations to the [evidence log](#evidence-log). For failed checks, record the route, user role, reproduction steps and expected behavior. Keep credentials, tokens and personal data out of evidence.
 
@@ -56,26 +56,26 @@ Use this file to track each phase. Check an item only after verifying it. Add th
 
 ### Homepage statistics and membership
 
-- [ ] In [the homepage](apps/web/src/app/page.tsx), remove fallback counts of 120, 15 and 95, the 14 and 85 substitutions for zero, and artificial plus signs. Label totals according to what the API counts.
-- [ ] Render genuine zeros. Hide unavailable metrics or show an unavailable message on failed or malformed responses. Never substitute example data.
-- [ ] [PublicService](apps/api/src/modules/public/public.service.ts) now counts generated certificates with an issuance timestamp and no revocation timestamp. The unit test checks the count filter and zero case. Preserve the response shape.
-- [ ] Remove the fallback membership dates, hardcoded academic session and default-open flag. Use `membership_drive` for open and closed states and separate unavailable messaging for failed requests.
-- [ ] Use the same drive messaging across hero, join section and auth panels. Preserve account creation independently of membership enrollment where supported.
-- [ ] Test open, closed, missing and expired drive windows, API outages and a valid all-zero response.
+- [x] In [the homepage](apps/web/src/app/page.tsx), remove fallback counts of 120, 15 and 95, the 14 and 85 substitutions for zero, and artificial plus signs. Label totals according to what the API counts.
+- [x] Render genuine zeros. Hide unavailable metrics or show an unavailable message on failed or malformed responses. Never substitute example data.
+- [x] [PublicService](apps/api/src/modules/public/public.service.ts) now counts generated certificates with an issuance timestamp and no revocation timestamp. The unit test checks the count filter and zero case. Preserve the response shape.
+- [x] Remove the fallback membership dates, hardcoded academic session and default-open flag. Use `membership_drive` for open and closed states and separate unavailable messaging for failed requests.
+- [x] Use the same drive messaging across hero, join section and auth panels. Preserve account creation independently of membership enrollment where supported.
+- [x] Test open, closed, missing and expired drive windows, API outages and a valid all-zero response.
 
 ### Event data
 
-- [ ] Replace `limit=1` with `per_page=1` in the homepage and login requests. Use `status=upcoming` and the shared event summary type.
-- [ ] Read the event list from `data` on login. Removed the array and `events` assumptions. Preserve server-side fetching on home and non-blocking client fetching on login.
-- [ ] Replace fictional hero and flagship events, dates and venues with real data. Provide distinct no-events and service-unavailable states with a working calendar link.
-- [ ] Check the registration window before offering registration or a waitlist. Reflect full, closed and past states consistently on cards and detail pages.
-- [ ] Verify a populated result, empty list, network failure and malformed response without blocking sign-in.
+- [x] Replace `limit=1` with `per_page=1` in the homepage and login requests. Use `status=upcoming` and the shared event summary type.
+- [x] Read the event list from `data` on login. Removed the array and `events` assumptions. Preserve server-side fetching on home and non-blocking client fetching on login.
+- [x] Replace fictional hero and flagship events, dates and venues with real data. Provide distinct no-events and service-unavailable states with a working calendar link.
+- [x] Check the registration window before offering registration or a waitlist. Reflect full, closed and past states consistently on cards and detail pages.
+- [x] Verify a populated result, empty list, network failure and malformed response without blocking sign-in.
 
 ### Authentication-aware actions
 
-- [ ] Restore signed-in dashboard navigation in the hero. Keep guest actions visible after session resolution and avoid guest-action flicker while loading.
-- [ ] Honor the event page's `/login?redirect=/events/<slug>` after a successful login. Validate a same-origin event detail path, reject external or malformed destinations and default to `/`.
-- [ ] Test direct login, event-originated login, failed login followed by retry and invalid redirect values.
+- [x] Restore signed-in dashboard navigation in the hero. Keep guest actions visible after session resolution and avoid guest-action flicker while loading.
+- [x] Honor the event page's `/login?redirect=/events/<slug>` after a successful login. Validate a same-origin event detail path, reject external or malformed destinations and default to `/`.
+- [x] Test direct login, event-originated login, failed login followed by retry and invalid redirect values.
 
 **Exit criterion** — No invented live data appears during builds, outages or empty responses. Signed-in visitors can reach the dashboard and event visitors return to the selected event.
 
@@ -298,4 +298,9 @@ npm.cmd run test:browser
 | 2026-12-18 · d0f4561 + local edits | Colors, contrast, content | Passed. 99 files for colors, 6 light-theme pairs, 64 files for content in development warning mode |
 | 2026-12-18 · same tree | Web typecheck, lint, Vitest | Typecheck passed. Lint reported no rule violations but warned about deprecated next lint and missing Next plugin detection. 5 tests passed in 2 files |
 | 2026-12-18 · same tree | TSX source scans and Git | 31 matches at 10px, 55 at 11px, 186 shadow-prefix matches, 3 backdrop blur matches. Tracked diff whitespace check passed |
+| 2026-12-18 · Phases 0–1 | Route migration and inventory | Compared the five old and new auth routes. All 18 pre-existing untracked files remain present. Nothing staged. |
+| 2026-12-18 · Phases 0–1 | Unit checks | 21 web tests and 2 focused public-service API tests passed. Prisma count mocked. See [public data tests](tests/unit/web/public-data.spec.ts). |
+| 2026-12-18 · Phases 0–1 | Workspace and web checks | Workspace typecheck and lint, color, content, contrast, tracked diff whitespace check and web production build passed. Next.js ESLint plugin warning remains. |
+| 2026-12-18 · Phases 0–1 | Production build comparison | First-load JS for home 107 → 109 kB, login 118 → 118 kB, events 111 → 112 kB. Home now fetches live data per request in parallel with a 4-second timeout. |
+| 2026-12-18 · Phases 0–1 | Ad hoc Chromium checks with isolated API fixtures | All five auth routes loaded directly and on refresh at 360px. Checked empty, unavailable and open home states, zero counts, signed-in actions, event preview, login failure and retry, event redirect, default and external redirect fallback, past-events filter and verification countdown. One initial hydration error did not recur in three reruns. Preserve coverage in Phase 9. |
 | Pending | Integration and device checks | Live database, real email delivery, complete browser matrix, full test suite and release gates remain pending. |

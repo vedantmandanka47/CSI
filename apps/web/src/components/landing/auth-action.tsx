@@ -1,52 +1,30 @@
 'use client';
 
-import React from 'react';
 import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import { useAuth } from '@/components/auth-context';
+import { ButtonLink } from '@/components/ui/button';
 
 export function AuthAwareAction() {
-  const { isAuthenticated, user, isLoading } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
-    return (
-      <div className="flex items-center gap-3">
-        <div className="h-11 w-32 animate-pulse rounded-md bg-surface-raised" />
-        <div className="h-11 w-32 animate-pulse rounded-md bg-surface-raised" />
-      </div>
-    );
-  }
-
-  if (isAuthenticated && user) {
-    return (
-      <div className="flex flex-wrap items-center gap-3">
-        <Link
-          href="/dashboard"
-          className="rounded-md bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
-        >
-          Open Member Dashboard
-        </Link>
-        <span className="text-xs text-text-muted">
-          Signed in as <strong className="font-medium text-text">{user.full_name}</strong>
-        </span>
-      </div>
-    );
+    return <div role="status" className="h-12 w-40 rounded-md bg-surface-raised">
+      <span className="sr-only">Checking session</span>
+    </div>;
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <Link
-        href="/register"
-        className="rounded-md bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
-      >
-        Join CSI GCET
-      </Link>
-      <Link
-        href="/login"
-        className="rounded-md border border-border bg-surface px-6 py-2.5 text-sm font-semibold text-text transition-colors hover:bg-surface-raised"
-      >
-        Member Portal
-      </Link>
+    <div className="flex flex-wrap items-center gap-5">
+      <ButtonLink href={isAuthenticated ? '/dashboard' : '/register'} size="lg">
+        {isAuthenticated ? 'Open dashboard' : 'Create an account'}
+        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+      </ButtonLink>
+      {!isAuthenticated && (
+        <Link href="/login" className="text-sm font-semibold underline underline-offset-4 hover:text-primary">
+          Sign in
+        </Link>
+      )}
     </div>
   );
 }
-

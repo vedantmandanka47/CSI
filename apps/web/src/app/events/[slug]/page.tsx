@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { registrationAvailable } from '@/lib/event-navigation';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { PublicEventDetail, RegistrationStatus } from '@csi/shared';
@@ -153,7 +154,7 @@ export default function EventDetailPage() {
   if (error || !event) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center space-y-4">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-danger/10 text-danger">
           <AlertCircle className="h-6 w-6" aria-hidden="true" />
         </div>
         <h1 className="font-display text-2xl font-bold text-text">Event Not Found</h1>
@@ -162,7 +163,7 @@ export default function EventDetailPage() {
         </p>
         <Link
           href="/events"
-          className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-on-primary hover:bg-primary-hover transition-colors"
+          className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary-hover transition-colors"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to Event Discovery
@@ -173,6 +174,7 @@ export default function EventDetailPage() {
 
   const formattedDateTime = formatEventDateTime(event.starts_at, event.ends_at);
 
+  const canRegister = registrationAvailable(event);
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 space-y-10">
       {/* Breadcrumbs */}
@@ -186,23 +188,23 @@ export default function EventDetailPage() {
       </nav>
 
       {/* Main Header Card */}
-      <div className="rounded-xl border border-border bg-surface p-6 sm:p-8 shadow-xs space-y-6">
+      <div className="rounded-xl border-[1.5px] border-border bg-surface p-6 sm:p-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <span className="rounded-md border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-semibold capitalize text-primary">
               {event.category.replace('_', ' ')}
             </span>
-            {event.is_full ? (
+            {canRegister && event.is_full ? (
               <span className="rounded-full border border-accent/20 bg-accent/10 px-2.5 py-0.5 text-xs font-semibold text-accent">
                 Waitlist Only
               </span>
-            ) : event.is_registration_open ? (
+            ) : canRegister ? (
               <span className="rounded-full border border-success/20 bg-success/10 px-2.5 py-0.5 text-xs font-semibold text-success">
                 Registration Open
               </span>
             ) : (
-              <span className="rounded-full border border-border bg-surface-raised px-2.5 py-0.5 text-xs font-semibold text-text-muted">
-                Upcoming
+              <span className="rounded-full border-[1.5px] border-border bg-surface-raised px-2.5 py-0.5 text-xs font-semibold text-text-muted">
+                Registration closed
               </span>
             )}
           </div>
@@ -210,7 +212,7 @@ export default function EventDetailPage() {
           <a
             href={`/api/events/${event.id}/ics`}
             download={`${event.slug}.ics`}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-raised px-3 py-1.5 text-xs font-semibold text-text hover:bg-surface hover:border-border-strong transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-md border-[1.5px] border-border bg-surface-raised px-3 py-1.5 text-xs font-semibold text-text hover:bg-surface hover:border-border-strong transition-colors"
           >
             <CalendarDays className="h-4 w-4 text-primary" aria-hidden="true" />
             Add to Calendar (.ics)
@@ -223,7 +225,7 @@ export default function EventDetailPage() {
           </h1>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-border text-xs sm:text-sm">
-            <div className="flex items-start gap-3 rounded-lg border border-border bg-surface-raised p-3">
+            <div className="flex items-start gap-3 rounded-lg border-[1.5px] border-border bg-surface-raised p-3">
               <Calendar className="h-5 w-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
               <div>
                 <span className="block font-semibold text-text">Date &amp; Time</span>
@@ -231,7 +233,7 @@ export default function EventDetailPage() {
               </div>
             </div>
 
-            <div className="flex items-start gap-3 rounded-lg border border-border bg-surface-raised p-3">
+            <div className="flex items-start gap-3 rounded-lg border-[1.5px] border-border bg-surface-raised p-3">
               <MapPin className="h-5 w-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
               <div>
                 <span className="block font-semibold text-text">Venue</span>
@@ -243,7 +245,7 @@ export default function EventDetailPage() {
                     href={event.venue.map_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="block text-[11px] text-primary hover:underline mt-0.5"
+                    className="block text-xs text-primary hover:underline mt-0.5"
                   >
                     View Campus Map &rarr;
                   </a>
@@ -251,7 +253,7 @@ export default function EventDetailPage() {
               </div>
             </div>
 
-            <div className="flex items-start gap-3 rounded-lg border border-border bg-surface-raised p-3">
+            <div className="flex items-start gap-3 rounded-lg border-[1.5px] border-border bg-surface-raised p-3">
               <Users className="h-5 w-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
               <div>
                 <span className="block font-semibold text-text">Attendance Capacity</span>
@@ -276,7 +278,7 @@ export default function EventDetailPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left: Detailed Overview */}
         <div className="lg:col-span-7 space-y-6">
-          <div className="rounded-xl border border-border bg-surface p-6 sm:p-8 space-y-4 shadow-xs">
+          <div className="rounded-xl border-[1.5px] border-border bg-surface p-6 sm:p-8 space-y-4">
             <h2 className="font-display text-lg font-bold text-text">Event Overview</h2>
             <div className="prose prose-sm max-w-none text-text-muted leading-relaxed whitespace-pre-line text-xs sm:text-sm">
               {event.description}
@@ -286,12 +288,12 @@ export default function EventDetailPage() {
 
         {/* Right: Registration Card */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="rounded-xl border border-border bg-surface p-6 shadow-xs space-y-5">
+          <div className="rounded-xl border-[1.5px] border-border bg-surface p-6 space-y-5">
             <div className="space-y-1">
               <h2 className="font-display text-base font-bold text-text">Event Registration</h2>
               <p className="text-xs text-text-muted">
-                {event.is_registration_open
-                  ? 'Confirm your seat for this CSI GCET technical session.'
+                {canRegister
+                  ? event.is_full ? 'This event is full. You can join the waitlist.' : 'Register for this event.'
                   : 'Registrations are currently closed for this event.'}
               </p>
             </div>
@@ -304,7 +306,7 @@ export default function EventDetailPage() {
               </div>
             )}
             {actionError && (
-              <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive flex items-start gap-2">
+              <div className="rounded-lg border border-danger/20 bg-danger/10 p-3 text-xs text-danger flex items-start gap-2">
                 <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>{actionError}</span>
               </div>
@@ -327,7 +329,7 @@ export default function EventDetailPage() {
                       type="button"
                       disabled={isSubmitting}
                       onClick={() => void handleCancelRegistration()}
-                      className="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-destructive hover:bg-surface-raised transition-colors"
+                      className="w-full rounded-md border-[1.5px] border-border bg-surface px-3 py-1.5 text-xs font-medium text-danger hover:bg-surface-raised transition-colors"
                     >
                       {isSubmitting ? 'Processing...' : 'Cancel Registration'}
                     </button>
@@ -346,30 +348,30 @@ export default function EventDetailPage() {
                       type="button"
                       disabled={isSubmitting}
                       onClick={() => void handleCancelRegistration()}
-                      className="w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-destructive hover:bg-surface-raised transition-colors"
+                      className="w-full rounded-md border-[1.5px] border-border bg-surface px-3 py-1.5 text-xs font-medium text-danger hover:bg-surface-raised transition-colors"
                     >
                       {isSubmitting ? 'Processing...' : 'Cancel Waitlist Position'}
                     </button>
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <div className="rounded-lg border border-border bg-surface-raised p-3 text-xs space-y-1">
+                    <div className="rounded-lg border-[1.5px] border-border bg-surface-raised p-3 text-xs space-y-1">
                       <span className="font-semibold text-text">Member Account:</span>
                       <p className="text-text-muted">{user?.name} ({user?.email})</p>
                     </div>
 
                     <button
                       type="button"
-                      disabled={isSubmitting || !event.is_registration_open}
+                      disabled={isSubmitting || !canRegister}
                       onClick={() => void handleMemberRegister()}
-                      className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-50 transition-colors"
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50 transition-colors"
                     >
                       {isSubmitting ? (
                         <>
                           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                           Processing...
                         </>
-                      ) : event.is_full ? (
+                      ) : !canRegister ? 'Registration closed' : event.is_full ? (
                         'Join Member Waitlist'
                       ) : (
                         'Register as Member'
@@ -386,7 +388,7 @@ export default function EventDetailPage() {
                     <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                     CSI GCET Member?
                   </div>
-                  <p className="text-[11px] text-text-muted leading-relaxed">
+                  <p className="text-xs text-text-muted leading-relaxed">
                     Sign in with your branch credentials to register in 1 click and automatically link your attendance
                     records.
                   </p>
@@ -400,7 +402,7 @@ export default function EventDetailPage() {
 
                 <div className="relative flex py-1 items-center">
                   <div className="flex-grow border-t border-border" />
-                  <span className="shrink-0 px-2 text-[10px] uppercase font-semibold text-text-muted">
+                  <span className="shrink-0 px-2 text-xs uppercase font-semibold text-text-muted">
                     Or Register as Guest
                   </span>
                   <div className="flex-grow border-t border-border" />
@@ -418,7 +420,7 @@ export default function EventDetailPage() {
                       value={guestName}
                       onChange={(e) => setGuestName(e.target.value)}
                       placeholder="Jane Doe"
-                      className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                      className="mt-1 w-full rounded-md border-[1.5px] border-control bg-surface px-3 py-1.5 text-xs text-text placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                     />
                   </div>
 
@@ -433,7 +435,7 @@ export default function EventDetailPage() {
                       value={guestEmail}
                       onChange={(e) => setGuestEmail(e.target.value)}
                       placeholder="jane@example.com"
-                      className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                      className="mt-1 w-full rounded-md border-[1.5px] border-control bg-surface px-3 py-1.5 text-xs text-text placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                     />
                   </div>
 
@@ -448,7 +450,7 @@ export default function EventDetailPage() {
                       value={guestCollege}
                       onChange={(e) => setGuestCollege(e.target.value)}
                       placeholder="G. H. Patel College of Engineering"
-                      className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                      className="mt-1 w-full rounded-md border-[1.5px] border-control bg-surface px-3 py-1.5 text-xs text-text placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                     />
                   </div>
 
@@ -463,7 +465,7 @@ export default function EventDetailPage() {
                       value={guestPhone}
                       onChange={(e) => setGuestPhone(e.target.value)}
                       placeholder="+91 98765 43210"
-                      className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-text placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                      className="mt-1 w-full rounded-md border-[1.5px] border-control bg-surface px-3 py-1.5 text-xs text-text placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                     />
                   </div>
 
@@ -476,7 +478,7 @@ export default function EventDetailPage() {
                       onChange={(e) => setGuestConsent(e.target.checked)}
                       className="mt-0.5 h-3.5 w-3.5 rounded border-border text-primary focus:ring-primary"
                     />
-                    <label htmlFor="guest-consent" className="text-[11px] text-text-muted leading-tight">
+                    <label htmlFor="guest-consent" className="text-xs text-text-muted leading-tight">
                       I consent to CSI GCET Student Branch processing my contact details for this event in accordance
                       with our{' '}
                       <Link href="/privacy" className="underline text-primary">
@@ -488,15 +490,15 @@ export default function EventDetailPage() {
 
                   <button
                     type="submit"
-                    disabled={isSubmitting || !event.is_registration_open}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-50 transition-colors"
+                    disabled={isSubmitting || !canRegister}
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50 transition-colors"
                   >
                     {isSubmitting ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                         Submitting...
                       </>
-                    ) : event.is_full ? (
+                    ) : !canRegister ? 'Registration closed' : event.is_full ? (
                       'Join Guest Waitlist'
                     ) : (
                       'Register as Guest'
