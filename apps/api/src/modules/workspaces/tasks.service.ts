@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { WorkspacesService } from './workspaces.service.js';
+import { normalizePagination } from '../../common/utils/pagination.util.js';
 import {
   RoleCode,
   ErrorCode,
@@ -174,7 +175,7 @@ export class TasksService {
   }
 
   /**
-   * Retrieve all tasks for a committee workspace
+   * Retrieve tasks for a committee workspace with bounded pagination
    */
   async getTasks(
     userId: string,
@@ -185,6 +186,8 @@ export class TasksService {
       priority?: string;
       assignedToId?: string;
       eventId?: string;
+      page?: number | string;
+      limit?: number | string;
     },
   ): Promise<TaskListResponse> {
     const { committee } = await this.workspacesService.validateCommitteeAccess(
@@ -208,16 +211,25 @@ export class TasksService {
     if (filters?.assignedToId) where.assignedToId = filters.assignedToId;
     if (filters?.eventId) where.eventId = filters.eventId;
 
-    const tasks = await this.prisma.task.findMany({
-      where,
-      include: {
-        committee: true,
-        event: true,
-        assignedTo: { select: { id: true, name: true, email: true } },
-        createdBy: { select: { id: true, name: true, email: true } },
-      },
-      orderBy: [{ priority: 'desc' }, { createdAt: 'desc' }],
-    });
+    const { skip, take } = normalizePagination(filters?.page, filters?.limit);
+
+    const [tasks, totalCount] = await Promise.all([
+      this.prisma.task.findMany({
+        where,
+        include: {
+          committee: true,
+          event: true,
+          assignedTo: { select: { id: true, name: true, email: true } },
+          createdBy: { select: { id: true, name: true, email: true } },
+        },
+        orderBy: [{ priority: 'desc' }, { createdAt: 'desc' }],
+        skip,
+        take,
+      }),
+      typeof this.prisma.task.count === 'function'
+        ? this.prisma.task.count({ where })
+        : Promise.resolve(undefined),
+    ]);
 
     return {
       tasks: tasks.map((t) => ({
@@ -248,7 +260,7 @@ export class TasksService {
         createdAt: t.createdAt.toISOString(),
         updatedAt: t.updatedAt.toISOString(),
       })),
-      total: tasks.length,
+      total: totalCount ?? tasks.length,
     };
   }
 

@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { WorkspacesService } from './workspaces.service.js';
+import { normalizePagination } from '../../common/utils/pagination.util.js';
 import {
   RoleCode,
   ErrorCode,
@@ -166,18 +167,21 @@ export class ChecklistsService {
   }
 
   /**
-   * Retrieve all checklists for a committee
+   * Retrieve checklists for a committee with bounded pagination
    */
   async getChecklists(
     userId: string,
     userRoles: RoleCode[],
     committeeCode: string,
+    pagination?: { page?: number | string; limit?: number | string },
   ): Promise<ChecklistResponse[]> {
     const { committee } = await this.workspacesService.validateCommitteeAccess(
       userId,
       userRoles,
       committeeCode,
     );
+
+    const { skip, take } = normalizePagination(pagination?.page, pagination?.limit);
 
     const checklists = await this.prisma.checklist.findMany({
       where: { committeeId: committee.id },
@@ -194,6 +198,8 @@ export class ChecklistsService {
         },
       },
       orderBy: { createdAt: 'desc' },
+      skip,
+      take,
     });
 
     return checklists.map((c) => ({
@@ -672,18 +678,21 @@ export class ChecklistsService {
   }
 
   /**
-   * Retrieve all checklist runs for a committee
+   * Retrieve checklist runs for a committee with bounded pagination
    */
   async getChecklistRuns(
     userId: string,
     userRoles: RoleCode[],
     committeeCode: string,
+    pagination?: { page?: number | string; limit?: number | string },
   ): Promise<ChecklistRunResponse[]> {
     const { committee } = await this.workspacesService.validateCommitteeAccess(
       userId,
       userRoles,
       committeeCode,
     );
+
+    const { skip, take } = normalizePagination(pagination?.page, pagination?.limit);
 
     const runs = await this.prisma.checklistRun.findMany({
       where: { committeeId: committee.id },
@@ -702,6 +711,8 @@ export class ChecklistsService {
         },
       },
       orderBy: { createdAt: 'desc' },
+      skip,
+      take,
     });
 
     return runs.map((r) => ({

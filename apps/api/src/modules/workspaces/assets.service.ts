@@ -8,6 +8,7 @@ import {
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { WorkspacesService } from './workspaces.service.js';
 import { WorkspaceAssetStorageService } from './workspace-asset-storage.service.js';
+import { normalizePagination } from '../../common/utils/pagination.util.js';
 import { createHash, randomUUID } from 'crypto';
 import {
   RoleCode,
@@ -216,13 +217,19 @@ export class AssetsService {
   }
 
   /**
-   * List assets for a committee
+   * List assets for a committee with bounded pagination
    */
   async getAssets(
     userId: string,
     userRoles: RoleCode[],
     committeeCode: string,
-    filters?: { category?: string; status?: string; eventId?: string },
+    filters?: {
+      category?: string;
+      status?: string;
+      eventId?: string;
+      page?: number | string;
+      limit?: number | string;
+    },
   ): Promise<AssetListResponse> {
     const { committee } = await this.workspacesService.validateCommitteeAccess(
       userId,
@@ -243,16 +250,25 @@ export class AssetsService {
     if (filters?.status) where.status = filters.status;
     if (filters?.eventId) where.eventId = filters.eventId;
 
-    const assets = await this.prisma.committeeAsset.findMany({
-      where,
-      include: {
-        committee: true,
-        event: true,
-        uploadedBy: { select: { id: true, name: true, email: true } },
-        reviewedBy: { select: { id: true, name: true, email: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+    const { skip, take } = normalizePagination(filters?.page, filters?.limit);
+
+    const [assets, totalCount] = await Promise.all([
+      this.prisma.committeeAsset.findMany({
+        where,
+        include: {
+          committee: true,
+          event: true,
+          uploadedBy: { select: { id: true, name: true, email: true } },
+          reviewedBy: { select: { id: true, name: true, email: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take,
+      }),
+      typeof this.prisma.committeeAsset.count === 'function'
+        ? this.prisma.committeeAsset.count({ where })
+        : Promise.resolve(undefined),
+    ]);
 
     return {
       assets: assets.map((a) => ({
@@ -284,7 +300,7 @@ export class AssetsService {
         createdAt: a.createdAt.toISOString(),
         updatedAt: a.updatedAt.toISOString(),
       })),
-      total: assets.length,
+      total: totalCount ?? assets.length,
     };
   }
 

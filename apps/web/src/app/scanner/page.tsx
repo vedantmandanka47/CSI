@@ -147,21 +147,20 @@ export default function VolunteerScannerPage() {
     }
   }, [user?.id]);
 
-  // Fetch open sessions
+  // Fetch open sessions in parallel across upcoming events (TASK-040 / F47)
   const fetchSessions = useCallback(async () => {
     try {
-      // Find open events
-      const res = await apiClient.get<{ data: Array<{ id: string }> }>('/events?status=upcoming&per_page=10');
+      const res = await apiClient.get<{ data: Array<{ id: string }> }>('/events?status=upcoming&per_page=50');
       if (res.data.length > 0) {
+        const sessionResults = await Promise.allSettled(
+          res.data.map((evt) =>
+            apiClient.get<{ data: AttendanceSession[] }>(`/events/${evt.id}/attendance-sessions`),
+          ),
+        );
         const allSessions: AttendanceSession[] = [];
-        for (const evt of res.data) {
-          try {
-            const sRes = await apiClient.get<{ data: AttendanceSession[] }>(
-              `/events/${evt.id}/attendance-sessions`,
-            );
-            allSessions.push(...sRes.data.filter((s) => s.is_open));
-          } catch {
-            // ignore
+        for (const result of sessionResults) {
+          if (result.status === 'fulfilled') {
+            allSessions.push(...result.value.data.filter((s) => s.is_open));
           }
         }
         setSessions(allSessions);

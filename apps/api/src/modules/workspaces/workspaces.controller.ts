@@ -136,6 +136,8 @@ export class WorkspacesController {
     @Query('priority') priority?: string,
     @Query('assignedToId') assignedToId?: string,
     @Query('eventId') eventId?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ): Promise<TaskListResponse> {
     const roles = currentUser.roles as RoleCode[];
     return this.tasksService.getTasks(currentUser.id, roles, committeeCode, {
@@ -143,6 +145,8 @@ export class WorkspacesController {
       priority,
       assignedToId,
       eventId,
+      page,
+      limit,
     });
   }
 
@@ -222,9 +226,14 @@ export class WorkspacesController {
   async getChecklists(
     @ReqUser() currentUser: CurrentUser,
     @Param('committeeCode') committeeCode: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ): Promise<ChecklistResponse[]> {
     const roles = currentUser.roles as RoleCode[];
-    return this.checklistsService.getChecklists(currentUser.id, roles, committeeCode);
+    return this.checklistsService.getChecklists(currentUser.id, roles, committeeCode, {
+      page,
+      limit,
+    });
   }
 
   @Get('workspaces/:committeeCode/checklists/:checklistId')
@@ -320,9 +329,14 @@ export class WorkspacesController {
   async getChecklistRuns(
     @ReqUser() currentUser: CurrentUser,
     @Param('committeeCode') committeeCode: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ): Promise<ChecklistRunResponse[]> {
     const roles = currentUser.roles as RoleCode[];
-    return this.checklistsService.getChecklistRuns(currentUser.id, roles, committeeCode);
+    return this.checklistsService.getChecklistRuns(currentUser.id, roles, committeeCode, {
+      page,
+      limit,
+    });
   }
 
   @Patch('workspaces/:committeeCode/checklist-runs/:runId/items/:itemId')
@@ -399,12 +413,16 @@ export class WorkspacesController {
     @Query('category') category?: string,
     @Query('status') status?: string,
     @Query('eventId') eventId?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ): Promise<AssetListResponse> {
     const roles = currentUser.roles as RoleCode[];
     return this.assetsService.getAssets(currentUser.id, roles, committeeCode, {
       category,
       status,
       eventId,
+      page,
+      limit,
     });
   }
 

@@ -42,6 +42,7 @@ describe('TermsService', () => {
       auditLog: {
         create: jest.fn().mockResolvedValue({ id: 'log-1' }),
       },
+      $queryRaw: jest.fn().mockResolvedValue([]),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -110,12 +111,19 @@ describe('TermsService', () => {
         isCurrent: true,
       };
       prisma.academicTerm.findMany.mockResolvedValue([activeTerm, mockTerm]);
+      prisma.$queryRaw.mockResolvedValue([
+        { termId: 'term-active-1', activeAppointmentsCount: 5, eventsCount: 3 },
+        { termId: mockTerm.id, activeAppointmentsCount: 2, eventsCount: 1 },
+      ]);
 
       const result = await service.getTerms();
       expect(result.data.length).toBe(2);
       expect(result.currentTerm?.id).toBe('term-active-1');
       expect(result.data[0]?.activeAppointmentsCount).toBe(5);
       expect(result.data[0]?.eventsCount).toBe(3);
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(prisma.roleAssignment.count).not.toHaveBeenCalled();
+      expect(prisma.event.count).not.toHaveBeenCalled();
     });
   });
 

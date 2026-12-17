@@ -848,12 +848,23 @@ This document is the unified, authoritative remediation master plan for the CSI 
     1. Wrap business mutations and their corresponding audit entries in `prisma.$transaction`.
     2. Remove audit failure catch-and-swallow blocks in workspace services.
 
-- [ ] **TASK-040 [MEDIUM] [F47]: Query Optimization & Bounded Pagination for Tasks, Checklists, Assets & Reporting**
+- [x] **TASK-040 [MEDIUM] [F47]: Query Optimization & Bounded Pagination for Tasks, Checklists, Assets & Reporting**
   - **Severity:** Medium (Performance Degradation / Unbounded Growth)
+  - **Completed:**
+    - Created `normalizePagination` utility in `apps/api/src/common/utils/pagination.util.ts` enforcing bounded defaults (`DEFAULT_PAGE_SIZE = 50`, `MAX_PAGE_SIZE = 100`).
+    - Added bounded `skip`/`take` pagination (and `count` totals) to `TasksService.getTasks`, `ChecklistsService.getChecklists`, `ChecklistsService.getChecklistRuns`, and `AssetsService.getAssets`, and wired optional `page` and `limit` query params in `WorkspacesController`.
+    - Eliminated N+1 `roleAssignment.count` and `event.count` queries in `TermsService.getTerms` (`apps/api/src/modules/terms/terms.service.ts`) by computing all term counts in a single SQL `COUNT` aggregation query via `$queryRaw`.
+    - Optimized `fetchSessions` in `apps/web/src/app/scanner/page.tsx` to query up to 50 upcoming events and fetch attendance sessions concurrently via `Promise.allSettled` instead of sequential `for...await` requests.
+    - Updated `tests/unit/api/modules/terms/terms.service.spec.ts` to assert single-query `$queryRaw` aggregation with zero N+1 `count` calls.
   - **Affected Files:**
+    - `apps/api/src/common/utils/pagination.util.ts` (new)
     - `apps/api/src/modules/workspaces/tasks.service.ts`
+    - `apps/api/src/modules/workspaces/checklists.service.ts`
+    - `apps/api/src/modules/workspaces/assets.service.ts`
+    - `apps/api/src/modules/workspaces/workspaces.controller.ts`
     - `apps/api/src/modules/terms/terms.service.ts`
     - `apps/web/src/app/scanner/page.tsx`
+    - `tests/unit/api/modules/terms/terms.service.spec.ts`
   - **Problem:** Tasks, assets, and checklists load unbounded collections into memory. Terms listing suffers from N+1 count queries. Scanner loads only first 10 upcoming events and fetches sessions sequentially.
   - **Remediation Plan:**
     1. Implement cursor-based or offset pagination with strict default/max limits.
