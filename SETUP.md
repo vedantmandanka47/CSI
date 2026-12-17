@@ -21,11 +21,11 @@ PostgreSQL must be running locally on `localhost:5432`.
 
 ## 2. One-Time Database Setup
 
-Connect to PostgreSQL as a superuser (`postgres`) and execute the database setup script:
+Connect to PostgreSQL as a superuser (`postgres`) using the `psql` CLI (required for `\c` database connection switching) and execute the database setup script after replacing `<choose-locally>` with local passwords:
 
 ```bash
 # In psql:
-psql -U postgres -f scripts/database/db-setup.sql
+psql -v ON_ERROR_STOP=1 -U postgres -f scripts/database/db-setup.sql
 ```
 
 This creates:

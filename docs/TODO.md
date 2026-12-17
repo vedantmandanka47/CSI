@@ -1027,15 +1027,12 @@ This document is the unified, authoritative remediation master plan for the CSI 
     - Gate requires `TEST_DATABASE_DISPOSABLE=true` before running destructive down migrations.
     - Verified `down.sql` sequence permission revocation rollback.
 
-- [ ] **TASK-056 [HIGH] [F16]: Multi-Database Initialization Script (`db-setup.sql`) Connection Switching**
+- [x] **TASK-056 [HIGH] [F16]: Multi-Database Initialization Script (`db-setup.sql`) Connection Switching**
   - **Severity:** High (Setup Failure on Fresh Install)
   - **Affected Files:**
     - `scripts/database/db-setup.sql`
     - `SETUP.md`
-  - **Problem:** `db-setup.sql` contains connection switches (`\c csi_gcet_dev`) only inside comments. Executing `psql -f db-setup.sql` executes all statements on the initial maintenance database.
-  - **Remediation Plan:**
-    1. Uncomment or structure connection switches so each target database (`csi_gcet_dev`, `csi_gcet_test`) is properly configured with extensions and schema privileges.
-    2. Verify against a clean PostgreSQL installation.
+  - **Completed:** Added active `\set ON_ERROR_STOP on`, `\c csi_gcet_dev`, and `\c csi_gcet_test` connection-switching meta-commands to `scripts/database/db-setup.sql` so `psql -f` configures extensions and default privileges on each target database instead of the maintenance DB, and updated `SETUP.md` with `psql -v ON_ERROR_STOP=1` instructions.
 
 - [ ] **TASK-057 [HIGH] [Group A / Gate 2]: End-to-End Live Disaster Recovery Drill & Automated DR Report**
   - **Severity:** High (Disaster Recovery Proof)
