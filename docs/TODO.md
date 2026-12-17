@@ -964,16 +964,18 @@ This document is the unified, authoritative remediation master plan for the CSI 
     - `tests/unit/web/security-headers.spec.ts`
   - **Completed:** Added `Content-Security-Policy-Report-Only` to `apps/web/next.config.ts`, enabled production-only HSTS (`max-age=63072000; includeSubDomains; preload`) in both `apps/web/next.config.ts` and `apps/api/src/main.ts` (Helmet), and added CSP verification assertions in `tests/unit/web/security-headers.spec.ts`.
 
-- [ ] **TASK-049 [MEDIUM] [F35]: Explicit Private & No-Store Caching Directives for Sensitive Endpoints**
+- [x] **TASK-049 [MEDIUM] [F35]: Explicit Private & No-Store Caching Directives for Sensitive Endpoints**
   - **Severity:** Medium (Cache Poisoning / Sensitive Data Exposure)
   - **Affected Files:**
+    - `apps/api/src/common/decorators/no-store.decorator.ts`
+    - `apps/api/src/common/interceptors/cache-control.interceptor.ts`
     - `apps/api/src/common/filters/global-exception.filter.ts`
+    - `apps/api/src/app.module.ts`
     - `apps/api/src/modules/auth/auth.controller.ts`
     - `apps/api/src/modules/id-card/id-card.controller.ts`
+    - `apps/api/src/modules/id-card/me-id-card.controller.ts`
     - `apps/api/src/modules/passports/controllers/me-passport.controller.ts`
-  - **Problem:** `Cache-Control: no-store` is applied only on errors. Successful responses for authenticated profile, ID card, and passport lack explicit private caching directives.
-  - **Remediation Plan:**
-    1. Add a `@NoStore()` or global interceptor adding `Cache-Control: no-store, private` to all authenticated and credential endpoints.
+  - **Completed:** Added `@NoStore()` decorator and global `CacheControlInterceptor` (`APP_INTERCEPTOR`) setting `Cache-Control: no-store, private` and `Pragma: no-cache` on all authenticated and `@NoStore()` endpoints, updated `GlobalExceptionFilter` to emit `Cache-Control: no-store, private`, applied `@NoStore()` to auth/ID-card/passport controllers, and added unit tests in `tests/unit/api/common/interceptors/cache-control.interceptor.spec.ts`.
 
 - [ ] **TASK-050 [MEDIUM] [F36]: Comprehensive URL & Log Redaction for Tokens and PII**
   - **Severity:** Medium (Sensitive Data in Logs)

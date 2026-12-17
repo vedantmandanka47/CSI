@@ -1,10 +1,11 @@
 import { Module, NestModule, MiddlewareConsumer } from '@nestjs/common';
-import { APP_GUARD, APP_FILTER } from '@nestjs/core';
+import { APP_GUARD, APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
 import { env } from './config/env.js';
 import { DenyByDefaultGuard } from './common/guards/deny-by-default.guard.js';
 import { CsrfGuard } from './common/guards/csrf.guard.js';
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter.js';
+import { CacheControlInterceptor } from './common/interceptors/cache-control.interceptor.js';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware.js';
 import { AuthMiddleware } from './common/middleware/auth.middleware.js';
 import { HealthModule } from './modules/health/health.module.js';
@@ -98,6 +99,10 @@ import { StorageModule } from './common/storage/storage.module.js';
     {
       provide: APP_FILTER,
       useClass: GlobalExceptionFilter,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: CacheControlInterceptor,
     },
   ],
 })

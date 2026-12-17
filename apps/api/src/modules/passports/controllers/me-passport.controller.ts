@@ -6,13 +6,14 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { Response } from 'express';
-import { Authenticated, RequirePermission, ReqUser } from '../../../common/decorators/index.js';
+import { Authenticated, RequirePermission, ReqUser, NoStore } from '../../../common/decorators/index.js';
 import { buildContentDispositionHeader } from '../../../common/utils/content-disposition.util.js';
 import { CurrentUser, PermissionCode, StudentPassportResponse } from '@csi/shared';
 import { PassportAggregationService } from '../services/passport-aggregation.service.js';
 import { PassportExportService } from '../services/passport-export.service.js';
 import { RateLimiterService } from '../../../common/services/rate-limiter.service.js';
 
+@NoStore()
 @Controller('me/passport')
 @Authenticated()
 export class MePassportController {

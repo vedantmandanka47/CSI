@@ -19,11 +19,12 @@ import {
   VerifyEmailPayloadSchema,
   CurrentUser,
 } from '@csi/shared';
-import { Public, Authenticated, ReqUser, ExemptCsrf } from '../../common/decorators/index.js';
+import { Public, Authenticated, ReqUser, ExemptCsrf, NoStore } from '../../common/decorators/index.js';
 import { RateLimiterService } from '../../common/services/rate-limiter.service.js';
 import { getCsrfCookieName, signCsrfToken } from '../../common/crypto/tokens.js';
 import { env } from '../../config/env.js';
 
+@NoStore()
 @Controller('auth')
 export class AuthController {
   constructor(

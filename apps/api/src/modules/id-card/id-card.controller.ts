@@ -11,9 +11,10 @@ import {
 import { Request } from 'express';
 import { IdCardService } from './id-card.service.js';
 import { CurrentUser, PermissionCode, VerifyQrPassSchema } from '@csi/shared';
-import { RequirePermission, ReqUser } from '../../common/decorators/index.js';
+import { RequirePermission, ReqUser, NoStore } from '../../common/decorators/index.js';
 import { RateLimiterService } from '../../common/services/rate-limiter.service.js';
 
+@NoStore()
 @Controller('id-card')
 export class IdCardController {
   constructor(

@@ -89,8 +89,9 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     response.setHeader('X-Request-Id', requestId);
     response.setHeader('Content-Type', 'application/json');
 
-    // Authenticated/error responses must never be cached (SEC-02)
-    response.setHeader('Cache-Control', 'no-store');
+    // Authenticated/error responses must never be cached (SEC-02, TASK-049)
+    response.setHeader('Cache-Control', 'no-store, private');
+    response.setHeader('Pragma', 'no-cache');
 
     response.status(status).json(createErrorEnvelope(code, message, fields));
   }
