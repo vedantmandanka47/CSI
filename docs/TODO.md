@@ -1064,15 +1064,13 @@ This document is the unified, authoritative remediation master plan for the CSI 
     - `apps/api/src/common/middleware/auth.middleware.ts`
   - **Completed:** Created centralized `role-tenure.util.ts` (`getActiveRoles`, `buildActiveRoleAssignmentWhere`, `isRoleAssignmentActive`, `extractActiveRoleCodes`) enforcing both `termStart <= now` and `(termEnd IS NULL OR termEnd >= now)` uniformly across `AuthMiddleware`, `IdCardService`, `UsersService`, and `DashboardService`, and added unit tests in `tests/unit/api/common/utils/role-tenure.util.spec.ts`.
 
-- [ ] **TASK-060 [MEDIUM] [F48]: Frontend API Client Timeout, Retry, and Session Expiry Synchronization**
+- [x] **TASK-060 [MEDIUM] [F48]: Frontend API Client Timeout, Retry, and Session Expiry Synchronization**
   - **Severity:** Medium (Frontend Resilience & UX)
   - **Affected Files:**
     - `apps/web/src/lib/api-client.ts`
     - `apps/web/src/components/auth-context.tsx`
-  - **Problem:** `apiClient` uses `fetch` without request deadlines or timeouts. If the server hangs, UI loads indefinitely. If server session expires, client state is not synchronized until page refresh.
-  - **Remediation Plan:**
-    1. Add default 15-second `AbortController` timeout to `apiClient`.
-    2. Intercept 401 responses to clear client auth state and redirect to login.
+    - `tests/unit/web/api-client.spec.ts`
+  - **Completed:** Added a default 15-second `AbortController` timeout (`DEFAULT_REQUEST_TIMEOUT_MS = 15_000`, throwing `408 REQUEST_TIMEOUT`), idempotent `GET`/`HEAD` single retry on transient network/502-504 errors, `AUTH_SESSION_EXPIRED_EVENT` dispatch on 401 responses from protected endpoints, `AuthProvider` synchronization clearing user state and redirecting to `/login?reason=session_expired` when an active session expires, and unit tests.
 
 - [ ] **TASK-061 [MEDIUM] [B23 / F51]: Full Browser End-to-End Test Suite (Playwright) & Role Journeys**
   - **Severity:** Medium (Test Coverage Quality)
