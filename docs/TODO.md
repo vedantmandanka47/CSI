@@ -735,11 +735,17 @@ This document is the unified, authoritative remediation master plan for the CSI 
     2. Strip control characters and sanitize ASCII fallback names.
     3. Add unit tests for non-ASCII and quoted filenames.
 
-- [ ] **TASK-034 [MEDIUM] [F41]: Public Verification Integrity Enforcement (Strict Validation Before Assertion)**
+- [x] **TASK-034 [MEDIUM] [F41]: Public Verification Integrity Enforcement (Strict Validation Before Assertion)**
   - **Severity:** Medium (False Verification Guarantee)
+  - **Completed:**
+    - Updated `CertificateVerificationService.verifyCertificate` (`apps/api/src/modules/certificates/verification/certificate-verification.service.ts`) to require both `storagePath` and `fileHash` and verify file existence + SHA-256 hash before returning `VerificationOutcome.VALID`, failing closed with `INTEGRITY_MISMATCH` if metadata is incomplete or the file is missing/tampered.
+    - Updated `PassportVerificationService.verifyPassport` (`apps/api/src/modules/passports/services/passport-verification.service.ts`) with identical fail-closed enforcement requiring `storagePath`, `fileHash`, and passing storage integrity verification before asserting authenticity.
+    - Added unit tests in `tests/unit/api/modules/certificates/certificate-verification.service.spec.ts` and `tests/unit/api/modules/passports/passport-verification.service.spec.ts` asserting fail-closed `INTEGRITY_MISMATCH` when `storagePath` or `fileHash` is missing.
   - **Affected Files:**
     - `apps/api/src/modules/certificates/verification/certificate-verification.service.ts`
     - `apps/api/src/modules/passports/services/passport-verification.service.ts`
+    - `tests/unit/api/modules/certificates/certificate-verification.service.spec.ts`
+    - `tests/unit/api/modules/passports/passport-verification.service.spec.ts`
   - **Problem:** Public verification returns `valid: true` if status is `ISSUED`/`ACTIVE`, checking file hash only if `storagePath` exists. An incomplete or unrendered record is publicly asserted as authentic.
   - **Remediation Plan:**
     1. Require `storagePath`, `fileHash`, and on-disk file existence before returning `valid: true`.

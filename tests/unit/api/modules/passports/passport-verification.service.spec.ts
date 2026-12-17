@@ -169,6 +169,28 @@ describe('PassportVerificationService', () => {
       expect(res.isAuthentic).toBe(false);
       expect(res.message).toContain('integrity check failed');
     });
+
+    it('fails closed with INTEGRITY_MISMATCH when storagePath or fileHash is missing (TASK-034 / F41)', async () => {
+      mockPrisma.passport.findUnique.mockResolvedValueOnce({
+        ...mockPassportRecord,
+        storagePath: null,
+      });
+
+      const resNoPath = await service.verifyPassport(validFormattedCode);
+      expect(resNoPath.status).toBe(VerificationOutcome.INTEGRITY_MISMATCH);
+      expect(resNoPath.isAuthentic).toBe(false);
+      expect(mockStorageService.verifyFileIntegrity).not.toHaveBeenCalled();
+
+      mockPrisma.passport.findUnique.mockResolvedValueOnce({
+        ...mockPassportRecord,
+        fileHash: null,
+      });
+
+      const resNoHash = await service.verifyPassport(validFormattedCode);
+      expect(resNoHash.status).toBe(VerificationOutcome.INTEGRITY_MISMATCH);
+      expect(resNoHash.isAuthentic).toBe(false);
+      expect(mockStorageService.verifyFileIntegrity).not.toHaveBeenCalled();
+    });
   });
 
   describe('revokePassport', () => {
