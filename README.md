@@ -90,7 +90,7 @@ csi-gcet-sb/
 2. **Reverse Proxy Edge Architecture:** Next.js acts as the unified edge gateway, securely proxying `/api/*` traffic directly to NestJS on localhost. This eliminates cross-origin resource sharing (CORS) surface areas and simplifies cookie-based session management.
 3. **Deny-by-Default Server Authorization:** Every API endpoint is rejected by default by the global `PermissionsGuard` unless explicitly decorated with `@RequirePermissions()` or `@Public()`.
 4. **PostgreSQL Trigger-Enforced Audit Immutability:** Audit records in `audit_log` cannot be altered or purged. PostgreSQL triggers reject all `UPDATE`, `DELETE`, or `TRUNCATE` operations at the database engine level.
-5. **Field-Level AES-256-GCM Encryption:** Sensitive student PII (phone numbers, emergency contacts) is encrypted at rest using authenticated AES-256-GCM encryption with SHA-256 key derivation.
+5. **Authenticated AES-256-GCM Secret Encryption:** Sensitive cryptographic secrets (such as rotating attendance TOTP session secrets) are encrypted at rest using authenticated AES-256-GCM with `APP_ENCRYPTION_KEY`. Standard student/guest contact fields (`phone` `VARCHAR(20)`) are protected via access controls, role-based minimization, and automated post-event DPDP retention anonymization.
 6. **Accessible "Indigo Lattice" Design System:** Strict WCAG 2.2 Level AA compliance. Permanent light mode with high-contrast color token pairings validated by automated CI color checkers.
 7. **DPDP Act (2023) Alignment:** Built on strict data minimization principles — zero placeholder accounts, explicit user consent recording, role-based tenure expiration, and automated data retention policies.
 
@@ -194,7 +194,7 @@ The repository enforces strict continuous verification across code quality, secu
 
 ### DPDP Act (2023) Alignment & Safeguards
 - **Zero Hardcoded Accounts:** No test or dummy user credentials exist in source code or database migrations.
-- **PII Encryption at Rest:** Sensitive student attributes are stored using authenticated AES-256-GCM encryption.
+- **Secret Encryption & DPDP Minimization:** Attendance TOTP secrets are encrypted at rest using authenticated AES-256-GCM (`APP_ENCRYPTION_KEY`); user photographs require explicit `photo_consent` opt-in across all API surfaces; and expired guest PII is automatically anonymized after the configured retention window (`GUEST_RETENTION_DAYS`).
 - **Audit Logging:** Every administrative mutation, permission elevation, and data export is immutably logged with client IP, user agent, and timestamp.
 
 ---

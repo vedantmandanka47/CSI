@@ -916,11 +916,12 @@ This document is the unified, authoritative remediation master plan for the CSI 
     1. Centralize photo redaction predicate: redact photo URLs unless viewer is user themselves, an administrator, or consent is `true`.
     2. Add tests for false/withdrawn photo consent across all endpoints.
 
-- [ ] **TASK-044 [MEDIUM] [B20 / F30]: Reconcile Phone & Sensitive Field Encryption Claims or Implement Encryption**
+- [x] **TASK-044 [MEDIUM] [B20 / F30]: Reconcile Phone & Sensitive Field Encryption Claims or Implement Encryption**
   - **Severity:** Medium (Documentation / Specification Mismatch)
+  - **Completed:**
+    - Updated `README.md` (Core Engineering Principles & DPDP Safeguards) to accurately document that authenticated AES-256-GCM encryption (`APP_ENCRYPTION_KEY`) is used for cryptographic secrets (such as rotating attendance TOTP session secrets), while `User.phone` and `EventGuest.phone` (`VARCHAR(20)`) are protected through RBAC/data minimization and automated post-event DPDP retention anonymization.
   - **Affected Files:**
     - `README.md`
-    - `apps/api/prisma/schema.prisma`
   - **Problem:** README claims phone numbers and emergency contacts are encrypted with AES-256-GCM. In reality, `User.phone` and `EventGuest.phone` are plain `VARCHAR(20)`. AES-GCM is only used for attendance TOTP secrets.
   - **Remediation Plan:**
     1. Either implement field-level encryption for phone numbers or update README to accurately describe what is encrypted.
