@@ -699,10 +699,16 @@ This document is the unified, authoritative remediation master plan for the CSI 
     1. Include both `REGISTERED` and `ATTENDED` in `resolveFromAllRegistered`.
     2. Add tests verifying both attended and registered participants receive certificates.
 
-- [ ] **TASK-032 [HIGH] [F25]: Atomic Passport Replacement & File Creation Staging**
+- [x] **TASK-032 [HIGH] [F25]: Atomic Passport Replacement & File Creation Staging**
   - **Severity:** High (Credential Deletion on File Failure)
+  - **Completed:**
+    - Verified staged execution in `PassportExportService.exportPassport` (`apps/api/src/modules/passports/services/passport-export.service.ts`) where PDF rendering and storage persistence complete prior to entering `prisma.$transaction` to supersede active passports and create the new record.
+    - Increased passport number entropy from 3 random bytes (6 hex chars) to 8 random bytes (16 hex chars / 64-bit entropy) via `generatePassportNumber`.
+    - Added bounded `P2002` unique constraint collision retry (`MAX_COLLISION_RETRIES = 3`) with compensating cleanup of orphaned storage files from failed attempts.
+    - Added 3 unit tests in `tests/unit/api/modules/passports/passport-export.service.spec.ts` (12/12 passed) verifying 16-hex-char passport numbers, preservation of active passports when PDF/storage fails, and `P2002` collision retry with orphaned file cleanup.
   - **Affected Files:**
     - `apps/api/src/modules/passports/services/passport-export.service.ts`
+    - `tests/unit/api/modules/passports/passport-export.service.spec.ts`
   - **Problem:** `exportPassport` marks all existing passports superseded before generating the new PDF. If PDF rendering or storage fails, the user is left with no valid passport. Passport numbers use 3 random bytes with no collision retry.
   - **Remediation Plan:**
     1. Stage the new PDF generation first; supersede old records in the same transaction that activates the new passport.

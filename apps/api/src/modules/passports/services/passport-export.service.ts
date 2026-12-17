@@ -18,6 +18,8 @@ import { env } from '../../../config/env.js';
 export class PassportExportService {
   private readonly logger = new Logger(PassportExportService.name);
 
+  private static readonly MAX_COLLISION_RETRIES = 3;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly aggregationService: PassportAggregationService,
@@ -26,8 +28,23 @@ export class PassportExportService {
     private readonly verificationCodeService: VerificationCodeService,
   ) {}
 
+  private generatePassportNumber(year: number): string {
+    // 8 random bytes = 16 hex chars (64-bit entropy) to eliminate birthday-paradox collisions
+    const entropyHex = randomBytes(8).toString('hex').toUpperCase();
+    return `CSI-PASS-${year}-${entropyHex}`;
+  }
+
+  private isUniqueConstraintViolation(err: unknown): boolean {
+    if (typeof err === 'object' && err !== null && 'code' in err) {
+      return (err as { code?: unknown }).code === 'P2002';
+    }
+    return false;
+  }
+
   /**
    * Generates a new verified, tamper-evident passport PDF dossier.
+   * Stages PDF rendering and storage before transactionally superseding prior active passports,
+   * and retries on rare unique identifier collisions.
    */
   async exportPassport(
     userId: string,
@@ -48,104 +65,119 @@ export class PassportExportService {
 
     // 1. Aggregate authoritative verified student achievements
     const passportData = await this.aggregationService.getStudentPassport(userId);
-
-    // 2. Generate unique identifiers and cryptographic verification references
     const year = new Date().getFullYear();
-    const entropyHex = randomBytes(3).toString('hex').toUpperCase();
-    const passportNumber = `CSI-PASS-${year}-${entropyHex}`;
-
-    const rawVerificationCode = this.verificationCodeService.generateVerificationCode();
-    const formattedVerificationCode =
-      this.verificationCodeService.formatVerificationCode(rawVerificationCode);
-    const verificationCodeHash =
-      this.verificationCodeService.hashVerificationCode(rawVerificationCode);
-
     const baseUrl = env.PUBLIC_APP_URL || 'http://localhost:3000';
-    const verificationUrl = `${baseUrl}/verify/${rawVerificationCode}`;
 
-    // 3. Render PDF Dossier
-    const rendered = await this.pdfService.generatePassportPdf(
-      passportData,
-      passportNumber,
-      formattedVerificationCode,
-      verificationUrl,
-    );
+    for (let attempt = 1; attempt <= PassportExportService.MAX_COLLISION_RETRIES; attempt++) {
+      // 2. Generate high-entropy unique identifiers and cryptographic verification references
+      const passportNumber = this.generatePassportNumber(year);
+      const rawVerificationCode = this.verificationCodeService.generateVerificationCode();
+      const formattedVerificationCode =
+        this.verificationCodeService.formatVerificationCode(rawVerificationCode);
+      const verificationCodeHash =
+        this.verificationCodeService.hashVerificationCode(rawVerificationCode);
+      const verificationUrl = `${baseUrl}/verify/${rawVerificationCode}`;
 
-    // 4. Pre-generate UUID and persist PDF to safe storage with compensating rollback on DB failure (HR-010 / F39)
-    const passportId = randomUUID();
-    let savedStoragePath: string | null = null;
-
-    try {
-      const savedFile = await this.storageService.savePassportPdf(
-        passportId,
-        rendered.pdfBuffer,
-      );
-      savedStoragePath = savedFile.storagePath;
-
-      // 5. Transactionally supersede prior active passports and persist new passport snapshot
-      const passportRecord = await this.prisma.$transaction(async (tx) => {
-        // Mark earlier active passports for this student as 'superseded' to preserve historical snapshot
-        await tx.passport.updateMany({
-          where: {
-            userId: passportData.student.id,
-            status: 'active',
-          },
-          data: {
-            status: 'superseded',
-          },
-        });
-
-        // Create Passport Record in Database with full activity snapshot and verified storage path
-        return tx.passport.create({
-          data: {
-            id: passportId,
-            userId: passportData.student.id,
-            passportNumber,
-            status: 'active',
-            storagePath: savedFile.storagePath,
-            fileHash: rendered.fileHash,
-            fileSizeBytes: rendered.pdfBuffer.length,
-            verificationCodeHash,
-            summaryJson: {
-              counts: passportData.summary,
-              activities: passportData.activities.map((a) => ({
-                id: a.id,
-                type: a.type,
-                title: a.title,
-                category: a.category,
-                date: a.date,
-                verificationStatus: a.verificationStatus,
-              })),
-              snapshotAt: new Date().toISOString(),
-              version: 1,
-            },
-            generatedAt: new Date(),
-          },
-        });
-      });
-
-      this.logger.log(
-        `Generated Activity Passport '${passportRecord.id}' (${passportNumber}) for student '${passportData.student.name}'`,
-      );
-
-      const safeName = passportData.student.name.replace(/[^a-zA-Z0-9_-]/g, '_');
-      return {
-        passportId: passportRecord.id,
+      // 3. Stage PDF rendering before touching any existing active passport records
+      const rendered = await this.pdfService.generatePassportPdf(
+        passportData,
         passportNumber,
-        pdfBuffer: rendered.pdfBuffer,
-        filename: `passport-${safeName}.pdf`,
-      };
-    } catch (err) {
-      // Reconcile storage write with database failure: delete newly created file if DB transaction fails (HR-010 / F39)
-      if (savedStoragePath) {
-        try {
-          await this.storageService.deletePassportPdf(savedStoragePath);
-        } catch (cleanupErr) {
-          this.logger.warn(`Failed to clean up orphaned passport PDF at '${savedStoragePath}': ${cleanupErr}`);
+        formattedVerificationCode,
+        verificationUrl,
+      );
+
+      // 4. Pre-generate UUID and persist PDF to safe storage with compensating rollback on DB failure (HR-010 / F39)
+      const passportId = randomUUID();
+      let savedStoragePath: string | null = null;
+
+      try {
+        const savedFile = await this.storageService.savePassportPdf(
+          passportId,
+          rendered.pdfBuffer,
+        );
+        savedStoragePath = savedFile.storagePath;
+
+        // 5. Transactionally supersede prior active passports and persist new passport snapshot
+        const passportRecord = await this.prisma.$transaction(async (tx) => {
+          // Mark earlier active passports for this student as 'superseded' to preserve historical snapshot
+          await tx.passport.updateMany({
+            where: {
+              userId: passportData.student.id,
+              status: 'active',
+            },
+            data: {
+              status: 'superseded',
+            },
+          });
+
+          // Create Passport Record in Database with full activity snapshot and verified storage path
+          return tx.passport.create({
+            data: {
+              id: passportId,
+              userId: passportData.student.id,
+              passportNumber,
+              status: 'active',
+              storagePath: savedFile.storagePath,
+              fileHash: rendered.fileHash,
+              fileSizeBytes: rendered.pdfBuffer.length,
+              verificationCodeHash,
+              summaryJson: {
+                counts: passportData.summary,
+                activities: passportData.activities.map((a) => ({
+                  id: a.id,
+                  type: a.type,
+                  title: a.title,
+                  category: a.category,
+                  date: a.date,
+                  verificationStatus: a.verificationStatus,
+                })),
+                snapshotAt: new Date().toISOString(),
+                version: 1,
+              },
+              generatedAt: new Date(),
+            },
+          });
+        });
+
+        this.logger.log(
+          `Generated Activity Passport '${passportRecord.id}' (${passportNumber}) for student '${passportData.student.name}'`,
+        );
+
+        const safeName = passportData.student.name.replace(/[^a-zA-Z0-9_-]/g, '_');
+        return {
+          passportId: passportRecord.id,
+          passportNumber,
+          pdfBuffer: rendered.pdfBuffer,
+          filename: `passport-${safeName}.pdf`,
+        };
+      } catch (err) {
+        // Reconcile storage write with database failure: delete newly created file if DB transaction fails (HR-010 / F39)
+        if (savedStoragePath) {
+          try {
+            await this.storageService.deletePassportPdf(savedStoragePath);
+          } catch (cleanupErr) {
+            this.logger.warn(`Failed to clean up orphaned passport PDF at '${savedStoragePath}': ${cleanupErr}`);
+          }
         }
+
+        if (
+          this.isUniqueConstraintViolation(err) &&
+          attempt < PassportExportService.MAX_COLLISION_RETRIES
+        ) {
+          this.logger.warn(
+            `Passport unique identifier collision on attempt ${attempt}/${PassportExportService.MAX_COLLISION_RETRIES}. Retrying...`,
+          );
+          continue;
+        }
+
+        throw err;
       }
-      throw err;
     }
+
+    throw new ConflictException({
+      code: ErrorCode.CONFLICT,
+      message: 'Failed to generate a unique activity passport after maximum retries.',
+    });
   }
 
   /**

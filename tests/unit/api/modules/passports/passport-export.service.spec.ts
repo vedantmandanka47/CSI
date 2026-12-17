@@ -157,6 +157,68 @@ describe('PassportExportService', () => {
         service.exportPassport('student-id-1', mockIntruderUser),
       ).rejects.toThrow(ForbiddenException);
     });
+
+    it('generates high-entropy 16-hex-char passport numbers (TASK-032 / F25)', async () => {
+      mockPrisma.passport.create.mockResolvedValue({ id: 'p-entropy-1' });
+      mockPrisma.passport.updateMany.mockResolvedValue({ count: 0 });
+
+      const res = await service.exportPassport('student-id-1', mockStudentUser);
+
+      expect(res.passportNumber).toMatch(/^CSI-PASS-\d{4}-[0-9A-F]{16}$/);
+    });
+
+    it('does not supersede existing active passports if PDF rendering or storage fails (TASK-032 / F25)', async () => {
+      mockPdfService.generatePassportPdf.mockRejectedValueOnce(new Error('PDF engine error'));
+
+      await expect(
+        service.exportPassport('student-id-1', mockStudentUser),
+      ).rejects.toThrow('PDF engine error');
+
+      expect(mockPrisma.passport.updateMany).not.toHaveBeenCalled();
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+
+      mockPdfService.generatePassportPdf.mockResolvedValueOnce({
+        pdfBuffer: Buffer.from('%PDF-dummy-bytes'),
+        fileHash: 'sha256hash123',
+      });
+      mockStorageService.savePassportPdf.mockRejectedValueOnce(new Error('Disk full'));
+
+      await expect(
+        service.exportPassport('student-id-1', mockStudentUser),
+      ).rejects.toThrow('Disk full');
+
+      expect(mockPrisma.passport.updateMany).not.toHaveBeenCalled();
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('retries on P2002 unique constraint collision and cleans up orphaned PDF from failed attempt (TASK-032 / F25)', async () => {
+      mockStorageService.savePassportPdf
+        .mockResolvedValueOnce({
+          storagePath: 'attempt-1.pdf',
+          fileHash: 'hash1',
+          fileSizeBytes: 100,
+        })
+        .mockResolvedValueOnce({
+          storagePath: 'attempt-2.pdf',
+          fileHash: 'hash2',
+          fileSizeBytes: 100,
+        });
+
+      const p2002Error = Object.assign(new Error('Unique constraint failed'), { code: 'P2002' });
+      mockPrisma.$transaction
+        .mockRejectedValueOnce(p2002Error)
+        .mockImplementationOnce((fn: (tx: unknown) => unknown) => fn(mockPrisma));
+
+      mockPrisma.passport.updateMany.mockResolvedValue({ count: 1 });
+      mockPrisma.passport.create.mockResolvedValue({ id: 'p-retry-2' });
+
+      const res = await service.exportPassport('student-id-1', mockStudentUser);
+
+      expect(res.passportId).toBe('p-retry-2');
+      expect(mockStorageService.deletePassportPdf).toHaveBeenCalledTimes(1);
+      expect(mockStorageService.deletePassportPdf).toHaveBeenCalledWith('attempt-1.pdf');
+      expect(mockPrisma.$transaction).toHaveBeenCalledTimes(2);
+    });
   });
 
   describe('getPassportDownload', () => {
