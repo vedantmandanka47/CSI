@@ -17,6 +17,7 @@
  *
  * Options:
  *   --backup <path_or_id>   Specific backup dump or manifest to verify (default: latest)
+ *   --backups-dir <dir>     Directory containing backups to locate/verify (default: storage/backups)
  *   --target <dbname>       Target database name for restore drill (default: csi_gcet_test)
  *   --reports-dir <dir>     Directory to write drill report markdown (default: storage/backups/drill_reports)
  *   --verify-only           Skip target database connection; verify backup archive only
@@ -681,6 +682,7 @@ export async function verifyRestoredDatabase(
 
 export interface RestoreDrillOptions {
   backupPathOrId?: string;
+  backupsDir?: string;
   targetDatabase: string;
   reportsDir: string;
   verifyOnly: boolean;
@@ -720,6 +722,7 @@ export interface RestoreDrillResult {
 
 export function parseArgs(args: string[]): RestoreDrillOptions {
   const options: RestoreDrillOptions = {
+    backupsDir: resolve(join('storage', 'backups')),
     targetDatabase: 'csi_gcet_test',
     reportsDir: resolve(join('storage', 'backups', 'drill_reports')),
     verifyOnly: false,
@@ -731,6 +734,8 @@ export function parseArgs(args: string[]): RestoreDrillOptions {
     const arg = args[i];
     if (arg === '--backup' && i + 1 < args.length) {
       options.backupPathOrId = args[++i];
+    } else if (arg === '--backups-dir' && i + 1 < args.length) {
+      options.backupsDir = resolve(args[++i] || 'storage/backups');
     } else if (arg === '--target' && i + 1 < args.length) {
       options.targetDatabase = args[++i] || 'csi_gcet_test';
     } else if (arg === '--reports-dir' && i + 1 < args.length) {
@@ -747,6 +752,7 @@ CSI GCET SB — Disaster Recovery & Restore Drill Utility (M19)
 
 Options:
   --backup <path_or_id>        Specific backup dump or manifest to verify (default: latest)
+  --backups-dir <dir>          Directory containing backups (default: storage/backups)
   --target <dbname>            Target database name for restore drill (default: csi_gcet_test)
   --reports-dir <dir>          Directory to write drill report markdown (default: storage/backups/drill_reports)
   --verify-only                Skip target database connection; verify backup archive only
@@ -788,7 +794,7 @@ export async function runRestoreDrill(options: RestoreDrillOptions): Promise<Res
   const startTime = Date.now();
   const drillId = randomUUID();
   const drillTimestamp = new Date().toISOString();
-  const backupDir = resolve(join('storage', 'backups'));
+  const backupDir = resolve(options.backupsDir || join('storage', 'backups'));
 
   if (!options.jsonOutput) {
     console.log('================================================================');

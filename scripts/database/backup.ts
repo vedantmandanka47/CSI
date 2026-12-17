@@ -1326,12 +1326,9 @@ export async function runBackup(options: BackupOptions): Promise<BackupManifest>
           }
         }
       } catch (err: unknown) {
-        if (isConfigured || process.env.NODE_ENV === 'production') {
-          throw new Error(
-            `[FATAL] Storage asset packaging failed in production mode: ${err instanceof Error ? err.message : String(err)}`,
-          );
-        }
-        console.warn(`[WARN] File storage packaging skipped: ${err instanceof Error ? err.message : String(err)}`);
+        throw new Error(
+          `[FATAL] Storage asset packaging failed for "${storageSourceDir}": ${err instanceof Error ? err.message : String(err)}`,
+        );
       }
     } else {
       if (!options.jsonOutput) {

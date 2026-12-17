@@ -33,6 +33,7 @@ import {
 } from '../../../../scripts/database/backup';
 import {
   locateLatestBackup,
+  parseArgs as parseRestoreArgs,
   runRestoreDrill,
   validateTargetSafety,
   redactDatabaseUrl,
@@ -1446,6 +1447,19 @@ describe('Database Backup & Disaster Recovery (Module M19)', () => {
       const res = parseAndValidateTarArchive(corruptGzip);
       expect(res.safe).toBe(false);
       expect(res.error).toContain('Corrupted gzip archive or decompression limit exceeded');
+    });
+
+    it('parses --backups-dir in restore-drill CLI options (TASK-051)', () => {
+      const opts = parseRestoreArgs([
+        '--backups-dir',
+        'storage/ci_backups',
+        '--reports-dir',
+        'storage/ci_backups/drill_reports',
+        '--verify-only',
+      ]);
+      expect(opts.backupsDir).toBe(resolve('storage/ci_backups'));
+      expect(opts.reportsDir).toBe(resolve('storage/ci_backups/drill_reports'));
+      expect(opts.verifyOnly).toBe(true);
     });
   });
 });

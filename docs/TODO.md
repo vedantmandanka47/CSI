@@ -990,17 +990,13 @@ This document is the unified, authoritative remediation master plan for the CSI 
 
 ### Phase 8: Database Security, Disaster Recovery & Backup Verification
 
-- [ ] **TASK-051 [HIGH] [B14 / F18 / F19]: Reconcile Backup & Restore Storage Paths (`STORAGE_ROOT_DIR` & CI Paths)**
+- [x] **TASK-051 [HIGH] [B14 / F18 / F19]: Reconcile Backup & Restore Storage Paths (`STORAGE_ROOT_DIR` & CI Paths)**
   - **Severity:** High (Backup Data Loss / Broken CI Pipeline)
   - **Affected Files:**
     - `scripts/database/backup.ts`
     - `scripts/database/restore-drill.ts`
     - `.github/workflows/ci.yml`
-  - **Problem:** `backup.ts` packages hardcoded `apps/api/storage` and ignores `STORAGE_ROOT_DIR`. In CI, backups are written to `storage/ci_backups`, while `restore-drill.ts` looks in `storage/backups`. A backup can succeed while omitting real storage files.
-  - **Remediation Plan:**
-    1. Use `resolveEffectiveStorageDir` uniformly across backup, restore, and runtime.
-    2. Align CI backup and restore drill paths.
-    3. Fail backup immediately if storage packaging fails.
+  - **Completed:** Made `backup.ts` fail immediately whenever storage asset packaging fails (instead of silently warning in non-production), added `--backups-dir` (`backupsDir`) to `restore-drill.ts` so drill verification can target any backup output directory, and aligned `.github/workflows/ci.yml` to pass `STORAGE_ROOT_DIR: /tmp/csi-storage`, write backups to `storage/ci_backups`, and run `restore-drill.ts --backups-dir storage/ci_backups --reports-dir storage/ci_backups/drill_reports --verify-only`.
 
 - [x] **TASK-052 [HIGH] [F20 / Gate 1]: Format-Aware Binary TAR Parser with Strict Resource Limits**
   - **Severity:** High (Symlink Traversal / Zip Bomb / Header Injection)
