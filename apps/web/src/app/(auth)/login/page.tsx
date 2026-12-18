@@ -21,6 +21,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [pendingVerification, setPendingVerification] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [nextEvent, setNextEvent] = useState<string | null>(null);
 
@@ -41,7 +42,9 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setErrorMsg(null);
+    setPendingVerification(false);
     setSubmitting(true);
 
     try {
@@ -50,10 +53,10 @@ export default function LoginPage() {
     } catch (err: unknown) {
       if (err instanceof ApiError) {
         setErrorMsg(err.message);
+        setPendingVerification(err.code === 'ACCOUNT_PENDING');
       } else {
         setErrorMsg('Failed to sign in. Please verify your credentials and network connection.');
       }
-    } finally {
       setSubmitting(false);
     }
   };
@@ -83,12 +86,19 @@ export default function LoginPage() {
           <h1 className="font-auth-display text-3xl sm:text-4xl font-bold tracking-tight text-text">
             Sign in
           </h1>
-          <p className="text-sm text-text-muted">
-            Enter your GCET credentials to continue.
-          </p>
+          <p className="text-sm text-text-muted">Enter your GCET credentials to continue.</p>
         </div>
 
-        {errorMsg && <Notice error>{errorMsg}</Notice>}
+        {errorMsg && (
+          <Notice error>
+            {errorMsg}
+            {pendingVerification && (
+              <Link href="/verify-email" className="block font-semibold underline">
+                Request another verification link
+              </Link>
+            )}
+          </Notice>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <AuthInput

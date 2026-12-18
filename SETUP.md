@@ -123,3 +123,11 @@ npm run dev
 
 Navigate to `http://localhost:3000/health` in your browser to verify that the Next.js reverse proxy connects end-to-end with the NestJS API.
 
+
+## Account email
+
+Run a local SMTP inbox such as Mailpit on localhost port 1025 before testing signup or recovery. The default development configuration uses unauthenticated SMTP. Read verification and reset links in the local inbox. The API never returns the links. Verification expires after 24 hours and password reset after one hour.
+
+For deployment, set `PUBLIC_APP_URL` to the public HTTPS frontend origin. Configure `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM`, `MAIL_USER` and `MAIL_PASS` on the API server. Use port 465 for implicit TLS or a port supporting STARTTLS. Leave the credentials empty for an unauthenticated relay. Test both messages with a controlled mailbox before release.
+
+Delivery runs in the API process without a persistent queue. Monitor the API log for delivery failures. After fixing delivery, request a new link at `/verify-email` or `/forgot-password`.

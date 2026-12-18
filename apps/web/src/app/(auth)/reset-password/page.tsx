@@ -1,19 +1,24 @@
 'use client';
 
-import React, { useState, Suspense } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useLinkToken } from '@/components/auth/use-link-token';
+import { useRouter } from 'next/navigation';
 import { AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 import { apiClient, ApiError } from '@/lib/api-client';
 import { AuthLayout } from '@/components/auth/auth-layout';
 import { PasswordInput } from '@/components/auth/password-input';
+import { PasswordSchema } from '@csi/shared';
 import { PasswordChecklist } from '@/components/auth/password-checklist';
 import { AuthButton } from '@/components/auth/auth-button';
 
 function ResetPasswordContent() {
+  const token = useLinkToken();
+  return <ResetForm key={token} token={token} />;
+}
+
+function ResetForm({ token }: { token: string }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const token = searchParams.get('token') ?? '';
 
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -21,15 +26,18 @@ function ResetPasswordContent() {
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
 
-  const hasValidLength = newPassword.length >= 10 && newPassword.length <= 128;
-  const hasUppercase = /[A-Z]/.test(newPassword);
-  const hasLowercase = /[a-z]/.test(newPassword);
-  const hasNumber = /[0-9]/.test(newPassword);
-  const hasSpecial = /[^A-Za-z0-9]/.test(newPassword);
-  const isPasswordValid = hasValidLength && hasUppercase && hasLowercase && hasNumber && hasSpecial;
+  const isPasswordValid = PasswordSchema.safeParse(newPassword).success;
+  const [mismatch, setMismatch] = useState(false);
+
+  useEffect(() => {
+    if (!success) return;
+    const timer = window.setTimeout(() => router.replace('/login'), 2500);
+    return () => window.clearTimeout(timer);
+  }, [router, success]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setErrorMsg(null);
 
     if (!token) {
@@ -38,7 +46,7 @@ function ResetPasswordContent() {
     }
 
     if (newPassword !== confirmPassword) {
-      setErrorMsg('Passwords do not match');
+      setMismatch(true);
       return;
     }
 
@@ -56,9 +64,6 @@ function ResetPasswordContent() {
       });
 
       setSuccess(true);
-      setTimeout(() => {
-        router.push('/login');
-      }, 2500);
     } catch (err: unknown) {
       if (err instanceof ApiError) {
         setErrorMsg(err.message);
@@ -82,7 +87,9 @@ function ResetPasswordContent() {
             Set new password
           </h1>
           <p className="text-sm text-text-muted">
-            Enter and confirm your replacement password below.
+            {token
+              ? 'Enter and confirm your replacement password below.'
+              : 'This link is missing a reset token.'}
           </p>
         </div>
 
@@ -96,8 +103,17 @@ function ResetPasswordContent() {
           </div>
         )}
 
+        {(!token || errorMsg) && (
+          <Link
+            href="/forgot-password"
+            className="inline-flex h-12 items-center font-semibold text-primary underline"
+          >
+            Request a new reset link
+          </Link>
+        )}
+
         {success ? (
-          <div className="space-y-5">
+          <div role="status" className="space-y-5">
             <div className="inline-flex h-12 w-12 items-center justify-center rounded-md bg-success/15 text-success">
               <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
             </div>
@@ -115,47 +131,50 @@ function ResetPasswordContent() {
             </Link>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <PasswordInput
-              id="newPassword"
-              name="new_password"
-              autoComplete="new-password"
-              label="New password"
-              required
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Min. 10 characters"
-            />
+          token && (
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <PasswordInput
+                id="newPassword"
+                name="new_password"
+                autoComplete="new-password"
+                label="New password"
+                required
+                aria-describedby="password-rules"
+                value={newPassword}
+                onChange={(e) => {
+                  setNewPassword(e.target.value);
+                  setMismatch(false);
+                }}
+                placeholder="Min. 10 characters"
+              />
 
-            <PasswordInput
-              id="confirmPassword"
-              name="confirmPassword"
-              autoComplete="new-password"
-              label="Confirm password"
-              required
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Re-enter password"
-            />
+              <PasswordInput
+                id="confirmPassword"
+                name="confirmPassword"
+                autoComplete="new-password"
+                label="Confirm password"
+                required
+                value={confirmPassword}
+                error={mismatch ? 'Passwords do not match' : undefined}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value);
+                  setMismatch(false);
+                }}
+                placeholder="Re-enter password"
+              />
 
-            <PasswordChecklist
-              hasValidLength={hasValidLength}
-              hasUppercase={hasUppercase}
-              hasLowercase={hasLowercase}
-              hasNumber={hasNumber}
-              hasSpecial={hasSpecial}
-              hasStartedTyping={newPassword.length > 0}
-            />
+              <PasswordChecklist password={newPassword} />
 
-            <AuthButton
-              type="submit"
-              disabled={!isPasswordValid}
-              isLoading={submitting}
-              loadingText="Updating password..."
-            >
-              Update password
-            </AuthButton>
-          </form>
+              <AuthButton
+                type="submit"
+                disabled={!isPasswordValid}
+                isLoading={submitting}
+                loadingText="Updating password..."
+              >
+                Update password
+              </AuthButton>
+            </form>
+          )
         )}
 
         <p className="border-t border-auth-border pt-5 text-sm text-text-muted">

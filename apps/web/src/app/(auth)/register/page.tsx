@@ -8,6 +8,7 @@ import { apiClient, ApiError } from '@/lib/api-client';
 import { AuthLayout } from '@/components/auth/auth-layout';
 import { AuthInput } from '@/components/auth/auth-input';
 import { PasswordInput } from '@/components/auth/password-input';
+import { PasswordSchema } from '@csi/shared';
 import { PasswordChecklist } from '@/components/auth/password-checklist';
 import { AuthButton } from '@/components/auth/auth-button';
 
@@ -23,23 +24,19 @@ export default function RegisterPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]> | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
-  const [verificationToken, setVerificationToken] = useState<string | null>(null);
 
   // Password requirements calculation
-  const hasValidLength = password.length >= 10 && password.length <= 128;
-  const hasUppercase = /[A-Z]/.test(password);
-  const hasLowercase = /[a-z]/.test(password);
-  const hasNumber = /[0-9]/.test(password);
-  const hasSpecial = /[^A-Za-z0-9]/.test(password);
-  const isPasswordValid = hasValidLength && hasUppercase && hasLowercase && hasNumber && hasSpecial;
+  const isPasswordValid = PasswordSchema.safeParse(password).success;
+  const [mismatch, setMismatch] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setErrorMsg(null);
     setFieldErrors(null);
 
     if (password !== confirmPassword) {
-      setErrorMsg('Passwords do not match');
+      setMismatch(true);
       return;
     }
 
@@ -51,11 +48,7 @@ export default function RegisterPage() {
     setSubmitting(true);
 
     try {
-      const res = await apiClient.post<{
-        message: string;
-        verificationRequired: boolean;
-        verificationToken?: string;
-      }>('/auth/signup', {
+      await apiClient.post('/auth/signup', {
         full_name: fullName,
         email,
         enrollment_no: enrollmentNo.trim() || undefined,
@@ -64,9 +57,6 @@ export default function RegisterPage() {
       });
 
       setIsSuccess(true);
-      if (res.verificationToken) {
-        setVerificationToken(res.verificationToken);
-      }
     } catch (err: unknown) {
       if (err instanceof ApiError) {
         setErrorMsg(err.message);
@@ -111,33 +101,20 @@ export default function RegisterPage() {
             <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
           </div>
 
-          <div className="space-y-2">
+          <div role="status" className="space-y-2">
             <h1 className="font-auth-display text-3xl font-bold tracking-tight text-text">
               Check your GCET inbox
             </h1>
             <p className="text-sm leading-relaxed text-text-muted">
-              We created your account and sent a verification link to{' '}
+              We created your account. Look for a verification link at{' '}
               <strong className="font-medium text-text">{email}</strong>. Open the link to activate
               your account.
             </p>
           </div>
 
-          {verificationToken && (
-            <div className="space-y-2 rounded-md border-[1.5px] border-auth-border bg-surface p-4">
-              <span className="block font-mono text-xs font-semibold uppercase tracking-wider text-text-muted">
-                Dev verification token
-              </span>
-              <p className="break-all rounded bg-surface-raised p-2 font-mono text-xs text-text">
-                {verificationToken}
-              </p>
-              <Link
-                href={`/verify-email?token=${verificationToken}`}
-                className="inline-block pt-1 text-xs font-semibold text-primary underline hover:opacity-80"
-              >
-                Verify email now &rarr;
-              </Link>
-            </div>
-          )}
+          <Link href="/verify-email" className="font-semibold text-primary underline">
+            Request another verification link
+          </Link>
 
           <div className="pt-2">
             <Link
@@ -237,8 +214,12 @@ export default function RegisterPage() {
                 autoComplete="new-password"
                 label="Password"
                 required
+                aria-describedby="password-rules"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setMismatch(false);
+                }}
                 placeholder="Min. 10 characters"
                 error={fieldErrors?.['password']?.[0]}
               />
@@ -250,19 +231,16 @@ export default function RegisterPage() {
                 label="Confirm password"
                 required
                 value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
+                error={mismatch ? 'Passwords do not match' : undefined}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value);
+                  setMismatch(false);
+                }}
                 placeholder="Re-enter password"
               />
             </div>
 
-            <PasswordChecklist
-              hasValidLength={hasValidLength}
-              hasUppercase={hasUppercase}
-              hasLowercase={hasLowercase}
-              hasNumber={hasNumber}
-              hasSpecial={hasSpecial}
-              hasStartedTyping={password.length > 0}
-            />
+            <PasswordChecklist password={password} />
           </div>
 
           <div className="pt-1">

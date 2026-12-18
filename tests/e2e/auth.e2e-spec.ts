@@ -1,3 +1,4 @@
+import { AuthMailService } from '../../apps/api/src/modules/auth/auth-mail.service.js';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -7,13 +8,14 @@ import { PrismaService } from '../../apps/api/src/infra/prisma/prisma.service.js
 import { assertStrictTestDatabase } from '../../apps/api/src/common/guards/test-db-guard.js';
 
 describe('Auth & Session Subsystem (E2E) (ARCH-05, ARCH-14, SEC-04, SEC-05, SEC-23)', () => {
+  const send = jest.fn();
   let app: INestApplication;
   let prisma: PrismaService;
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    }).overrideProvider(AuthMailService).useValue({ send }).compile();
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
@@ -96,8 +98,9 @@ describe('Auth & Session Subsystem (E2E) (ARCH-05, ARCH-14, SEC-04, SEC-05, SEC-
       .expect(201);
 
     expect(res.body.verificationRequired).toBe(true);
-    expect(res.body.verificationToken).toBeDefined();
-    verificationToken = res.body.verificationToken;
+    expect(res.body).not.toHaveProperty('verificationToken');
+    expect(send).toHaveBeenLastCalledWith(testEmail, 'verify-email', expect.any(String));
+    verificationToken = send.mock.calls.at(-1)[2];
 
     // Verify user was stored with status 'pending'
     const user = await prisma.user.findUnique({ where: { email: testEmail } });
@@ -208,8 +211,9 @@ describe('Auth & Session Subsystem (E2E) (ARCH-05, ARCH-14, SEC-04, SEC-05, SEC-
       .send({ email: testEmail })
       .expect(200);
 
-    expect(forgotRes.body.resetToken).toBeDefined();
-    const resetToken = forgotRes.body.resetToken;
+    expect(forgotRes.body).not.toHaveProperty('resetToken');
+    expect(send).toHaveBeenLastCalledWith(testEmail, 'reset-password', expect.any(String));
+    const resetToken = send.mock.calls.at(-1)[2];
 
     // Reset password
     const newPassword = 'BrandNewPassword123!';

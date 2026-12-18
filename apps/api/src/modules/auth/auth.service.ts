@@ -1,3 +1,4 @@
+import { AuthMailService } from './auth-mail.service.js';
 import {
   Injectable,
   ConflictException,
@@ -23,7 +24,10 @@ import {
 
 @Injectable()
 export class AuthService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private mail: AuthMailService,
+  ) {}
 
   /**
    * User Registration / Signup
@@ -31,7 +35,7 @@ export class AuthService {
   async signup(
     payload: SignupPayload,
     ip?: string,
-  ): Promise<{ message: string; verificationRequired: boolean; verificationToken: string; userId: string }> {
+  ): Promise<{ message: string; verificationRequired: boolean; userId: string }> {
     const existing = await this.prisma.user.findUnique({
       where: { email: payload.email },
     });
@@ -104,15 +108,41 @@ export class AuthService {
         },
       });
 
-      return { user, token };
+      return user;
     });
 
+    void this.mail.send(payload.email, 'verify-email', token);
     return {
       message: 'Registration successful. Please verify your email.',
       verificationRequired: true,
-      verificationToken: result.token,
-      userId: result.user.id,
+      userId: result.id,
     };
+  }
+
+  async resendVerification(email: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+      select: { id: true, status: true },
+    });
+    // Expired tokens are purged. Only self-registered accounts may activate by email.
+    if (
+      user?.status === UserStatus.PENDING &&
+      (await this.prisma.auditLog.findFirst({
+        where: { action: 'AUTH_SIGNUP', targetType: 'users', targetId: user.id },
+        select: { id: true },
+      }))
+    ) {
+      const token = generateSecureToken();
+      await this.prisma.verificationToken.create({
+        data: {
+          userId: user.id,
+          tokenHash: hashToken(token),
+          expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        },
+      });
+      void this.mail.send(email, 'verify-email', token);
+    }
+    return { message: 'If verification is pending, check your inbox for a new link.' };
   }
 
   /**
@@ -123,10 +153,9 @@ export class AuthService {
 
     const verification = await this.prisma.verificationToken.findUnique({
       where: { tokenHash },
-      include: { user: true },
     });
 
-    if (!verification || verification.usedAt || verification.expiresAt < new Date()) {
+    if (!verification || verification.usedAt || verification.expiresAt <= new Date()) {
       throw new BadRequestException({
         code: 'INVALID_TOKEN',
         message: 'Verification token is invalid or expired',
@@ -134,14 +163,30 @@ export class AuthService {
     }
 
     await this.prisma.$transaction(async (tx) => {
-      await tx.verificationToken.update({
-        where: { id: verification.id },
-        data: { usedAt: new Date() },
-      });
-
-      await tx.user.update({
-        where: { id: verification.userId },
+      const activated = await tx.user.updateMany({
+        where: { id: verification.userId, status: UserStatus.PENDING },
         data: { status: UserStatus.ACTIVE },
+      });
+      if (!activated.count) {
+        throw new BadRequestException({
+          code: 'INVALID_TOKEN',
+          message: 'Verification link is no longer valid',
+        });
+      }
+      const now = new Date();
+      const consumed = await tx.verificationToken.updateMany({
+        where: { id: verification.id, usedAt: null, expiresAt: { gt: now } },
+        data: { usedAt: now },
+      });
+      if (!consumed.count) {
+        throw new BadRequestException({
+          code: 'INVALID_TOKEN',
+          message: 'Verification link is no longer valid',
+        });
+      }
+      await tx.verificationToken.updateMany({
+        where: { userId: verification.userId, usedAt: null },
+        data: { usedAt: now },
       });
 
       await tx.auditLog.create({
@@ -309,17 +354,14 @@ export class AuthService {
   /**
    * Forgot Password — Token Request
    */
-  async forgotPassword(
-    email: string,
-    ip?: string,
-  ): Promise<{ message: string; resetToken?: string }> {
+  async forgotPassword(email: string, ip?: string): Promise<{ message: string }> {
     const user = await this.prisma.user.findUnique({
       where: { email },
     });
 
     // Uniform response to prevent email enumeration
     const genericResponse = {
-      message: 'If an account exists with this email, a password reset link has been sent.',
+      message: 'If an account exists with this email, check your inbox for reset instructions.',
     };
 
     if (!user || user.status !== UserStatus.ACTIVE) {
@@ -348,10 +390,8 @@ export class AuthService {
       },
     });
 
-    return {
-      ...genericResponse,
-      resetToken, // Returned in dev/test for verification
-    };
+    void this.mail.send(email, 'reset-password', resetToken);
+    return genericResponse;
   }
 
   /**
@@ -366,10 +406,9 @@ export class AuthService {
 
     const resetRecord = await this.prisma.passwordResetToken.findUnique({
       where: { tokenHash },
-      include: { user: true },
     });
 
-    if (!resetRecord || resetRecord.usedAt || resetRecord.expiresAt < new Date()) {
+    if (!resetRecord || resetRecord.usedAt || resetRecord.expiresAt <= new Date()) {
       throw new BadRequestException({
         code: 'INVALID_TOKEN',
         message: 'Password reset token is invalid or expired',
@@ -379,16 +418,26 @@ export class AuthService {
     const newPasswordHash = await hashPassword(newPassword);
 
     await this.prisma.$transaction(async (tx) => {
-      // 1. Mark token as consumed
-      await tx.passwordResetToken.update({
-        where: { id: resetRecord.id },
-        data: { usedAt: new Date() },
-      });
-
-      // 2. Update user's password
+      // Lock the user before consuming links so concurrent requests serialize.
+      // A rejected link rolls the password update back with the transaction.
       await tx.user.update({
         where: { id: resetRecord.userId },
         data: { passwordHash: newPasswordHash },
+      });
+      const now = new Date();
+      const consumed = await tx.passwordResetToken.updateMany({
+        where: { id: resetRecord.id, usedAt: null, expiresAt: { gt: now } },
+        data: { usedAt: now },
+      });
+      if (!consumed.count) {
+        throw new BadRequestException({
+          code: 'INVALID_TOKEN',
+          message: 'Password reset link is no longer valid',
+        });
+      }
+      await tx.passwordResetToken.updateMany({
+        where: { userId: resetRecord.userId, usedAt: null },
+        data: { usedAt: now },
       });
 
       // 3. SEC-08: Invalidate all active sessions for this user immediately

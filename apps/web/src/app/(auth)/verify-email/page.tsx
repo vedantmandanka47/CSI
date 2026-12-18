@@ -2,13 +2,60 @@
 
 import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { AlertCircle, CheckCircle2, Loader2, Mail } from 'lucide-react';
+import { useLinkToken } from '@/components/auth/use-link-token';
+import { useRouter } from 'next/navigation';
+import { CheckCircle2, Loader2, Mail } from 'lucide-react';
 import { apiClient, ApiError } from '@/lib/api-client';
+import { AuthButton } from '@/components/auth/auth-button';
+import { AuthInput } from '@/components/auth/auth-input';
+import { Notice } from '@/components/ui/feedback';
 import { AuthLayout } from '@/components/auth/auth-layout';
 
+function ResendVerification() {
+  const [email, setEmail] = useState('');
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  const [sent, setSent] = useState(false);
+
+  async function resend(event: React.FormEvent) {
+    event.preventDefault();
+    if (sending) return;
+    setSending(true);
+    setError('');
+    try {
+      await apiClient.post('/auth/resend-verification', { email });
+      setSent(true);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Please try again later.');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  if (sent)
+    return <p role="status">If verification is pending, check your inbox for a new link.</p>;
+  return (
+    <form className="space-y-5" onSubmit={resend}>
+      <AuthInput
+        id="email"
+        name="email"
+        type="email"
+        autoComplete="email"
+        label="GCET email"
+        required
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+      />
+      {error && <Notice error>{error}</Notice>}
+      <AuthButton isLoading={sending} loadingText="Sending...">
+        Resend verification link
+      </AuthButton>
+    </form>
+  );
+}
+
 function VerifyEmailContent() {
-  const token = useSearchParams().get('token');
+  const token = useLinkToken();
   return <VerifyToken key={token} token={token} />;
 }
 
@@ -85,7 +132,10 @@ function VerifyToken({ token }: { token: string | null }) {
 
         {/* State (b): Verifying */}
         {loading ? (
-          <div className="flex items-center gap-3 rounded-md border-[1.5px] border-auth-border bg-surface p-5 text-sm text-text-muted">
+          <div
+            role="status"
+            className="flex items-center gap-3 rounded-md border-[1.5px] border-auth-border bg-surface p-5 text-sm text-text-muted"
+          >
             <Loader2
               className="h-5 w-5 shrink-0 animate-spin text-primary motion-reduce:animate-none"
               aria-hidden="true"
@@ -94,7 +144,7 @@ function VerifyToken({ token }: { token: string | null }) {
           </div>
         ) : success ? (
           /* State (c): Success with redirect countdown */
-          <div className="space-y-5">
+          <div role="status" className="space-y-5">
             <div className="inline-flex h-12 w-12 items-center justify-center rounded-md bg-success/15 text-success">
               <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
             </div>
@@ -112,45 +162,16 @@ function VerifyToken({ token }: { token: string | null }) {
               Back to sign in
             </Link>
           </div>
-        ) : errorMsg ? (
-          /* State (d): Expired / invalid token */
-          <div className="space-y-5">
-            <div
-              role="alert"
-              className="flex items-start gap-2.5 rounded-md border-[1.5px] border-danger/40 bg-danger/10 p-4 text-xs font-medium text-danger leading-relaxed"
-            >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{errorMsg}</span>
-            </div>
-            <p className="text-sm leading-relaxed text-text-muted">
-              This verification link may have expired or already been used. Try signing in if you already verified your account. Otherwise, contact the branch for help.
-            </p>
-            {/* TODO: Wire POST /auth/resend-verification here once the backend endpoint is added. */}
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Link
-                href="/register"
-                className="inline-flex h-12 flex-1 items-center justify-center rounded-md bg-auth-accent px-5 text-sm font-semibold text-auth-on-accent transition-all hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-auth-navy focus-visible:ring-offset-2"
-              >
-                Back to sign up
-              </Link>
-              <Link
-                href="/login"
-                className="inline-flex h-12 flex-1 items-center justify-center rounded-md border-[1.5px] border-auth-border bg-surface px-5 text-sm font-semibold text-text hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                Back to sign in
-              </Link>
-            </div>
-          </div>
         ) : (
-          /* State (a): No token */
           <div className="space-y-5">
+            {errorMsg && <Notice error>{errorMsg}</Notice>}
             <p className="text-sm leading-relaxed text-text-muted">
-              Hmm, this link looks incomplete. Open the verification email we sent to your GCET
-              inbox and click the link there.
+              Open the verification link in your inbox or request a new one below.
             </p>
+            <ResendVerification />
             <Link
               href="/login"
-              className="inline-flex h-12 w-full items-center justify-center rounded-md border-[1.5px] border-auth-border bg-surface px-5 text-sm font-semibold text-text hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="inline-flex h-12 items-center font-semibold text-primary underline"
             >
               Back to sign in
             </Link>

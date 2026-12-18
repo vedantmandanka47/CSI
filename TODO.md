@@ -3,7 +3,7 @@
 **Planning baseline · 18 December 2026**
 Branch `feat/frontend-updates` at `d0f4561` · local main `df899ba` · 5 frontend commits · 50 reachable commits · 27 page routes · 18 API module directories
 
-**Next work** — Phases 0–3 are committed. Phase 4 covers authentication.
+**Next work** — Phases 0–4 are committed. Phase 5 covers member and verification journeys. Confirm production email delivery before release.
 
 Use this file to track each phase. Check an item only after verifying it. Add the commit, test results and any limitations to the [evidence log](#evidence-log). For failed checks, record the route, user role, reproduction steps and expected behavior. Keep credentials, tokens and personal data out of evidence.
 
@@ -81,8 +81,9 @@ Use this file to track each phase. Check an item only after verifying it. Add th
 
 ### Authentication release blocker · P0
 
-- [ ] The signup and recovery responses currently include verification or reset tokens, and the forms display them. Provide verified email delivery and restrict development helpers to isolated non-production environments before release.
-- [ ] Test that production responses omit tokens, recovery responses remain neutral, and expiring single-use links work through a test mailbox. No delivery service was verified in this review.
+- [x] Remove development tokens from signup and recovery responses and the UI in every environment. Send single-use links by SMTP and support rate-limited verification resend.
+- [x] Check neutral recovery responses, expiry, replay and concurrent use. Verify SMTP delivery through an isolated local inbox. Confirm production TLS settings with a mocked transport.
+- [ ] Verify the deployed HTTPS origin and SMTP relay with a controlled mailbox. Check both messages, including delivery failures and retry. See [SETUP.md](SETUP.md). The API sends in-process with no durable retry queue.
 
 ## Phase 2 — Complete shared design foundations · P1
 
@@ -138,6 +139,8 @@ Use this file to track each phase. Check an item only after verifying it. Add th
 | 0 | `db3de3e` | Baseline, auth migration, site chrome and required controls |
 | 1 | `d805ac4` | Live data, certificate counts, event previews and login return paths |
 | 2 | `fd7b1a2` | Shared design system rollout, admin dialogs, responsive navigation and regression checks |
+| 3 | `ed7e6de` | Public pages, event registration and hydration |
+| 4 | This revision | Authentication, single-use email links and recovery |
 
 ## Phase 3 — Homepage and public pages · P1
 
@@ -174,15 +177,15 @@ Use this file to track each phase. Check an item only after verifying it. Add th
 
 ## Phase 4 — Authentication · P1
 
-- [ ] Verify the split layout, visible home link, hidden global navbar and footer, 48px controls, field labels and required indicators on every auth route.
-- [ ] Associate errors and instructions with inputs. Verify autocomplete, password toggles, keyboard order, announcements and disabled submissions.
-- [ ] Match the shared 10–128 character password rules, including uppercase, lowercase, number and special character. Use the same validation on registration and reset.
-- [ ] Preserve session and API error handling. Keep credentials and tokens out of diagnostics and screenshots.
-- [ ] `/register` — Check name, email, password, optional enrollment number and phone, validation feedback and verification instructions.
-- [ ] `/login` — Check credentials, session creation, redirect behavior, unavailable event previews and repeat submission prevention.
-- [ ] `/forgot-password` — Verify email validation, neutral response and retry.
-- [ ] `/reset-password` — Verify missing, expired, invalid and valid tokens, password confirmation, completion and return to sign-in.
-- [ ] `/verify-email` — Verify missing, expired, invalid and valid tokens, resend, countdown and redirect.
+- [x] Verify the split layout, visible home link, hidden global navbar and footer, 48px controls, field labels and required indicators on every auth route.
+- [x] Associate errors and instructions with inputs. Verify autocomplete, password toggles, keyboard order, announcements and disabled submissions.
+- [x] Match the shared 10–128 character password rules, including uppercase, lowercase, number and special character. Use the same validation on registration and reset.
+- [x] Preserve session and API error handling. Keep credentials and tokens out of diagnostics and screenshots.
+- [x] `/register` — Check name, email, password, optional enrollment number and phone, validation feedback and verification instructions.
+- [x] `/login` — Check credentials, session creation, redirect behavior, unavailable event previews and repeat submission prevention.
+- [x] `/forgot-password` — Verify email validation, neutral response and retry.
+- [x] `/reset-password` — Verify missing, expired, invalid and valid tokens, password confirmation, completion and return to sign-in.
+- [x] `/verify-email` — Verify missing, expired, invalid and valid tokens, resend, countdown and redirect.
 
 **Exit criterion** — All five routes retain their contracts, direct links, success paths and recovery flows.
 
@@ -334,4 +337,7 @@ Commit each phase separately as soon as its implementation and checks are comple
 | 2026-12-18 · Phase 3 | Public website and event workflows | Workspace unit tests passed including 41 web tests and 20 focused event API tests. Lint, workspace typecheck, design checks, web build and tracked whitespace checks passed. |
 | 2026-12-18 · Phase 3 | Chromium with API fixtures | Checked eight public views at 320, 360, 768 and 1440px. Verified home outage and empty schedules, FAQ keyboard controls, calendar downloads, back navigation, retry, guest registration, member registration, waitlist, cancellation, missing and closed events. See the Phase 10 hydration follow-up. |
 | 2026-12-18 · Phase 3 | Isolated PostgreSQL | Verified member registration, guest waitlisting, cancellation, promotion and event ICS generation. |
-| Pending | Integration and device checks | Live database, real email delivery, complete browser matrix, full test suite and release gates remain pending. |
+| 2026-12-18 · Phase 4 | Isolated PostgreSQL and local SMTP inbox | Verified signup, resend, link consumption, replay rejection, login, password reset race and session revocation. No external mail was sent. |
+| 2026-12-18 · Phase 4 | Local validation | Workspace tests, lint, typecheck, production web build, color, contrast, content and whitespace checks passed. The focused API run covered 16 authentication and mail tests. |
+| 2026-12-18 · Phase 4 | Production Chromium with API fixtures | Checked all five layouts at 320 and 1440px, form dimensions, labels, password validation and keyboard toggle, registration with optional fields, reset recovery, verification resend, countdown, pending login and retry, duplicate submission prevention and event redirect. Verified no-referrer headers and both query and fragment link formats. |
+| Pending | Integration and device checks | Deployed email delivery, complete browser matrix, repository E2E suite and release gates remain pending. |

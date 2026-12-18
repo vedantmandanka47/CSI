@@ -45,7 +45,7 @@ const nextConfig: NextConfig = {
       },
       {
         // Token routes send no-referrer (SEC-02, SEC-22)
-        source: '/(auth)/:path*',
+        source: '/:route(verify-email|reset-password)',
         headers: [
           {
             key: 'Referrer-Policy',

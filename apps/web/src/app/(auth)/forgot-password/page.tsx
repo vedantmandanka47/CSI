@@ -12,23 +12,17 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [resetToken, setResetToken] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     setSubmitting(true);
     setErrorMsg(null);
 
     try {
-      const res = await apiClient.post<{ message: string; resetToken?: string }>(
-        '/auth/forgot-password',
-        { email },
-      );
+      await apiClient.post('/auth/forgot-password', { email });
       setSubmitted(true);
-      if (res.resetToken) {
-        setResetToken(res.resetToken);
-      }
     } catch (err: unknown) {
       if (err instanceof ApiError) {
         setErrorMsg(err.message);
@@ -67,35 +61,22 @@ export default function ForgotPasswordPage() {
         )}
 
         {submitted ? (
-          <div className="space-y-5">
+          <div role="status" className="space-y-5">
             <div className="inline-flex h-12 w-12 items-center justify-center rounded-md bg-success/15 text-success">
               <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
             </div>
 
             <div className="space-y-1.5">
-              <p className="text-base font-semibold text-text">Reset link sent</p>
+              <p className="text-base font-semibold text-text">Check your inbox</p>
               <p className="text-sm text-text-muted leading-relaxed">
                 If an account exists for <strong className="font-medium text-text">{email}</strong>,
                 check your inbox for instructions to set a new password.
               </p>
             </div>
 
-            {resetToken && (
-              <div className="space-y-2 rounded-md border-[1.5px] border-auth-border bg-surface p-4">
-                <span className="block font-mono text-xs font-semibold uppercase tracking-wider text-text-muted">
-                  Dev reset token
-                </span>
-                <p className="break-all rounded bg-surface-raised p-2 font-mono text-xs text-text">
-                  {resetToken}
-                </p>
-                <Link
-                  href={`/reset-password?token=${resetToken}`}
-                  className="inline-block pt-1 text-xs font-semibold text-primary underline hover:opacity-80"
-                >
-                  Continue to reset password &rarr;
-                </Link>
-              </div>
-            )}
+            <AuthButton type="button" onClick={() => setSubmitted(false)}>
+              Try again
+            </AuthButton>
 
             <div className="pt-1">
               <Link

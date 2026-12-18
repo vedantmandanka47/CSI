@@ -1,3 +1,4 @@
+import { AuthMailService } from '../../../../../apps/api/src/modules/auth/auth-mail.service.js';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ConflictException,
@@ -11,12 +12,14 @@ import { hashPassword, generateSecureToken, hashToken } from '../../../../../app
 
 describe('AuthService (Phase 1 M3)', () => {
   let service: AuthService;
+  const send = jest.fn();
   let mockPrisma: {
     user: {
       findUnique: jest.Mock;
       findFirst: jest.Mock;
       create: jest.Mock;
       update: jest.Mock;
+      updateMany: jest.Mock;
     };
     role: {
       findUnique: jest.Mock;
@@ -27,12 +30,12 @@ describe('AuthService (Phase 1 M3)', () => {
     verificationToken: {
       create: jest.Mock;
       findUnique: jest.Mock;
-      update: jest.Mock;
+      updateMany: jest.Mock;
     };
     passwordResetToken: {
       create: jest.Mock;
       findUnique: jest.Mock;
-      update: jest.Mock;
+      updateMany: jest.Mock;
     };
     session: {
       create: jest.Mock;
@@ -40,18 +43,21 @@ describe('AuthService (Phase 1 M3)', () => {
       updateMany: jest.Mock;
     };
     auditLog: {
+      findFirst: jest.Mock;
       create: jest.Mock;
     };
     $transaction: jest.Mock;
   };
 
   beforeEach(async () => {
+    send.mockClear();
     mockPrisma = {
       user: {
         findUnique: jest.fn(),
         findFirst: jest.fn(),
         create: jest.fn(),
         update: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       role: {
         findUnique: jest.fn(),
@@ -62,12 +68,12 @@ describe('AuthService (Phase 1 M3)', () => {
       verificationToken: {
         create: jest.fn(),
         findUnique: jest.fn(),
-        update: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       passwordResetToken: {
         create: jest.fn(),
         findUnique: jest.fn(),
-        update: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       session: {
         create: jest.fn(),
@@ -75,6 +81,7 @@ describe('AuthService (Phase 1 M3)', () => {
         updateMany: jest.fn(),
       },
       auditLog: {
+        findFirst: jest.fn(),
         create: jest.fn(),
       },
       $transaction: jest.fn((callback) => callback(mockPrisma)),
@@ -83,6 +90,7 @@ describe('AuthService (Phase 1 M3)', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
+        { provide: AuthMailService, useValue: { send } },
         {
           provide: PrismaService,
           useValue: mockPrisma,
@@ -91,6 +99,52 @@ describe('AuthService (Phase 1 M3)', () => {
     }).compile();
 
     service = module.get<AuthService>(AuthService);
+  });
+
+  it('only resends to pending signups and returns a neutral result', async () => {
+    const email = 'member@example.test';
+    const neutral = await service.resendVerification(email);
+    mockPrisma.user.findUnique.mockResolvedValue({ id: 'u', status: UserStatus.PENDING });
+    expect(await service.resendVerification(email)).toEqual(neutral);
+    expect(send).not.toHaveBeenCalled();
+    mockPrisma.auditLog.findFirst.mockResolvedValue({ id: 'signup' });
+    expect(await service.resendVerification(email)).toEqual(neutral);
+    expect(send).toHaveBeenCalledWith(email, 'verify-email', expect.any(String));
+    mockPrisma.user.findUnique.mockResolvedValue({ id: 'u', status: UserStatus.ACTIVE });
+    expect(await service.resendVerification(email)).toEqual(neutral);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps reset responses identical and only mails active accounts', async () => {
+    const email = 'member@example.test';
+    const neutral = await service.forgotPassword(email);
+    expect(neutral).not.toHaveProperty('resetToken');
+    mockPrisma.user.findUnique.mockResolvedValue({ id: 'u', status: UserStatus.PENDING });
+    expect(await service.forgotPassword(email)).toEqual(neutral);
+    expect(send).not.toHaveBeenCalled();
+    mockPrisma.user.findUnique.mockResolvedValue({ id: 'u', status: UserStatus.ACTIVE });
+    expect(await service.forgotPassword(email)).toEqual(neutral);
+    expect(send).toHaveBeenCalledWith(email, 'reset-password', expect.any(String));
+    expect(mockPrisma.passwordResetToken.create.mock.calls[0][0].data.tokenHash)
+      .toBe(hashToken(send.mock.calls[0][2]));
+  });
+
+  it('rejects expired or used links and lost update races', async () => {
+    const record = { id: 't', userId: 'u', expiresAt: new Date(Date.now() + 60000) };
+    for (const invalid of [{ ...record, usedAt: new Date() }, { ...record, expiresAt: new Date(0) }]) {
+      mockPrisma.verificationToken.findUnique.mockResolvedValue(invalid);
+      mockPrisma.passwordResetToken.findUnique.mockResolvedValue(invalid);
+      await expect(service.verifyEmail('invalid')).rejects.toThrow(BadRequestException);
+      await expect(service.resetPassword('invalid', 'unused')).rejects.toThrow(BadRequestException);
+    }
+    expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    mockPrisma.verificationToken.findUnique.mockResolvedValue(record);
+    mockPrisma.user.updateMany.mockResolvedValue({ count: 0 });
+    await expect(service.verifyEmail('race')).rejects.toThrow(BadRequestException);
+    mockPrisma.passwordResetToken.findUnique.mockResolvedValue(record);
+    mockPrisma.passwordResetToken.updateMany.mockResolvedValue({ count: 0 });
+    await expect(service.resetPassword('race', 'unused')).rejects.toThrow(BadRequestException);
+    expect(mockPrisma.auditLog.create).not.toHaveBeenCalled();
   });
 
   describe('signup', () => {
@@ -123,7 +177,10 @@ describe('AuthService (Phase 1 M3)', () => {
       });
 
       expect(res.verificationRequired).toBe(true);
-      expect(res.verificationToken).toBeDefined();
+      expect(res).not.toHaveProperty('verificationToken');
+      expect(send).toHaveBeenCalledWith('new@gcet.ac.in', 'verify-email', expect.any(String));
+      expect(mockPrisma.verificationToken.create.mock.calls[0][0].data.tokenHash)
+        .toBe(hashToken(send.mock.calls[0][2]));
       expect(mockPrisma.user.create).toHaveBeenCalled();
       expect(mockPrisma.verificationToken.create).toHaveBeenCalled();
       expect(mockPrisma.auditLog.create).toHaveBeenCalledWith(
@@ -151,9 +208,9 @@ describe('AuthService (Phase 1 M3)', () => {
 
       const res = await service.verifyEmail('valid-token');
       expect(res.message).toContain('successfully verified');
-      expect(mockPrisma.verificationToken.update).toHaveBeenCalled();
-      expect(mockPrisma.user.update).toHaveBeenCalledWith({
-        where: { id: 'u1' },
+      expect(mockPrisma.verificationToken.updateMany).toHaveBeenCalled();
+      expect(mockPrisma.user.updateMany).toHaveBeenCalledWith({
+        where: { id: 'u1', status: UserStatus.PENDING },
         data: { status: UserStatus.ACTIVE },
       });
       expect(mockPrisma.auditLog.create).toHaveBeenCalledWith(
@@ -268,7 +325,7 @@ describe('AuthService (Phase 1 M3)', () => {
       const res = await service.resetPassword(token, 'NewSecurePassword123!');
 
       expect(res.message).toContain('Password successfully reset');
-      expect(mockPrisma.passwordResetToken.update).toHaveBeenCalled();
+      expect(mockPrisma.passwordResetToken.updateMany).toHaveBeenCalled();
       expect(mockPrisma.user.update).toHaveBeenCalled();
       expect(mockPrisma.session.updateMany).toHaveBeenCalledWith({
         where: { userId: 'u1', revokedAt: null },

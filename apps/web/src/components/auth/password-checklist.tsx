@@ -3,39 +3,23 @@
 import React from 'react';
 import { Check, Circle } from 'lucide-react';
 
-interface PasswordChecklistProps {
-  hasValidLength: boolean;
-  hasUppercase: boolean;
-  hasLowercase: boolean;
-  hasNumber: boolean;
-  hasSpecial: boolean;
-  hasStartedTyping: boolean;
-}
-
-export function PasswordChecklist({
-  hasValidLength,
-  hasUppercase,
-  hasLowercase,
-  hasNumber,
-  hasSpecial,
-  hasStartedTyping,
-}: PasswordChecklistProps) {
+export function PasswordChecklist({ password }: { password: string }) {
+  const hasStartedTyping = password.length > 0;
   const rules = [
-    { label: '10 to 128 characters', met: hasValidLength },
-    { label: 'Uppercase letter', met: hasUppercase },
-    { label: 'Lowercase letter', met: hasLowercase },
-    { label: 'Number', met: hasNumber },
-    { label: 'Special character', met: hasSpecial },
+    { label: '10 to 128 characters', met: password.length >= 10 && password.length <= 128 },
+    { label: 'Uppercase letter', met: /[A-Z]/.test(password) },
+    { label: 'Lowercase letter', met: /[a-z]/.test(password) },
+    { label: 'Number', met: /[0-9]/.test(password) },
+    { label: 'Special character', met: /[^A-Za-z0-9]/.test(password) },
   ];
 
   const metCount = rules.filter((r) => r.met).length;
   const pct = hasStartedTyping ? (metCount / rules.length) * 100 : 0;
 
-  const barColor =
-    metCount <= 2 ? 'bg-danger' : metCount <= 4 ? 'bg-auth-accent' : 'bg-success';
+  const barColor = metCount <= 2 ? 'bg-danger' : metCount <= 4 ? 'bg-auth-accent' : 'bg-success';
 
   return (
-    <div className="space-y-2.5 pt-1" aria-live="polite">
+    <div id="password-rules" className="space-y-2.5 pt-1" aria-live="polite">
       {/* Thin Strength Bar */}
       <div className="h-1 w-full overflow-hidden rounded-sm bg-auth-border">
         <div
@@ -58,7 +42,10 @@ export function PasswordChecklist({
             ) : (
               <Circle className="h-2.5 w-2.5 shrink-0 text-text-muted/60" aria-hidden="true" />
             )}
-            <span>{rule.label}<span className="sr-only">{rule.met ? ' met' : ' required'}</span></span>
+            <span>
+              {rule.label}
+              <span className="sr-only">{rule.met ? ' met' : ' required'}</span>
+            </span>
           </li>
         ))}
       </ul>
