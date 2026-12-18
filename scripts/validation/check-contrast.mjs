@@ -86,7 +86,19 @@ const PAIRINGS = [
   { name: 'Text on Surface-Raised', fg: '--color-text', bg: '--color-surface-raised', minRatio: 4.5 },
   { name: 'Text-Muted on Surface', fg: '--color-text-muted', bg: '--color-surface', minRatio: 4.5 },
   { name: 'On-Primary on Primary', fg: '--color-on-primary', bg: '--color-primary', minRatio: 4.5 },
-  { name: 'On-Accent on Accent', fg: '--color-on-accent', bg: '--color-accent', minRatio: 4.5 }
+  { name: 'On-Accent on Accent', fg: '--color-on-accent', bg: '--color-accent', minRatio: 4.5 },
+  { name: 'Auth panel text', fg: '--color-surface', bg: '--color-auth-navy', minRatio: 4.5 },
+  { name: 'Auth action', fg: '--color-auth-on-accent', bg: '--color-auth-accent', minRatio: 4.5 },
+  { name: 'Auth input boundary', fg: '--color-auth-border', bg: '--color-auth-canvas', minRatio: 3 },
+  { name: 'Primary hover', fg: '--color-on-primary', bg: '--color-primary-hover', minRatio: 4.5 },
+  ...['bg', 'surface', 'surface-raised'].flatMap((background) =>
+    ['success', 'danger', 'warning', 'primary', 'text-muted', 'focus', 'control'].map((token) => ({
+      name: `${token} on ${background}`,
+      fg: `--color-${token}`,
+      bg: `--color-${background}`,
+      minRatio: ['focus', 'control'].includes(token) ? 3 : 4.5,
+    })),
+  ),
 ];
 
 let failedCount = 0;

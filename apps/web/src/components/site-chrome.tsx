@@ -1,0 +1,47 @@
+'use client';
+
+import React from 'react';
+import { usePathname } from 'next/navigation';
+import { Navbar } from '@/components/navbar';
+import { Footer } from '@/components/footer';
+
+const AUTH_ROUTES = ['/login', '/register', '/forgot-password', '/verify-email', '/reset-password'];
+
+export function SiteChrome({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const isAuthRoute = AUTH_ROUTES.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`),
+  );
+
+  // Keep streamed route content isolated from hydration of the shared chrome.
+  const content = <React.Suspense fallback={null}>{children}</React.Suspense>;
+
+  const skipLink = (
+    <a
+      href="#main-content"
+      className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:p-3"
+    >
+      Skip to main content
+    </a>
+  );
+
+  if (isAuthRoute) {
+    return (
+      <>
+        {skipLink}
+        {content}
+      </>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      {skipLink}
+      <Navbar />
+      <main id="main-content" tabIndex={-1} className="min-h-[calc(100svh-4rem)] min-w-0 flex-1 scroll-mt-20">
+        {content}
+      </main>
+      <Footer />
+    </div>
+  );
+}

@@ -6,13 +6,13 @@ export function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer id="footer" className="border-t border-border bg-surface text-text transition-colors duration-200">
+    <footer id="footer" className="border-t-[1.5px] border-border bg-surface text-text transition-colors duration-200">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-4 lg:grid-cols-5">
           {/* Institutional Brand info */}
           <div className="space-y-4 md:col-span-2">
             <div className="flex items-center gap-3">
-              <div className="relative h-9 w-9 overflow-hidden rounded-md border border-border bg-surface p-1 shadow-sm">
+              <div className="relative h-9 w-9 overflow-hidden rounded-md border-[1.5px] border-border bg-surface p-1">
                 <Image
                   src="/brand/csi-logo.png"
                   alt="CSI GCET Logo"
@@ -31,9 +31,8 @@ export function Footer() {
               </div>
             </div>
             <p className="max-w-md text-xs leading-relaxed text-text-muted">
-              Computer Society of India Student Branch at G H Patel College of Engineering &
-              Technology, Vallabh Vidyanagar. Advancing computing education, technical symposiums,
-              peer engineering, and verified credentials across Gujarat.
+              Computer Society of India Student Branch at G H Patel College of Engineering &amp;
+              Technology, Vallabh Vidyanagar.
             </p>
             <div className="text-xs text-text-muted">
               Charutar Vidyamandal (CVM) Educational Hub
@@ -42,7 +41,7 @@ export function Footer() {
 
           {/* Core Navigation */}
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-text">Navigation</h3>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-text">Navigation</h2>
             <ul className="mt-3 space-y-2 text-xs">
               <li>
                 <Link href="/" className="text-text-muted transition-colors hover:text-text">
@@ -69,16 +68,16 @@ export function Footer() {
 
           {/* Membership Portal */}
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-text">Membership</h3>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-text">Membership</h2>
             <ul className="mt-3 space-y-2 text-xs">
               <li>
                 <Link href="/register" className="text-text-muted transition-colors hover:text-text">
-                  Student Registration
+                  Join the Branch
                 </Link>
               </li>
               <li>
                 <Link href="/login" className="text-text-muted transition-colors hover:text-text">
-                  Member Portal Sign In
+                  Sign In
                 </Link>
               </li>
               <li>
@@ -96,16 +95,16 @@ export function Footer() {
 
           {/* Platform & Governance */}
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-text">Governance</h3>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-text">Governance</h2>
             <ul className="mt-3 space-y-2 text-xs">
-              <li>
-                <Link href="/health" className="text-text-muted transition-colors hover:text-text">
-                  System Diagnostics
-                </Link>
-              </li>
               <li>
                 <Link href="/privacy" className="text-text-muted transition-colors hover:text-text">
                   Data Protection &amp; Privacy
+                </Link>
+              </li>
+              <li>
+                <Link href="/terms" className="text-text-muted transition-colors hover:text-text">
+                  Terms of Use
                 </Link>
               </li>
               <li>

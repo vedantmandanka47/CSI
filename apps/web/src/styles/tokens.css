@@ -1,44 +1,56 @@
 /* ============================================================================
-   CSI GCET SB — Permanent Single Light Theme Tokens
-   SINGLE SOURCE OF TRUTH FOR ALL COLORS, ELEVATIONS & RADII.
+   CSI GCET SB — Flat 2.0 Design Tokens
+   SINGLE SOURCE OF TRUTH FOR ALL COLORS AND RADII.
    No color literals outside this file.
-   Light mode only: warm white canvas, clean white surface, deep charcoal text,
-   subtle cool grey elevations, restrained CSI blue accents.
    ============================================================================ */
 
 :root {
-  /* Surface & Canvas (Permanent Light Theme) */
-  --color-bg: #f9fafb;
+  /* Surface & Canvas (Permanent Light Theme — Soft Slate Canvas) */
+  --color-bg: #eef2f7;
   --color-surface: #ffffff;
-  --color-surface-raised: #f1f3f7;
+  --color-surface-raised: #f1f5f9;
+  --color-surface-strong: #f1f5f9;
   --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
 
   /* Typography */
-  --color-text: #111827;
-  --color-text-muted: #4b5563;
+  --color-text: #0f172a;
+  --color-text-muted: #475569;
+  --color-on-surface: #0f172a;
 
-  /* Brand Primary (CSI-Inspired Indigo Blue Accent) */
-  --color-primary: #2b3a8c;
+  /* Brand Primary (Refined Royal Blue — 5.17:1 with white text) */
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-control: #64748b;
   --color-on-primary: #ffffff;
 
-  /* Accent (Madder Red) */
-  --color-accent: #c8402f;
+  /* Accent (Warm Terracotta — 5.18:1 with white text) */
+  --color-accent: #c2410c;
   --color-on-accent: #ffffff;
 
-  /* Highlight (Turmeric) */
-  --color-highlight: #f2b134;
+  /* Highlight */
+  --color-highlight: #d97706;
 
   /* Interaction & Focus */
-  --color-focus: #2b3a8c;
+  --color-focus: #2563eb;
 
   /* Semantic Feedback */
-  --color-success: #1e7a4f;
-  --color-warning: #8a5a00;
-  --color-danger: #b3261e;
+  --color-success: #166534;
+  --color-warning: #854d0e;
+  --color-danger: #991b1b;
 
   /* Radii */
   --radius-sm: 4px;
   --radius-md: 8px;
-  --radius-lg: 16px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
   --radius-pill: 9999px;
+
+  /* Auth Split-Screen Palette (Aligned with DESIGN.md Slate + Royal Blue) */
+  --color-auth-navy: #0f172a;
+  --color-auth-navy-subtle: #1e293b;
+  --color-auth-canvas: #eef2f7;
+  --color-auth-accent: #2563eb;
+  --color-auth-on-accent: #ffffff;
+  --color-auth-border: #64748b;
 }

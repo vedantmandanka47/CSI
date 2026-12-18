@@ -74,25 +74,25 @@ describe('M10 Venue & Conflict Schemas', () => {
 
   it('validates CheckConflictSchema with valid time interval', () => {
     const validConflictCheck = {
-      venue_id: '11111111-1111-1111-1111-111111111111',
+      venue_id: '11111111-1111-4111-8111-111111111111',
       starts_at: '2026-11-15T10:00:00.000Z',
       ends_at: '2026-11-15T12:00:00.000Z',
     };
 
     const parsed = CheckConflictSchema.parse(validConflictCheck);
-    expect(parsed.venue_id).toBe('11111111-1111-1111-1111-111111111111');
+    expect(parsed.venue_id).toBe('11111111-1111-4111-8111-111111111111');
   });
 
   it('rejects CheckConflictSchema when ends_at <= starts_at', () => {
     const reversedInterval = {
-      venue_id: '11111111-1111-1111-1111-111111111111',
+      venue_id: '11111111-1111-4111-8111-111111111111',
       starts_at: '2026-11-15T12:00:00.000Z',
       ends_at: '2026-11-15T10:00:00.000Z',
     };
     expect(() => CheckConflictSchema.parse(reversedInterval)).toThrow(/must be after start time/i);
 
     const equalInterval = {
-      venue_id: '11111111-1111-1111-1111-111111111111',
+      venue_id: '11111111-1111-4111-8111-111111111111',
       starts_at: '2026-11-15T10:00:00.000Z',
       ends_at: '2026-11-15T10:00:00.000Z',
     };
@@ -105,7 +105,7 @@ describe('M10 Venue & Conflict Schemas', () => {
       title: 'Introduction to Rust',
       description: 'Comprehensive hands-on workshop on systems programming in Rust.',
       category: 'workshop',
-      venue_id: '11111111-1111-1111-1111-111111111111',
+      venue_id: '11111111-1111-4111-8111-111111111111',
       starts_at: '2026-11-10T09:00:00.000Z',
       ends_at: '2026-11-10T12:00:00.000Z',
       capacity: 60,

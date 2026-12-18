@@ -1,29 +1,26 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
-import { PublicStatusResponse } from '@csi/shared';
+import { CertificateStatus, PublicStatusResponse } from '@csi/shared';
 
 @Injectable()
 export class PublicService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getStatus(): Promise<PublicStatusResponse> {
-    const [activeMembersCount, totalEventsCount, certificatesIssuedCount, driveWindow] =
-      await Promise.all([
-        this.prisma.user.count({
-          where: { status: 'active' },
-        }),
-        this.prisma.event.count({
-          where: {
-            state: { in: ['published', 'registration_open', 'live', 'completed', 'certified'] },
-          },
-        }),
-        this.prisma.certificate.count({
-          where: { status: 'issued' },
-        }),
-        this.prisma.driveWindow.findUnique({
-          where: { type: 'membership' },
-        }),
-      ]);
+    const [activeMembersCount, totalEventsCount, issuedCount, driveWindow] = await Promise.all([
+      this.prisma.user.count({
+        where: { status: 'active' },
+      }),
+      this.prisma.event.count({
+        where: { state: { in: ['published', 'registration_open', 'live', 'completed', 'certified'] } },
+      }),
+      this.prisma.certificate.count({
+        where: { status: CertificateStatus.GENERATED, issuedAt: { not: null }, revokedAt: null },
+      }),
+      this.prisma.driveWindow.findUnique({
+        where: { type: 'membership' },
+      }),
+    ]);
 
     const now = new Date();
     const isOpen = driveWindow
@@ -33,6 +30,7 @@ export class PublicService {
     let message = 'Annual student branch membership recruitment drive is currently closed.';
     if (isOpen && driveWindow) {
       const closesFormatted = driveWindow.closesAt.toLocaleDateString('en-IN', {
+        timeZone: 'Asia/Kolkata',
         month: 'short',
         day: 'numeric',
         year: 'numeric',
@@ -44,7 +42,7 @@ export class PublicService {
       aggregates: {
         active_members: activeMembersCount,
         total_events: totalEventsCount,
-        certificates_issued: certificatesIssuedCount,
+        certificates_issued: issuedCount,
       },
       membership_drive: {
         is_open: isOpen,

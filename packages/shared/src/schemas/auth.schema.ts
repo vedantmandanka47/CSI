@@ -40,7 +40,7 @@ export const SignupPayloadSchema = z.object({
   email: InstitutionalEmailSchema,
   password: PasswordSchema,
   full_name: z.string().min(2, 'Name must be at least 2 characters').max(100, 'Name cannot exceed 100 characters').trim(),
-  enrollment_no: EnrollmentNoSchema,
+  enrollment_no: EnrollmentNoSchema.optional(),
   phone: z.string().trim().optional().nullable(),
 });
 

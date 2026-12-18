@@ -19,7 +19,7 @@ export const CROCKFORD_BASE32_REGEX = /^[0-9A-HJKMNP-TV-Z]{16}$/i;
 export const CROCKFORD_FORMATTED_REGEX = /^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/i;
 
 export const VerificationCodeParamSchema = z
-  .string({ required_error: 'Verification code is required' })
+  .string({ error: 'Verification code is required' })
   .min(1, 'Verification code is required')
   .max(50, 'Verification code is too long');
 
@@ -50,7 +50,7 @@ export type PublicCertificateVerificationResponse = z.infer<
 
 export const RevokeCertificateInputSchema = z.object({
   reason: z
-    .string({ required_error: 'Revocation reason is required' })
+    .string({ error: 'Revocation reason is required' })
     .trim()
     .min(5, 'Revocation reason must be at least 5 characters')
     .max(500, 'Revocation reason cannot exceed 500 characters'),

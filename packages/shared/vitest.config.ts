@@ -9,7 +9,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@csi/shared': resolve(__dirname, 'src/index.ts'),
+      '@csi/shared': resolve(import.meta.dirname, 'src/index.ts'),
     },
   },
 });

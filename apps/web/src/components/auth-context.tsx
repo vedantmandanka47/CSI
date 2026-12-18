@@ -74,6 +74,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await apiClient.post('/auth/logout', {});
     } finally {
+      setCurrentQueueUserId(null);
       if (loggingOutUserId) {
         try {
           await quarantinePendingOperations(loggingOutUserId);
@@ -83,7 +84,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
       setUser(null);
-      setCurrentQueueUserId(null);
     }
   };
 

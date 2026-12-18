@@ -180,7 +180,7 @@ export const RolloverHistoryItemSchema = z.object({
   executedByName: z.string().optional(),
   executedAt: z.string(),
   status: z.string(),
-  summary: z.record(z.any()),
+  summary: z.record(z.string(), z.any()),
   notes: z.string().nullable().optional(),
 });
 

@@ -54,6 +54,24 @@ describe('Web apiClient (ARCH-14, ARCH-15)', () => {
     }
   });
 
+  it('preserves complete validation messages for both API field formats', async () => {
+    const fields = { email: 'Invalid email address', name: ['Required', 'Too short'] };
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          Response.json(
+            { error: { code: 'VALIDATION_ERROR', message: 'Invalid', fields } },
+            { status: 400 },
+          ),
+        ),
+    );
+    await expect(apiClient.get('/example')).rejects.toMatchObject({
+      fields: { email: ['Invalid email address'], name: fields.name },
+    });
+  });
+
   it('attaches CSRF token on mutating POST requests when cookie exists', async () => {
     // Mock document.cookie
     Object.defineProperty(globalThis, 'document', {
@@ -163,4 +181,3 @@ describe('Web apiClient (ARCH-14, ARCH-15)', () => {
     expect(dispatchedEvents).toContain(AUTH_SESSION_EXPIRED_EVENT);
   });
 });
-

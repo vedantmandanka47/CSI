@@ -195,6 +195,7 @@ async function runMigrationTest() {
     'academic_terms',
     'term_snapshots',
     'term_rollovers',
+    'rate_limit_entries',
   ];
 
   try {

@@ -93,6 +93,18 @@ export class AttendanceService {
     return this.mapSession(session);
   }
 
+  // Session selection must include live events outside the public calendar page.
+  async listOpenSessions() {
+    const sessions = await this.prisma.attendanceSession.findMany({
+      where: { isOpen: true },
+      select: { id: true, name: true, startsAt: true, event: { select: { title: true } } },
+      orderBy: { startsAt: 'desc' },
+    });
+    return sessions.map(({ id, name, startsAt, event }) => ({
+      id, name, starts_at: startsAt.toISOString(), event_title: event.title,
+    }));
+  }
+
   /**
    * List attendance sessions for an event.
    */

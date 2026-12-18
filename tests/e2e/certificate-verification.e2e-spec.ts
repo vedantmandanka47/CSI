@@ -3,7 +3,8 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import cookieParser from 'cookie-parser';
 import { writeFileSync, readFileSync } from 'fs';
-import { resolve, basename } from 'path';
+import { resolve } from 'path';
+import { resolveStorageDirectory } from '../../apps/api/src/common/storage/storage-path.util.js';
 import { PDFDocument } from 'pdf-lib';
 import { AppModule } from '../../apps/api/src/app.module.js';
 import { PrismaService } from '../../apps/api/src/infra/prisma/prisma.service.js';
@@ -367,11 +368,7 @@ describe('Certificate Verification & Cryptographic Anti-Forgery Subsystem (E2E) 
 
   describe('2. Document Tamper & Cryptographic Checksum Verification', () => {
     it('should detect document integrity mismatch when stored PDF is tampered with', async () => {
-      const cwd = process.cwd();
-      const storageRoot =
-        cwd.endsWith('apps/api') || cwd.endsWith('apps\\api') || basename(cwd) === 'api'
-          ? resolve(cwd, 'storage/certificates')
-          : resolve(cwd, 'apps/api/storage/certificates');
+      const storageRoot = resolveStorageDirectory('certificates');
       const fullStoragePath = resolve(storageRoot, issuedStoragePath);
       const originalPdfBytes = readFileSync(fullStoragePath);
 

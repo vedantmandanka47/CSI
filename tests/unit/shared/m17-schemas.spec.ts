@@ -71,7 +71,7 @@ describe('Module M17 Shared Schemas', () => {
   describe('IncomingAppointmentInputSchema', () => {
     it('validates a valid incoming appointment', () => {
       const valid = {
-        userId: '11111111-1111-1111-1111-111111111111',
+        userId: '11111111-1111-4111-8111-111111111111',
         roleCode: RoleCode.PRESIDENT,
         committeeCode: null,
       };
@@ -93,7 +93,7 @@ describe('Module M17 Shared Schemas', () => {
   describe('Rollover Execution Schemas', () => {
     it('accepts valid preview request with defaults', () => {
       const valid = {
-        toTermId: '22222222-2222-2222-2222-222222222222',
+        toTermId: '22222222-2222-4222-8222-222222222222',
       };
       const parsed = RolloverPreviewRequestSchema.safeParse(valid);
       expect(parsed.success).toBe(true);
@@ -105,10 +105,10 @@ describe('Module M17 Shared Schemas', () => {
 
     it('validates execute rollover request with confirmation code', () => {
       const valid = {
-        toTermId: '22222222-2222-2222-2222-222222222222',
+        toTermId: '22222222-2222-4222-8222-222222222222',
         incomingAppointments: [
           {
-            userId: '33333333-3333-3333-3333-333333333333',
+            userId: '33333333-3333-4333-8333-333333333333',
             roleCode: RoleCode.PRESIDENT,
           },
         ],
@@ -120,7 +120,7 @@ describe('Module M17 Shared Schemas', () => {
 
     it('rejects execute request missing confirmation code', () => {
       const invalid = {
-        toTermId: '22222222-2222-2222-2222-222222222222',
+        toTermId: '22222222-2222-4222-8222-222222222222',
         confirmationCode: '',
       };
       const parsed = ExecuteRolloverRequestSchema.safeParse(invalid);

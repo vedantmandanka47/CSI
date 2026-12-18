@@ -1,0 +1,16 @@
+# Reviewed synthetic fixtures, CI placeholders and example values only.
+# Each entry is scoped to its original commit, path, rule and line.
+e165ab176fb1e5e43b519f20bd1196a80d522c87:tests/unit/api/common/crypto/encryption.spec.ts:generic-api-key:4
+e165ab176fb1e5e43b519f20bd1196a80d522c87:tests/unit/api/common/crypto/encryption.spec.ts:generic-api-key:20
+e165ab176fb1e5e43b519f20bd1196a80d522c87:.github/workflows/ci.yml:generic-api-key:100
+e165ab176fb1e5e43b519f20bd1196a80d522c87:.github/workflows/ci.yml:generic-api-key:101
+9313065cce962d4a0188d95968e85b402c50e6cb:tests/e2e/passports.e2e-spec.ts:generic-api-key:198
+d2ca57029f445f063c5d32e96b5aef54dbd5520f:tests/unit/api/config/env.spec.ts:generic-api-key:22
+d2ca57029f445f063c5d32e96b5aef54dbd5520f:tests/unit/api/config/env.spec.ts:generic-api-key:108
+90e79c11372ec63d7247fbb6b3e998511a4f0ffc:apps/api/src/modules/certificates/certificate-batch.service.spec.ts:generic-api-key:346
+90e79c11372ec63d7247fbb6b3e998511a4f0ffc:apps/api/src/modules/certificates/certificate-batch.service.spec.ts:generic-api-key:356
+1a047fe143ef3a3c26fe96424e09db49d51df097:packages/shared/tests/m9-schemas.spec.ts:generic-api-key:43
+86bd28e8f5595630411fdb6c875520e86de280aa:apps/api/src/common/crypto/tokens.spec.ts:generic-api-key:26
+86bd28e8f5595630411fdb6c875520e86de280aa:apps/api/src/common/guards/csrf.guard.spec.ts:generic-api-key:73
+e8710de7c0950481facde50872bb1e1980f6b3fa:apps/api/src/config/env.spec.ts:generic-api-key:13
+039c59cf32ab25ff5fa2413b75663e48e48009f1:apps/api/.env.example:generic-api-key:14

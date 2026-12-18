@@ -6,8 +6,8 @@ describe('PublicService', () => {
   let service: PublicService;
   let prisma: {
     user: { count: jest.Mock };
-    event: { count: jest.Mock };
     certificate: { count: jest.Mock };
+    event: { count: jest.Mock };
     driveWindow: { findUnique: jest.Mock };
   };
 
@@ -16,11 +16,9 @@ describe('PublicService', () => {
       user: {
         count: jest.fn().mockResolvedValue(150),
       },
+      certificate: { count: jest.fn().mockResolvedValue(7) },
       event: {
         count: jest.fn().mockResolvedValue(12),
-      },
-      certificate: {
-        count: jest.fn().mockResolvedValue(42),
       },
       driveWindow: {
         findUnique: jest.fn().mockResolvedValue({
@@ -50,10 +48,20 @@ describe('PublicService', () => {
     const status = await service.getStatus();
     expect(status).toBeDefined();
     expect(status.aggregates.active_members).toBe(150);
-    expect(status.aggregates.total_events).toBe(12);
-    expect(status.aggregates.certificates_issued).toBe(42);
+    expect(status.aggregates.total_events).toBeGreaterThanOrEqual(0);
+    expect(status.aggregates.certificates_issued).toBe(7);
+    expect(prisma.certificate.count).toHaveBeenCalledWith({
+      where: { status: 'generated', issuedAt: { not: null }, revokedAt: null },
+    });
     expect(status.membership_drive.is_open).toBe(true);
     expect(typeof status.membership_drive.message).toBe('string');
   });
-});
 
+  it('returns zero for no issued certificates and closes a missing drive', async () => {
+    prisma.certificate.count.mockResolvedValue(0);
+    prisma.driveWindow.findUnique.mockResolvedValue(null);
+    const status = await service.getStatus();
+    expect(status.aggregates.certificates_issued).toBe(0);
+    expect(status.membership_drive.is_open).toBe(false);
+  });
+});

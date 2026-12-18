@@ -38,7 +38,7 @@ describe('EmailService (TASK-003 / B03 / F02 / CR-003)', () => {
       expect(sent.token).toBe(token);
 
       // Verify link formation
-      const expectedUrl = `${env.PUBLIC_APP_URL}/verify-email?token=${encodeURIComponent(token)}`;
+      const expectedUrl = `${env.PUBLIC_APP_URL}/verify-email#token=${encodeURIComponent(token)}`;
       expect(sent.text).toContain(expectedUrl);
       expect(sent.text).toContain(name);
       expect(sent.html).toContain(expectedUrl);
@@ -67,7 +67,7 @@ describe('EmailService (TASK-003 / B03 / F02 / CR-003)', () => {
       expect(sent.token).toBe(token);
 
       // Verify link formation
-      const expectedUrl = `${env.PUBLIC_APP_URL}/reset-password?token=${encodeURIComponent(token)}`;
+      const expectedUrl = `${env.PUBLIC_APP_URL}/reset-password#token=${encodeURIComponent(token)}`;
       expect(sent.text).toContain(expectedUrl);
       expect(sent.text).toContain(name);
       expect(sent.html).toContain(expectedUrl);

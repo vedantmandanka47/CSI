@@ -1,6 +1,5 @@
 import type { MetadataRoute } from 'next';
-
-const baseUrl = (process.env.PUBLIC_APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
+import { siteOrigin as baseUrl } from '@/lib/site-metadata';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
@@ -15,8 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: '/events', changeFrequency: 'daily', priority: 0.9 },
     { path: '/verify', changeFrequency: 'monthly', priority: 0.7 },
     { path: '/privacy', changeFrequency: 'yearly', priority: 0.5 },
-    { path: '/register', changeFrequency: 'monthly', priority: 0.7 },
-    { path: '/login', changeFrequency: 'monthly', priority: 0.6 },
+    { path: '/terms', changeFrequency: 'monthly', priority: 0.7 },
   ];
 
   return publicRoutes.map((route) => ({

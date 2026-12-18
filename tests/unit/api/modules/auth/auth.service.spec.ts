@@ -61,6 +61,7 @@ describe('AuthService (Phase 1 M3)', () => {
       updateMany: jest.Mock;
     };
     auditLog: {
+      findFirst: jest.Mock;
       create: jest.Mock;
     };
     $transaction: jest.Mock;
@@ -100,6 +101,7 @@ describe('AuthService (Phase 1 M3)', () => {
         updateMany: jest.fn(),
       },
       auditLog: {
+        findFirst: jest.fn(),
         create: jest.fn(),
       },
       $transaction: jest.fn((callback) => callback(mockPrisma)),
@@ -140,6 +142,17 @@ describe('AuthService (Phase 1 M3)', () => {
     }).compile();
 
     service = module.get<AuthService>(AuthService);
+  });
+
+  it('resends only for self-registered pending accounts without exposing eligibility', async () => {
+    const email = 'student@gcet.ac.in';
+    mockPrisma.user.findUnique.mockResolvedValue({ id: 'u1', name: 'Student', status: UserStatus.PENDING });
+    const skipped = await service.resendVerification(email);
+    expect(mockPrisma.verificationToken.create).not.toHaveBeenCalled();
+    mockPrisma.auditLog.findFirst.mockResolvedValue({ id: 'signup' });
+    expect(await service.resendVerification(email)).toEqual(skipped);
+    expect(mockEmailService.sendVerificationEmail).toHaveBeenCalledWith(email, 'Student', expect.any(String));
+    expect(mockPrisma.verificationToken.create).toHaveBeenCalledTimes(1);
   });
 
   describe('signup', () => {

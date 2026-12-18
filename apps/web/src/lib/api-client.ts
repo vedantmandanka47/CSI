@@ -1,7 +1,7 @@
 export interface ApiErrorDetail {
   code: string;
   message: string;
-  fields?: Record<string, string[]>;
+  fields?: Record<string, string | string[]>;
 }
 
 export interface ApiRequestOptions extends RequestInit {
@@ -39,7 +39,7 @@ function getCsrfTokenFromCookie(): string | null {
   return match ? decodeURIComponent(match[2] ?? '') : null;
 }
 
-async function ensureCsrfToken(): Promise<string | null> {
+export async function ensureCsrfToken(): Promise<string | null> {
   let token = getCsrfTokenFromCookie();
   if (token) return token;
 
@@ -189,12 +189,16 @@ export async function apiRequest<T = unknown>(
       message: response.statusText || 'An error occurred during request',
     };
 
-    throw new ApiError(
-      response.status,
-      errorData.code,
-      errorData.message,
-      errorData.fields,
-    );
+    // The API returns a string for a schema issue and an array for grouped errors.
+    const fields = errorData.fields
+      ? Object.fromEntries(
+          Object.entries(errorData.fields).map(([name, messages]) => [
+            name,
+            typeof messages === 'string' ? [messages] : messages,
+          ]),
+        )
+      : undefined;
+    throw new ApiError(response.status, errorData.code, errorData.message, fields);
   }
 
   return data as T;

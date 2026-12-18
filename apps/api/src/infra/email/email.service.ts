@@ -41,6 +41,8 @@ export class EmailService {
         host: env.MAIL_HOST,
         port: env.MAIL_PORT,
         secure: env.MAIL_PORT === 465,
+        connectionTimeout: 10000,
+        socketTimeout: 15000,
         auth:
           env.MAIL_USER && env.MAIL_PASS
             ? {
@@ -56,7 +58,7 @@ export class EmailService {
   }
 
   /**
-   * Returns copy of dispatched emails (useful in tests and dev introspection)
+   * Returns copy of dispatched emails (test mode only)
    */
   getSentEmails(): SentEmailRecord[] {
     return [...this.sentEmails];
@@ -80,7 +82,7 @@ export class EmailService {
    * Sends transactional signup email verification link
    */
   async sendVerificationEmail(to: string, name: string, token: string): Promise<boolean> {
-    const verifyUrl = `${env.PUBLIC_APP_URL}/verify-email?token=${encodeURIComponent(token)}`;
+    const verifyUrl = `${env.PUBLIC_APP_URL}/verify-email#token=${encodeURIComponent(token)}`;
     const subject = 'Verify your CSI GCET Account';
 
     const text =
@@ -119,7 +121,7 @@ export class EmailService {
     </div>
     <div class="content">
       <h2 style="font-size: 18px; margin-top: 0; color: #111827;">Verify Your Email Address</h2>
-      <p style="font-size: 14px; line-height: 1.6; color: #374151;">Hello ${name},</p>
+      <p style="font-size: 14px; line-height: 1.6; color: #374151;">Hello ${name.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')},</p>
       <p style="font-size: 14px; line-height: 1.6; color: #374151;">
         Thank you for joining the Computer Society of India Student Branch at GCET. To activate your membership and access the platform, please verify your email address.
       </p>
@@ -155,7 +157,7 @@ export class EmailService {
    * Sends transactional password reset instructions
    */
   async sendPasswordResetEmail(to: string, name: string, token: string): Promise<boolean> {
-    const resetUrl = `${env.PUBLIC_APP_URL}/reset-password?token=${encodeURIComponent(token)}`;
+    const resetUrl = `${env.PUBLIC_APP_URL}/reset-password#token=${encodeURIComponent(token)}`;
     const subject = 'Reset your CSI GCET Account Password';
 
     const text =
@@ -194,7 +196,7 @@ export class EmailService {
     </div>
     <div class="content">
       <h2 style="font-size: 18px; margin-top: 0; color: #111827;">Password Reset Request</h2>
-      <p style="font-size: 14px; line-height: 1.6; color: #374151;">Hello ${name},</p>
+      <p style="font-size: 14px; line-height: 1.6; color: #374151;">Hello ${name.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')},</p>
       <p style="font-size: 14px; line-height: 1.6; color: #374151;">
         A password reset request was initiated for your CSI GCET account. Click the button below to set a new secure password.
       </p>
@@ -240,9 +242,8 @@ export class EmailService {
       timestamp: new Date(),
     };
 
-    this.sentEmails.push(record);
-
     if (env.NODE_ENV === 'test') {
+      this.sentEmails.push(record);
       this.logger.debug(`[TEST] Captured outbound email to ${options.to} ('${options.subject}')`);
       return true;
     }

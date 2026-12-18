@@ -23,7 +23,7 @@ jobs:
           fetch-depth: 0
 
       - name: Setup Node.js
-        uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5a1 # v4.1.0
+        uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
@@ -78,6 +78,7 @@ jobs:
 
       - name: Migration lifecycle test (INT-11 UP -> DOWN -> UP)
         env:
+          TEST_DATABASE_DISPOSABLE: 'true'
           MIGRATION_DATABASE_URL: postgresql://csi_migrator:ci_test_migrator_pass@localhost:5432/csi_gcet_test
         run: npx tsx scripts/database/test-migration-lifecycle.ts
 
@@ -87,7 +88,7 @@ jobs:
       # AUD-CI-01: Venue exclusion constraint verification
       - name: Venue exclusion constraint test
         env:
-          DATABASE_URL: postgresql://csi_app:ci_test_app_pass@localhost:5432/csi_gcet_test
+          MIGRATION_DATABASE_URL: postgresql://csi_migrator:ci_test_migrator_pass@localhost:5432/csi_gcet_test
         run: npx tsx scripts/validation/test-venue-exclusion.ts
 
       # AUD-CI-01: Complete API E2E test suite against native PostgreSQL
@@ -125,3 +126,33 @@ jobs:
         run: |
           gitleaks dir apps/web/.next/static --no-banner --verbose
 
+  browser:
+    name: Browser regression tests
+    # Match the platform used to review the reference screenshots.
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run typecheck:browser
+      - run: npx playwright install chromium
+      - name: Build and test the isolated frontend
+        run: npm run test:browser
+        env:
+          PUBLIC_APP_URL: http://127.0.0.1:34781
+          API_INTERNAL_URL: http://127.0.0.1:34782
+      - name: Retain failed browser traces and screenshot diffs
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: browser-failures
+          path: |
+            test-results/browser/**/trace.zip
+            test-results/browser/**/*-diff.png
+            test-results/browser/**/*-actual.png
+          if-no-files-found: ignore
+          retention-days: 5

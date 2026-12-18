@@ -8,6 +8,7 @@ describe('DashboardService (M9)', () => {
   let service: DashboardService;
   let mockPrisma: {
     user: { findUnique: jest.Mock };
+    certificate: { count: jest.Mock };
     registration: { findMany: jest.Mock };
     attendanceRecord: { findMany: jest.Mock };
   };
@@ -17,6 +18,7 @@ describe('DashboardService (M9)', () => {
       user: {
         findUnique: jest.fn(),
       },
+      certificate: { count: jest.fn().mockResolvedValue(3) },
       registration: {
         findMany: jest.fn(),
       },
@@ -108,6 +110,10 @@ describe('DashboardService (M9)', () => {
 
       expect(dashboard.profile.id).toBe('member-1');
       expect(dashboard.profile.name).toBe('Jane Doe');
+      expect(dashboard.statistics.certificates_count).toBe(3);
+      expect(mockPrisma.registration.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { userId: 'member-1', status: { not: 'cancelled' } } }),
+      );
       expect(dashboard.statistics.total_registered_events).toBe(2);
       expect(dashboard.statistics.attended_events_count).toBe(1);
       expect(dashboard.statistics.attendance_percentage).toBe(50); // 1 out of 2 = 50%

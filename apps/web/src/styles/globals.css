@@ -9,12 +9,21 @@
     border-color: var(--color-border);
   }
 
+  html {
+    color-scheme: light;
+    scroll-padding-top: 5rem;
+  }
+
   body {
     background-color: var(--color-bg);
     color: var(--color-text);
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  :where(input:not([type='checkbox'], [type='radio'], [type='hidden']), select, textarea) {
+    min-width: 0;
   }
 
   :focus-visible {
@@ -23,3 +32,45 @@
   }
 }
 
+/* Keep a visible keyboard outline on controls with local focus styles. */
+:is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+
+@layer components {
+  .card {
+    background-color: var(--color-surface);
+    color: var(--color-on-surface);
+    border: 1.5px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    transition: border-color 150ms ease;
+  }
+}
+
+@keyframes auth-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

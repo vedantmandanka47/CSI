@@ -1,16 +1,31 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/components/auth-context';
-import { RoleCode } from '@csi/shared';
+import { PermissionCode, RoleCode } from '@csi/shared';
 
 export function Navbar() {
   const pathname = usePathname();
   const { user, isAuthenticated, isLoading, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const desktop = isAuthenticated ? 'xl:flex' : 'md:flex';
+  const compact = isAuthenticated ? 'xl:hidden' : 'md:hidden';
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const layout = window.matchMedia(isAuthenticated ? '(min-width: 1280px)' : '(min-width: 768px)');
+    const close = () => setMobileMenuOpen(false);
+    if (layout.matches) close();
+    layout.addEventListener('change', close);
+    return () => layout.removeEventListener('change', close);
+  }, [isAuthenticated, mobileMenuOpen]);
+
+  const isAdmin = Boolean(user && user.roles.includes(RoleCode.ADMIN));
 
   const isExecutive =
     user &&
@@ -27,24 +42,40 @@ export function Navbar() {
       user.roles.includes(RoleCode.COMMITTEE) ||
       user.roles.includes(RoleCode.ADMIN));
 
+  // A new document is needed when crossing the scanner's camera policy boundary.
+  const linkComponent = (href: string) =>
+    href === '/scanner' || pathname === '/scanner' ? 'a' : Link;
+
   const navLinks = [
     { href: '/', label: 'Home' },
     { href: '/events', label: 'Events' },
     ...(isAuthenticated ? [{ href: '/dashboard', label: 'Dashboard' }, { href: '/passport', label: 'Passport' }] : []),
     ...(isVolunteerOrExecutive ? [{ href: '/workspaces', label: 'Workspaces' }] : []),
-    ...(isVolunteerOrExecutive ? [{ href: '/scanner', label: 'Scanner' }] : []),
-    ...(isVolunteerOrExecutive ? [{ href: '/admin/venues', label: 'Venues' }] : []),
+    ...(user?.permissions.includes(PermissionCode.ATTENDANCE_TAKE) ? [{ href: '/scanner', label: 'Scanner' }] : []),
+    ...(user?.permissions.includes(PermissionCode.VENUE_BOOK) ? [{ href: '/admin/venues', label: 'Venues' }] : []),
     { href: '/team', label: 'Team' },
     { href: '/about', label: 'About' },
-    { href: '/health', label: 'Status' },
+    ...(isAdmin ? [{ href: '/health', label: 'Status' }] : []),
   ];
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border bg-surface/90 backdrop-blur-md transition-colors duration-200">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    <header
+      onBlur={(event) => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+          setMobileMenuOpen(false);
+        }
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && mobileMenuOpen) {
+          setMobileMenuOpen(false);
+          menuButton.current?.focus();
+        }
+      }}
+      className="sticky top-0 z-40 w-full border-b-[1.5px] border-border bg-surface transition-colors duration-200">
+      <div className="mx-auto flex h-16 max-w-7xl 2xl:max-w-screen-2xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Brand & Logo */}
-        <Link href="/" className="flex items-center gap-3 transition-opacity hover:opacity-90">
-          <div className="relative h-10 w-10 overflow-hidden rounded-md border border-border bg-surface p-1 shadow-sm">
+        <Link href="/" className="flex shrink-0 items-center gap-3 transition-opacity hover:opacity-90">
+          <div className="relative h-10 w-10 overflow-hidden rounded-md border-[1.5px] border-border bg-surface p-1">
             <Image
               src="/brand/csi-logo.png"
               alt="CSI GCET Student Branch Logo"
@@ -65,27 +96,29 @@ export function Navbar() {
         </Link>
 
         {/* Desktop Navigation Links with Active State */}
-        <nav className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Primary navigation" className={`hidden items-center gap-0.5 ${desktop}`}>
           {navLinks.map((link) => {
             const isActive = pathname === link.href;
+            const NavLink = linkComponent(link.href);
             return (
-              <Link
+              <NavLink
                 key={link.href}
                 href={link.href}
-                className={`rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                aria-current={isActive ? 'page' : undefined}
+                className={`whitespace-nowrap rounded-md px-2 2xl:px-2.5 py-1.5 text-xs lg:text-sm font-medium transition-colors ${
                   isActive
                     ? 'bg-surface-raised font-semibold text-primary'
                     : 'text-text-muted hover:bg-surface-raised hover:text-text'
                 }`}
               >
                 {link.label}
-              </Link>
+              </NavLink>
             );
           })}
         </nav>
 
         {/* Desktop Actions: Auth */}
-        <div className="hidden items-center gap-3 md:flex">
+        <div className={`hidden shrink-0 items-center gap-3 ${desktop}`}>
           {/* User Status / Login Buttons */}
           {isLoading ? (
             <div className="h-8 w-20 animate-pulse rounded-md bg-surface-raised" />
@@ -94,19 +127,19 @@ export function Navbar() {
               {isExecutive && (
                 <Link
                   href="/admin/members"
-                  className="rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text transition-colors hover:bg-surface-raised"
+                  className="rounded-md border-[1.5px] border-border bg-surface px-3 py-1.5 text-xs font-medium text-text transition-colors hover:bg-surface-raised"
                 >
                   Admin
                 </Link>
               )}
               <Link
                 href="/id-card"
-                className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20"
+                className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary-hover transition-colors hover:bg-primary/20"
               >
                 <span>ID Card</span>
               </Link>
-              <div className="flex flex-col text-right">
-                <span className="text-xs font-semibold text-text">{user.full_name}</span>
+              <div className="hidden max-w-24 flex-col text-right 2xl:flex">
+                <span className="truncate text-xs font-semibold text-text" title={user.full_name}>{user.full_name}</span>
                 <span className="text-xs uppercase tracking-wider text-text-muted">
                   {user.roles[0] ?? 'member'}
                 </span>
@@ -114,35 +147,37 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={() => void logout()}
-                className="rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text transition-colors hover:bg-surface-raised"
+                className="rounded-md border-[1.5px] border-border bg-surface px-3 py-1.5 text-xs font-medium text-text transition-colors hover:bg-surface-raised"
               >
                 Sign Out
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-4 whitespace-nowrap">
               <Link
                 href="/login"
-                className="rounded-md border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-text transition-colors hover:bg-surface-raised"
+                className="whitespace-nowrap text-xs font-semibold text-text-muted transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm px-1.5 py-1"
               >
-                Sign In
+                Sign in
               </Link>
               <Link
                 href="/register"
-                className="rounded-md bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+                className="whitespace-nowrap rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-all hover:brightness-95 active:scale-[0.99] motion-reduce:transition-none"
               >
-                Register
+                Join
               </Link>
             </div>
           )}
         </div>
 
         {/* Mobile Actions: Menu Button */}
-        <div className="flex items-center gap-2 md:hidden">
+        <div className={`flex items-center gap-2 ${compact}`}>
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="inline-flex items-center justify-center rounded-md p-2 text-text-muted hover:bg-surface-raised hover:text-text focus:outline-none"
+            className="inline-flex items-center justify-center rounded-md p-2 text-text-muted hover:bg-surface-raised hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            ref={menuButton}
+            aria-controls={mobileMenuOpen ? 'compact-navigation' : undefined}
             aria-expanded={mobileMenuOpen}
             aria-label="Toggle navigation menu"
           >
@@ -165,14 +200,16 @@ export function Navbar() {
 
       {/* Mobile Menu Dropdown */}
       {mobileMenuOpen && (
-        <div className="border-b border-border bg-surface px-4 pb-4 pt-2 md:hidden">
-          <nav className="flex flex-col gap-1">
+        <div id="compact-navigation" className={`max-h-[calc(100dvh-4rem)] overflow-auto border-b border-border bg-surface px-4 pb-4 pt-2 ${compact}`}>
+          <nav aria-label="Main menu" className="flex flex-col gap-1">
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
+              const NavLink = linkComponent(link.href);
               return (
-                <Link
+                <NavLink
                   key={link.href}
                   href={link.href}
+                  aria-current={isActive ? 'page' : undefined}
                   onClick={() => setMobileMenuOpen(false)}
                   className={`rounded-md px-3 py-2 text-sm font-medium ${
                     isActive
@@ -181,20 +218,20 @@ export function Navbar() {
                   }`}
                 >
                   {link.label}
-                </Link>
+                </NavLink>
               );
             })}
 
             <div className="mt-3 border-t border-border pt-3">
               {isAuthenticated && user ? (
                 <div className="flex flex-col gap-2">
-                  <div className="px-3 text-xs text-text-muted">
+                  <div className="break-words px-3 text-xs text-text-muted">
                     Signed in as <span className="font-medium text-text">{user.full_name}</span>
                   </div>
                   <Link
                     href="/id-card"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="w-full rounded-md bg-primary/10 px-3 py-2 text-center text-sm font-semibold text-primary hover:bg-primary/20"
+                    className="w-full rounded-md bg-primary/10 px-3 py-2 text-center text-sm font-semibold text-primary-hover hover:bg-primary/20"
                   >
                     Digital ID Pass
                   </Link>
@@ -202,7 +239,7 @@ export function Navbar() {
                     <Link
                       href="/admin/members"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="w-full rounded-md border border-border px-3 py-2 text-center text-sm font-medium text-text hover:bg-surface-raised"
+                      className="w-full rounded-md border-[1.5px] border-border px-3 py-2 text-center text-sm font-medium text-text hover:bg-surface-raised"
                     >
                       Executive Admin
                     </Link>
@@ -213,7 +250,7 @@ export function Navbar() {
                       void logout();
                       setMobileMenuOpen(false);
                     }}
-                    className="w-full rounded-md border border-border px-3 py-2 text-left text-sm font-medium text-text hover:bg-surface-raised"
+                    className="w-full rounded-md border-[1.5px] border-border px-3 py-2 text-left text-sm font-medium text-text hover:bg-surface-raised"
                   >
                     Sign Out
                   </button>
@@ -223,7 +260,7 @@ export function Navbar() {
                   <Link
                     href="/login"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="w-full rounded-md border border-border px-3 py-2 text-center text-sm font-medium text-text hover:bg-surface-raised"
+                    className="w-full rounded-md border-[1.5px] border-border px-3 py-2 text-center text-sm font-medium text-text hover:bg-surface-raised"
                   >
                     Sign In
                   </Link>

@@ -194,6 +194,20 @@ export class AuthController {
     return { message: 'Successfully logged out' };
   }
 
+  @Public()
+  @ExemptCsrf()
+  @Post('resend-verification')
+  @HttpCode(HttpStatus.OK)
+  async resendVerification(@Body() rawBody: unknown, @Req() req: Request) {
+    const result = ForgotPasswordPayloadSchema.safeParse(rawBody);
+    if (!result.success) {
+      throw new BadRequestException({ code: 'VALIDATION_ERROR', message: 'Enter a valid email address' });
+    }
+    await this.rateLimiter.assertLimit(`resend-ip:${req.ip}`, 30, 60 * 60 * 1000);
+    await this.rateLimiter.assertLimit(`resend:${result.data.email.trim().toLowerCase()}`, 3, 60 * 60 * 1000);
+    return this.authService.resendVerification(result.data.email.trim().toLowerCase());
+  }
+
   /**
    * Forgot Password Request
    */

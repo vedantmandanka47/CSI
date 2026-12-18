@@ -159,6 +159,32 @@ export class AuthService {
     };
   }
 
+  async resendVerification(email: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+      select: { id: true, status: true, name: true },
+    });
+    // Expired tokens are purged. Only self-registered accounts may activate by email.
+    if (
+      user?.status === UserStatus.PENDING &&
+      (await this.prisma.auditLog.findFirst({
+        where: { action: 'AUTH_SIGNUP', targetType: 'users', targetId: user.id },
+        select: { id: true },
+      }))
+    ) {
+      const token = generateSecureToken();
+      await this.prisma.verificationToken.create({
+        data: {
+          userId: user.id,
+          tokenHash: hashToken(token),
+          expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        },
+      });
+      await this.emailService.sendVerificationEmail(email, user.name, token);
+    }
+    return { message: 'If verification is pending, check your inbox for a new link.' };
+  }
+
   /**
    * Email Verification
    * Validates single-use token, ensures the account is strictly in PENDING state,

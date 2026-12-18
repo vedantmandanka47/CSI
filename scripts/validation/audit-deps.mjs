@@ -4,7 +4,6 @@
  *
  * Enforces strict `--audit-level=high` checks against production dependencies.
  * Fails CI/local builds on any unmitigated High or Critical CVE vulnerabilities.
- * Documents architectural defenses for bounded collections.
  */
 
 import { execSync } from 'node:child_process';
@@ -40,16 +39,15 @@ try {
   process.exit(1);
 }
 
-const vulns = report.vulnerabilities || {};
+if (report.error || !report.vulnerabilities || !report.metadata?.dependencies?.prod) {
+  console.error('[FATAL] Incomplete npm audit report.');
+  process.exit(1);
+}
+const vulns = report.vulnerabilities;
 const vulnKeys = Object.keys(vulns);
 
 const unhandledHighs = [];
 const unhandledCriticals = [];
-
-// Mitigated advisories catalog with architectural defense justification
-const KNOWN_MITIGATED_ADVISORIES = new Set([
-  'GHSA-mrhx-c7xc-m3w5', // Zod unconstrained collection DoS (defended via 15MB gateway body limit in main.ts + schema bounds)
-]);
 
 for (const key of vulnKeys) {
   const item = vulns[key];
@@ -58,25 +56,7 @@ for (const key of vulnKeys) {
   if (severity === 'critical') {
     unhandledCriticals.push({ key, item });
   } else if (severity === 'high') {
-    const isMitigated = (item.via || []).some(
-      (v) => typeof v === 'object' && KNOWN_MITIGATED_ADVISORIES.has(v.url?.split('/').pop() || ''),
-    );
-
-    if (isMitigated) {
-      console.log(`[MITIGATED NOTICE] High-severity advisory on '${key}' is defensively mitigated:`);
-      for (const v of item.via || []) {
-        if (typeof v === 'object') {
-          console.log(`  - Title: ${v.title}`);
-          console.log(`  - Advisory: ${v.url}`);
-          console.log(
-            `  - Defense: Enforced express gateway body limit (15MB) and strict schema bounds on collections.`,
-          );
-        }
-      }
-      console.log('');
-    } else {
-      unhandledHighs.push({ key, item });
-    }
+    unhandledHighs.push({ key, item });
   }
 }
 

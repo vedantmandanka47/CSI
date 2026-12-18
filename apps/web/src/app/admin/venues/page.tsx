@@ -1,455 +1,450 @@
 'use client';
-
-import React, { useState, useEffect, useCallback } from 'react';
-import Link from 'next/link';
-import { useAuth } from '@/components/auth-context';
-import { apiClient, ApiError } from '@/lib/api-client';
+import { useState } from 'react';
 import {
-  VenueDetail,
-  ConflictCheckResponse,
-  RoleCode,
+  ALL_AV_CAPABILITIES,
+  AvCapability,
+  type ConflictCheckResponse,
   PermissionCode,
+  type VenueDetail,
+  CreateEventSchema,
+  CreateVenueSchema,
 } from '@csi/shared';
-import {
-  Building2,
-  Plus,
-  ShieldAlert,
-  Clock,
-  RefreshCw,
-} from 'lucide-react';
-import {
-  VenueFormModal,
-  VenueFormState,
-  defaultVenueForm,
-} from '@/components/admin/venues/venue-form-modal';
-import { VenuesCatalogTab } from '@/components/admin/venues/venues-catalog-tab';
-import { VenueConflictDetectorTab } from '@/components/admin/venues/venue-conflict-detector-tab';
+import { OperationsPage, ActionDialog, useAction, useRecords } from '@/components/operations';
+import { useAuth } from '@/components/auth-context';
+import { apiClient } from '@/lib/api-client';
+import { interval, localInput } from '@/lib/schedule';
+import { formatEventDateTime } from '@/lib/utils';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Input, Select, Textarea } from '@/components/ui/field';
+import { EmptyState, Notice } from '@/components/ui/feedback';
+import { Button } from '@/components/ui/button';
+import { SectionHeader } from '@/components/ui/section-header';
 
-export default function AdminVenuesPage() {
-  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
-
-  const [activeTab, setActiveTab] = useState<'catalog' | 'detector'>('catalog');
-  const [venues, setVenues] = useState<VenueDetail[]>([]);
-  const [loadingVenues, setLoadingVenues] = useState(true);
-  const [searchFilter, setSearchFilter] = useState('');
-  const [buildingFilter, setBuildingFilter] = useState('all');
-
-  // Modal State
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingVenueId, setEditingVenueId] = useState<string | null>(null);
-  const [venueForm, setVenueForm] = useState<VenueFormState>(defaultVenueForm);
-  const [submittingVenue, setSubmittingVenue] = useState(false);
-  const [modalError, setModalError] = useState<string | null>(null);
-
-  // Live Conflict Detector State
-  const [selectedVenueId, setSelectedVenueId] = useState('');
-  const [startTime, setStartTime] = useState('');
-  const [endTime, setEndTime] = useState('');
-  const [checkingConflict, setCheckingConflict] = useState(false);
-  const [conflictResult, setConflictResult] = useState<ConflictCheckResponse | null>(null);
-  const [conflictError, setConflictError] = useState<string | null>(null);
-
-  // Quick Event Booking State
-  const [eventTitle, setEventTitle] = useState('');
-  const [eventSlug, setEventSlug] = useState('');
-  const [eventCategory, setEventCategory] = useState('workshop');
-  const [eventCapacity, setEventCapacity] = useState(50);
-  const [eventDesc, setEventDesc] = useState('');
-  const [bookingEvent, setBookingEvent] = useState(false);
-  const [bookingSuccess, setBookingSuccess] = useState<string | null>(null);
-
-  const isAuthorized =
-    user &&
-    (user.roles.includes(RoleCode.PRESIDENT) ||
-      user.roles.includes(RoleCode.VP) ||
-      user.roles.includes(RoleCode.CORE) ||
-      user.roles.includes(RoleCode.SUBCORE) ||
-      user.roles.includes(RoleCode.ADMIN) ||
-      user.permissions.includes(PermissionCode.VENUE_BOOK));
-
-  const fetchVenues = useCallback(async () => {
-    setLoadingVenues(true);
-    try {
-      const res = await apiClient.get<{ data: VenueDetail[] }>('/venues');
-      setVenues(res.data);
-      if (res.data.length > 0 && res.data[0] && !selectedVenueId) {
-        setSelectedVenueId(res.data[0].id);
-      }
-    } catch {
-      // ignore
-    } finally {
-      setLoadingVenues(false);
-    }
-  }, [selectedVenueId]);
-
-  useEffect(() => {
-    if (isAuthenticated && isAuthorized) {
-      void fetchVenues();
-    }
-  }, [isAuthenticated, isAuthorized, fetchVenues]);
-
-  // Set default times for detector (e.g. tomorrow 10:00 to 12:00)
-  useEffect(() => {
-    if (!startTime && !endTime) {
-      const tomorrow = new Date();
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      tomorrow.setHours(10, 0, 0, 0);
-      const tomorrowEnd = new Date(tomorrow);
-      tomorrowEnd.setHours(12, 0, 0, 0);
-
-      const toLocalIso = (d: Date) => {
-        const offset = d.getTimezoneOffset();
-        const adjusted = new Date(d.getTime() - offset * 60 * 1000);
-        return adjusted.toISOString().slice(0, 16);
-      };
-
-      setStartTime(toLocalIso(tomorrow));
-      setEndTime(toLocalIso(tomorrowEnd));
-    }
-  }, [startTime, endTime]);
-
-  // Check Conflict Function
-  const handleCheckConflict = async () => {
-    if (!selectedVenueId || !startTime || !endTime) return;
-    setCheckingConflict(true);
-    setConflictResult(null);
-    setConflictError(null);
-    setBookingSuccess(null);
-
-    try {
-      const startIso = new Date(startTime).toISOString();
-      const endIso = new Date(endTime).toISOString();
-
-      if (new Date(endIso) <= new Date(startIso)) {
-        setConflictError('End time must be strictly after start time.');
-        setCheckingConflict(false);
-        return;
-      }
-
-      const res = await apiClient.post<{ data: ConflictCheckResponse }>(
-        '/events/check-conflicts',
-        {
-          venue_id: selectedVenueId,
-          starts_at: startIso,
-          ends_at: endIso,
-        },
-      );
-      setConflictResult(res.data);
-    } catch (err: unknown) {
-      if (err instanceof ApiError) {
-        setConflictError(err.message);
-      } else {
-        setConflictError('Failed to verify venue availability.');
-      }
-    } finally {
-      setCheckingConflict(false);
-    }
-  };
-
-  // Submit Venue Modal (Create or Edit)
-  const handleSaveVenue = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmittingVenue(true);
-    setModalError(null);
-
-    try {
-      if (editingVenueId) {
-        await apiClient.put(`/venues/${editingVenueId}`, venueForm);
-      } else {
-        await apiClient.post('/venues', venueForm);
-      }
-      setIsModalOpen(false);
-      setEditingVenueId(null);
-      setVenueForm(defaultVenueForm);
-      await fetchVenues();
-    } catch (err: unknown) {
-      if (err instanceof ApiError) {
-        setModalError(err.message);
-      } else {
-        setModalError('Failed to save venue record.');
-      }
-    } finally {
-      setSubmittingVenue(false);
-    }
-  };
-
-  // Open Edit Modal
-  const handleOpenEdit = (v: VenueDetail) => {
-    setEditingVenueId(v.id);
-    setVenueForm({
-      name: v.name,
-      description: v.description || '',
-      building: v.building,
-      room_number: v.room_number || '',
-      capacity: v.capacity,
-      map_url: v.map_url || '',
-      contact: v.contact || '',
-      notes: v.notes || '',
-      av_capabilities: v.av_capabilities,
-      is_available: v.is_available,
-      is_active: v.is_active,
-    });
-    setModalError(null);
-    setIsModalOpen(true);
-  };
-
-  // Toggle AV capability pill in form
-  const toggleAvCapability = (cap: string) => {
-    setVenueForm((prev) => {
-      const exists = prev.av_capabilities.includes(cap);
-      return {
-        ...prev,
-        av_capabilities: exists
-          ? prev.av_capabilities.filter((c) => c !== cap)
-          : [...prev.av_capabilities, cap],
-      };
-    });
-  };
-
-  // Quick Event Booking
-  const handleBookEvent = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!conflictResult?.available) return;
-
-    setBookingEvent(true);
-    setConflictError(null);
-    setBookingSuccess(null);
-
-    try {
-      const startIso = new Date(startTime).toISOString();
-      const endIso = new Date(endTime).toISOString();
-
-      const res = await apiClient.post<{ data: { id: string; slug: string; title: string } }>(
-        '/events',
-        {
-          slug: eventSlug.trim(),
-          title: eventTitle.trim(),
-          description: eventDesc.trim() || 'Official chapter event scheduled in campus facility.',
-          category: eventCategory,
-          venue_id: selectedVenueId,
-          starts_at: startIso,
-          ends_at: endIso,
-          capacity: eventCapacity,
-        },
-      );
-
-      setBookingSuccess(
-        `Event "${res.data.title}" successfully booked and confirmed at venue! PostgreSQL exclusion constraint validated.`,
-      );
-      setEventTitle('');
-      setEventSlug('');
-      setEventDesc('');
-      void handleCheckConflict();
-    } catch (err: unknown) {
-      if (err instanceof ApiError) {
-        setConflictError(`Booking Conflict: ${err.message}`);
-      } else {
-        setConflictError('Failed to book event. Please try again.');
-      }
-    } finally {
-      setBookingEvent(false);
-    }
-  };
-
-  // Filtered venues
-  const filteredVenues = venues.filter((v) => {
-    const matchesBuilding =
-      buildingFilter === 'all' || v.building.toLowerCase() === buildingFilter.toLowerCase();
-    const matchesSearch =
-      v.name.toLowerCase().includes(searchFilter.toLowerCase()) ||
-      v.building.toLowerCase().includes(searchFilter.toLowerCase()) ||
-      (v.room_number && v.room_number.toLowerCase().includes(searchFilter.toLowerCase()));
-    return matchesBuilding && matchesSearch;
-  });
-
-  const selectedVenueObj = venues.find((v) => v.id === selectedVenueId);
-
-  if (authLoading) {
-    return (
-      <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl items-center justify-center px-4 py-12">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-          <p className="text-sm font-medium text-text-muted">Loading campus venue registry...</p>
-        </div>
-      </main>
-    );
-  }
-
-  if (!isAuthenticated || !isAuthorized) {
-    return (
-      <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-lg items-center justify-center px-4 py-12">
-        <div className="rounded-xl border border-border bg-surface p-8 text-center shadow-sm">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-danger/10 text-danger">
-            <ShieldAlert className="h-7 w-7" />
-          </div>
-          <h2 className="font-display text-xl font-bold text-text">Access Restricted</h2>
-          <p className="mt-2 text-sm text-text-muted">
-            Managing university facilities and booking reservations requires executive permissions.
-          </p>
-          <div className="mt-6 flex flex-col gap-2">
-            <Link
-              href="/login"
-              className="w-full rounded-md bg-primary py-2.5 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
-            >
-              Sign In with Authorized Account
-            </Link>
-            <Link
-              href="/"
-              className="w-full rounded-md border border-border bg-surface py-2.5 text-xs font-semibold text-text hover:bg-surface-raised"
-            >
-              Back to Home
-            </Link>
-          </div>
-        </div>
-      </main>
-    );
-  }
-
+export default function Venues() {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-      {/* Breadcrumb Navigation */}
-      <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 text-xs text-text-muted">
-        <Link href="/" className="hover:text-text">
-          Home
-        </Link>
-        <span>/</span>
-        <Link href="/admin/members" className="hover:text-text">
-          Admin
-        </Link>
-        <span>/</span>
-        <span className="font-medium text-text">Venue Registry</span>
-      </nav>
-
-      {/* Page Header */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-2.5 py-0.5 text-xs font-medium text-primary">
-            <Building2 className="h-3.5 w-3.5" />
-            <span>M10 Campus Facility Registry</span>
-          </div>
-          <h1 className="mt-2 font-display text-2xl font-bold text-text sm:text-3xl">
-            Campus Venue Registry & Double-Booking Prevention
-          </h1>
-          <p className="mt-1 text-sm text-text-muted">
-            PostgreSQL btree_gist mathematical conflict exclusion with automated schedule verification.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => void fetchVenues()}
-            className="flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-2 text-xs font-semibold text-text shadow-sm hover:bg-surface-raised"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            <span>Refresh</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setEditingVenueId(null);
-              setVenueForm(defaultVenueForm);
-              setModalError(null);
-              setIsModalOpen(true);
-            }}
-            className="flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Add Venue</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Mode Navigation Tabs */}
-      <div className="mt-6 flex border-b border-border">
-        <button
-          type="button"
-          onClick={() => setActiveTab('catalog')}
-          className={`flex items-center gap-2 border-b-2 px-6 py-3 text-sm font-semibold transition-colors ${
-            activeTab === 'catalog'
-              ? 'border-primary text-primary'
-              : 'border-transparent text-text-muted hover:text-text'
-          }`}
+    <OperationsPage title="Campus venues" permission={PermissionCode.VENUE_BOOK}>
+      <Registry />
+    </OperationsPage>
+  );
+}
+function Registry() {
+  const { data, feedback, reload } = useRecords<{ data: VenueDetail[] }>('/venues');
+  const [editing, setEditing] = useState<VenueDetail | 'new'>();
+  const [schedule, setSchedule] = useState('');
+  const [search, setSearch] = useState('');
+  const [building, setBuilding] = useState('');
+  const [message, setMessage] = useState('');
+  const venues = data?.data || [];
+  const filtered = venues.filter(
+    (v) =>
+      (!building || building === v.building) &&
+      [v.name, v.room_number, v.building]
+        .join(' ')
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
+  );
+  return (
+    <>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          aria-pressed={!schedule}
+          variant={schedule ? 'secondary' : 'primary'}
+          onClick={() => setSchedule('')}
         >
-          <Building2 className="h-4 w-4" />
-          <span>Campus Venues ({venues.length})</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('detector')}
-          className={`flex items-center gap-2 border-b-2 px-6 py-3 text-sm font-semibold transition-colors ${
-            activeTab === 'detector'
-              ? 'border-primary text-primary'
-              : 'border-transparent text-text-muted hover:text-text'
-          }`}
+          Venue catalog
+        </Button>
+        <Button
+          disabled={!venues.length}
+          aria-pressed={!!schedule}
+          variant={schedule ? 'primary' : 'secondary'}
+          onClick={() => setSchedule(venues[0]?.id || '')}
         >
-          <Clock className="h-4 w-4" />
-          <span>Live Conflict Detector & Booking</span>
-        </button>
+          Schedule
+        </Button>
+        <Button variant="secondary" onClick={() => setEditing('new')}>
+          Add venue
+        </Button>
+        <Button variant="secondary" onClick={reload}>
+          Refresh
+        </Button>
       </div>
-
-      {/* TAB 1: VENUES CATALOG */}
-      {activeTab === 'catalog' && (
-        <VenuesCatalogTab
-          venues={venues}
-          filteredVenues={filteredVenues}
-          loadingVenues={loadingVenues}
-          searchFilter={searchFilter}
-          setSearchFilter={setSearchFilter}
-          buildingFilter={buildingFilter}
-          setBuildingFilter={setBuildingFilter}
-          onSelectVenueForDetector={(venueId) => {
-            setSelectedVenueId(venueId);
-            setActiveTab('detector');
+      {message && <Notice>{message}</Notice>}
+      {feedback}
+      {data &&
+        (schedule && venues.length ? (
+          <Schedule venues={venues} initial={schedule} />
+        ) : (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                id="search"
+                type="search"
+                label="Search by venue, building or room"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              <Select
+                id="building"
+                label="Building"
+                value={building}
+                onChange={(e) => setBuilding(e.target.value)}
+              >
+                <option value="">All buildings</option>
+                {[...new Set(venues.map((v) => v.building))].map((b) => (
+                  <option key={b}>{b}</option>
+                ))}
+              </Select>
+            </div>
+            {!filtered.length && <EmptyState title="No matching venues" />}
+            <div className="grid gap-4 md:grid-cols-2">
+              {filtered.map((v) => (
+                <Card key={v.id} className="min-w-0 space-y-3 break-words">
+                  <Badge variant={v.is_active && v.is_available ? 'success' : 'default'}>
+                    {!v.is_active ? 'Inactive' : v.is_available ? 'Operational' : 'Maintenance'}
+                  </Badge>
+                  <h2 className="font-display text-xl font-bold">{v.name}</h2>
+                  <p>
+                    {[v.building, v.room_number, v.capacity + ' seats'].filter(Boolean).join(' · ')}
+                  </p>
+                  {v.description && <p className="text-sm text-text-muted">{v.description}</p>}
+                  <div className="flex flex-wrap gap-2">
+                    {v.av_capabilities.map((cap) => (
+                      <Badge key={cap}>{cap.replaceAll('_', ' ')}</Badge>
+                    ))}
+                  </div>
+                  {v.contact && <p className="text-sm">Contact · {v.contact}</p>}
+                  {v.notes && <p className="text-sm text-text-muted">{v.notes}</p>}
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button onClick={() => setSchedule(v.id)}>Check schedule</Button>
+                    <Button variant="secondary" onClick={() => setEditing(v)}>
+                      Edit venue
+                    </Button>
+                    {v.map_url && /^https?:\/\//i.test(v.map_url) && (
+                      <a
+                        className="font-semibold text-primary underline"
+                        href={v.map_url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Map
+                      </a>
+                    )}
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </>
+        ))}
+      {editing && (
+        <VenueEditor
+          venue={editing === 'new' ? undefined : editing}
+          close={() => setEditing(undefined)}
+          saved={() => {
+            setMessage('Venue saved.');
+            setSearch('');
+            setBuilding('');
+            reload();
           }}
-          onOpenEdit={handleOpenEdit}
         />
       )}
+    </>
+  );
+}
 
-      {/* TAB 2: LIVE CONFLICT DETECTOR & BOOKING */}
-      {activeTab === 'detector' && (
-        <VenueConflictDetectorTab
-          venues={venues}
-          selectedVenueId={selectedVenueId}
-          setSelectedVenueId={setSelectedVenueId}
-          selectedVenueObj={selectedVenueObj}
-          startTime={startTime}
-          setStartTime={setStartTime}
-          endTime={endTime}
-          setEndTime={setEndTime}
-          checkingConflict={checkingConflict}
-          conflictResult={conflictResult}
-          setConflictResult={setConflictResult}
-          conflictError={conflictError}
-          onCheckConflict={handleCheckConflict}
-          eventTitle={eventTitle}
-          setEventTitle={setEventTitle}
-          eventSlug={eventSlug}
-          setEventSlug={setEventSlug}
-          eventCategory={eventCategory}
-          setEventCategory={setEventCategory}
-          eventCapacity={eventCapacity}
-          setEventCapacity={setEventCapacity}
-          eventDesc={eventDesc}
-          setEventDesc={setEventDesc}
-          bookingEvent={bookingEvent}
-          bookingSuccess={bookingSuccess}
-          onBookEvent={handleBookEvent}
-        />
-      )}
-
-      {/* CREATE / EDIT VENUE MODAL */}
-      <VenueFormModal
-        isOpen={isModalOpen}
-        editingVenueId={editingVenueId}
-        venueForm={venueForm}
-        setVenueForm={setVenueForm}
-        submittingVenue={submittingVenue}
-        modalError={modalError}
-        onClose={() => setIsModalOpen(false)}
-        onSave={handleSaveVenue}
-        onToggleAvCapability={toggleAvCapability}
+function VenueEditor({
+  venue,
+  close,
+  saved,
+}: {
+  venue?: VenueDetail;
+  close: () => void;
+  saved: () => void;
+}) {
+  const capabilities = venue?.av_capabilities ?? [
+    AvCapability.PROJECTOR,
+    AvCapability.AUDIO_SYSTEM,
+  ];
+  return (
+    <ActionDialog
+      title={venue ? 'Edit venue' : 'Add venue'}
+      confirm="Save venue"
+      onDismiss={close}
+      onSubmit={async (form) => {
+        const result = CreateVenueSchema.safeParse({
+          ...Object.fromEntries(form),
+          capacity: Number(form.get('capacity')),
+          is_available: form.has('is_available'),
+          is_active: form.has('is_active'),
+          av_capabilities: form.getAll('capability'),
+        });
+        if (!result.success) throw new Error(result.error.issues[0]?.message);
+        if (venue) await apiClient.put('/venues/' + venue.id, result.data);
+        else await apiClient.post('/venues', result.data);
+        saved();
+      }}
+    >
+      <Input name="name" id="name" label="Venue name" required defaultValue={venue?.name} />
+      <Input
+        name="building"
+        id="venue-building"
+        label="Building"
+        required
+        defaultValue={venue?.building}
       />
-    </main>
+      <Input
+        name="room_number"
+        id="room"
+        label="Room number"
+        optional
+        defaultValue={venue?.room_number || ''}
+      />
+      <Input
+        name="capacity"
+        id="capacity"
+        label="Seats"
+        type="number"
+        min={1}
+        required
+        defaultValue={venue?.capacity ?? 100}
+      />
+      <Textarea
+        name="description"
+        id="description"
+        label="Description"
+        optional
+        defaultValue={venue?.description || ''}
+      />
+      <fieldset>
+        <legend className="font-semibold">Facilities</legend>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {ALL_AV_CAPABILITIES.map((cap) => (
+            <label key={cap} className="flex min-h-10 items-center gap-2">
+              <input
+                type="checkbox"
+                name="capability"
+                value={cap}
+                defaultChecked={capabilities.includes(cap)}
+              />
+              {cap.replaceAll('_', ' ')}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <Input
+        name="map_url"
+        id="map"
+        label="Map link"
+        optional
+        type="url"
+        pattern="https?://.+"
+        defaultValue={venue?.map_url || ''}
+      />
+      <Input
+        name="contact"
+        id="contact"
+        label="Contact"
+        optional
+        defaultValue={venue?.contact || ''}
+      />
+      <Textarea
+        name="notes"
+        id="notes"
+        label="Administrative notes"
+        optional
+        defaultValue={venue?.notes || ''}
+      />
+      <label className="flex gap-2">
+        <input type="checkbox" name="is_available" defaultChecked={venue?.is_available ?? true} />
+        Available for booking
+      </label>
+      <label className="flex gap-2">
+        <input type="checkbox" name="is_active" defaultChecked={venue?.is_active ?? true} />
+        Active in the catalog
+      </label>
+    </ActionDialog>
+  );
+}
+
+type Slot = { venue_id: string; starts_at: string; ends_at: string };
+function Schedule({ venues, initial }: { venues: VenueDetail[]; initial: string }) {
+  const { user } = useAuth();
+  const [id, setId] = useState(initial);
+  const venue = venues.find((v) => v.id === id) ?? venues[0]!;
+  const [checked, setChecked] = useState<{ slot: Slot; result: ConflictCheckResponse }>();
+  const action = useAction();
+  const booking = useAction();
+  const [saved, setSaved] = useState('');
+  const [slug, setSlug] = useState('');
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  tomorrow.setHours(10, 0, 0, 0);
+  const available = checked?.result.available && venue.is_active && venue.is_available;
+  const conflict = checked?.result.conflicting_event;
+  return (
+    <div className="grid items-start gap-5 lg:grid-cols-2">
+      <Card className="space-y-4">
+        <SectionHeader title="Check availability" />
+        <form
+          onChange={() => {
+            setChecked(undefined);
+            setSaved('');
+          }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const form = new FormData(e.currentTarget);
+            setChecked(undefined);
+            setSaved('');
+            void action.run(async () => {
+              const { start, end } = interval(form);
+              const slot = { venue_id: venue.id, starts_at: start, ends_at: end };
+              const res = await apiClient.post<{ data: ConflictCheckResponse }>(
+                '/events/check-conflicts',
+                slot,
+              );
+              setChecked({ slot, result: res.data });
+            });
+          }}
+        >
+          <fieldset className="min-w-0 space-y-4" disabled={action.busy || booking.busy}>
+            <Select
+              id="venue"
+              label="Venue"
+              value={venue.id}
+              onChange={(e) => setId(e.target.value)}
+            >
+              {venues.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name} · {v.capacity} seats
+                </option>
+              ))}
+            </Select>
+            <Input
+              type="datetime-local"
+              name="start"
+              id="start"
+              label="Starts (local time)"
+              required
+              defaultValue={localInput(tomorrow)}
+            />
+            <Input
+              type="datetime-local"
+              name="end"
+              id="end"
+              label="Ends (local time)"
+              required
+              defaultValue={localInput(new Date(tomorrow.getTime() + 7200000))}
+            />
+            <Button type="submit" isLoading={action.busy}>
+              Check availability
+            </Button>
+          </fieldset>
+        </form>
+        {action.feedback}
+        {checked && (
+          <Notice error={!available}>
+            {checked.result.message}
+            {conflict && (
+              <p>
+                {conflict.title} · {formatEventDateTime(conflict.starts_at, conflict.ends_at)}
+              </p>
+            )}
+          </Notice>
+        )}
+        {saved && <Notice>{saved}</Notice>}
+      </Card>
+      {user?.permissions.includes(PermissionCode.EVENT_CREATE) ? (
+        <Card className="space-y-4">
+          <SectionHeader
+            title="Book a draft event"
+            description="Check the time slot first. A draft reserves the venue without publishing the event."
+          />
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!available || !checked) return;
+              const form = new FormData(e.currentTarget);
+              void booking.run(async () => {
+                const result = CreateEventSchema.safeParse({
+                  ...Object.fromEntries(form),
+                  ...checked.slot,
+                  capacity: Number(form.get('capacity')),
+                });
+                if (!result.success) throw new Error(result.error.issues[0]?.message);
+                try {
+                  await apiClient.post('/events', result.data);
+                  setSaved('Venue reserved for ' + result.data.title + '.');
+                  setSlug('');
+                } finally {
+                  setChecked(undefined);
+                }
+              });
+            }}
+          >
+            <fieldset className="min-w-0 space-y-4" disabled={booking.busy}>
+              <Input
+                id="title"
+                label="Event title"
+                name="title"
+                minLength={3}
+                required
+                onChange={(e) =>
+                  setSlug(
+                    e.target.value
+                      .toLowerCase()
+                      .replace(/[^a-z0-9]+/g, '-')
+                      .replace(/^-|-$/g, ''),
+                  )
+                }
+              />
+              <Input
+                id="slug"
+                name="slug"
+                label="URL slug"
+                required
+                pattern="[a-z0-9\-]+"
+                minLength={2}
+                value={slug}
+                onChange={(e) => setSlug(e.target.value)}
+              />
+              <Select name="category" id="category" label="Category">
+                {['workshop', 'seminar', 'hackathon', 'competition', 'tech_talk', 'cultural'].map(
+                  (c) => (
+                    <option key={c} value={c}>
+                      {c.replaceAll('_', ' ')}
+                    </option>
+                  ),
+                )}
+              </Select>
+              <Input
+                key={venue.id}
+                id="seats"
+                name="capacity"
+                label={'Capacity (up to ' + venue.capacity + ')'}
+                type="number"
+                min={1}
+                max={venue.capacity}
+                defaultValue={Math.min(50, venue.capacity)}
+                required
+              />
+              <Textarea
+                name="description"
+                id="overview"
+                label="Event overview"
+                required
+                minLength={10}
+                hint="At least 10 characters"
+              />
+              <Button type="submit" disabled={!available} isLoading={booking.busy}>
+                Reserve venue
+              </Button>
+            </fieldset>
+          </form>
+          {booking.feedback}
+        </Card>
+      ) : (
+        <p>Your role can check availability. Creating events requires event creation permission.</p>
+      )}
+    </div>
   );
 }

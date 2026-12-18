@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { assertStrictTestDatabase } from '../../../apps/api/src/common/guards/test-db-guard.js';
 import { PrismaClient } from '@prisma/client';
 import { RoleCode, UserStatus } from '@csi/shared';
 import { hashPassword } from '../../../apps/api/src/common/crypto/tokens.js';
@@ -27,6 +28,7 @@ test.describe('Browser E2E Role Journeys (TASK-061)', () => {
   let adminUserId: string;
 
   test.beforeAll(async () => {
+    await assertStrictTestDatabase(prisma);
     const passwordHash = await hashPassword(TEST_PASSWORD);
     const [memberRole, adminRole] = await Promise.all([
       prisma.role.findUniqueOrThrow({ where: { code: RoleCode.MEMBER } }),
@@ -69,6 +71,10 @@ test.describe('Browser E2E Role Journeys (TASK-061)', () => {
   });
 
   test.afterAll(async () => {
+    if (!memberUserId) {
+      await prisma.$disconnect();
+      return;
+    }
     await prisma.user
       .deleteMany({
         where: {
@@ -102,7 +108,10 @@ test.describe('Browser E2E Role Journeys (TASK-061)', () => {
   });
 
   test('2. Member signup journey submits registration form on /register', async ({ page }) => {
+    const session = page.waitForResponse((response) => response.url().endsWith('/api/auth/me'));
     await page.goto('/register');
+    await session;
+    await expect(page.locator('#fullName')).toHaveCount(1);
 
     await page.locator('#fullName').fill('Playwright Signup Student');
     await page.locator('#email').fill(SIGNUP_EMAIL);
@@ -110,7 +119,7 @@ test.describe('Browser E2E Role Journeys (TASK-061)', () => {
     await page.locator('#password').fill(TEST_PASSWORD);
     await page.locator('#confirmPassword').fill(TEST_PASSWORD);
 
-    await page.getByRole('button', { name: /complete registration/i }).click();
+    await page.getByRole('button', { name: /create account/i }).click();
 
     await expect(page.getByText(/verification|registered|check your email/i).first()).toBeVisible({
       timeout: 15_000,
@@ -127,15 +136,15 @@ test.describe('Browser E2E Role Journeys (TASK-061)', () => {
 
     await page.goto('/dashboard');
     await expect(
-      page.getByRole('heading', { name: /Welcome, Playwright Member/i }),
+      page.getByRole('heading', { name: /^Dashboard$/i }),
     ).toBeVisible({ timeout: 15_000 });
 
     await page.goto('/id-card');
-    await expect(page.getByText(/ACTIVE/i).first()).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText(/Playwright Member/i).first()).toBeVisible();
+    await expect(page.getByText('Active member', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'Playwright Member', exact: true })).toBeVisible();
 
     await page.goto('/passport');
-    await expect(page.getByRole('heading', { name: /passport|activity/i }).first()).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Activity passport', exact: true })).toBeVisible({
       timeout: 15_000,
     });
 

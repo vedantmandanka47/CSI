@@ -105,17 +105,17 @@ async function runExclusionConstraintTests() {
   const raceTimeStart = '2026-12-05 14:00:00+00';
   const raceTimeEnd = '2026-12-05 16:00:00+00';
 
-  const p1 = client1.query(`
+  const bookFirst = () => client1.query(`
     INSERT INTO "events" ("slug", "title", "description", "venue_id", "starts_at", "ends_at", "capacity", "state")
     VALUES ('race-event-1', 'Race Event 1', 'Desc', $1, '${raceTimeStart}', '${raceTimeEnd}', 100, 'published');
   `, [venueAId]);
 
-  const p2 = client2.query(`
+  const bookSecond = () => client2.query(`
     INSERT INTO "events" ("slug", "title", "description", "venue_id", "starts_at", "ends_at", "capacity", "state")
     VALUES ('race-event-2', 'Race Event 2', 'Desc', $1, '${raceTimeStart}', '${raceTimeEnd}', 100, 'published');
   `, [venueAId]);
 
-  const results = await Promise.allSettled([p1, p2]);
+  const results = await Promise.allSettled([bookFirst(), bookSecond()]);
   const fulfilled = results.filter((r) => r.status === 'fulfilled');
   const rejected = results.filter((r) => r.status === 'rejected') as PromiseRejectedResult[];
 
@@ -125,7 +125,15 @@ async function runExclusionConstraintTests() {
     throw new Error(`FATAL: Expected exactly 1 success and 1 rejection in concurrent race, got ${fulfilled.length} / ${rejected.length}`);
   }
 
-  const rejectedError = rejected[0].reason;
+  let rejectedError = rejected[0].reason;
+  // Concurrent GiST inserts can deadlock. Retry the aborted statement after the
+  // winner commits and require the exclusion constraint to reject it.
+  if (rejectedError.code === '40P01') {
+    const retry = results[0].status === 'rejected' ? bookFirst : bookSecond;
+    const [outcome] = await Promise.allSettled([retry()]);
+    if (outcome.status !== 'rejected') throw new Error('Overlapping booking succeeded on retry');
+    rejectedError = outcome.reason;
+  }
   if (rejectedError.code !== '23P01') {
     throw new Error(`FATAL: Expected SQLSTATE 23P01 in concurrent race rejection, got: ${rejectedError.code}`);
   }

@@ -29,6 +29,12 @@ export class AttendanceController {
     private readonly rateLimiter: RateLimiterService,
   ) {}
 
+  @Get('attendance/sessions')
+  @RequirePermission(PermissionCode.ATTENDANCE_TAKE)
+  async openSessions() {
+    return { data: await this.attendanceService.listOpenSessions() };
+  }
+
   /**
    * List attendance sessions for an event.
    */
