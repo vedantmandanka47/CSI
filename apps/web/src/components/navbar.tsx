@@ -43,7 +43,7 @@ export function Navbar() {
     ...(isAuthenticated ? [{ href: '/dashboard', label: 'Dashboard' }, { href: '/passport', label: 'Passport' }] : []),
     ...(isVolunteerOrExecutive ? [{ href: '/workspaces', label: 'Workspaces' }] : []),
     ...(user?.permissions.includes(PermissionCode.ATTENDANCE_TAKE) ? [{ href: '/scanner', label: 'Scanner' }] : []),
-    ...(isVolunteerOrExecutive ? [{ href: '/admin/venues', label: 'Venues' }] : []),
+    ...(user?.permissions.includes(PermissionCode.VENUE_BOOK) ? [{ href: '/admin/venues', label: 'Venues' }] : []),
     { href: '/team', label: 'Team' },
     { href: '/about', label: 'About' },
     ...(isAdmin ? [{ href: '/health', label: 'Status' }] : []),

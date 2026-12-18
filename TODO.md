@@ -3,7 +3,7 @@
 **Planning baseline · 18 December 2026**
 Branch `feat/frontend-updates` at `d0f4561` · local main `df899ba` · 5 frontend commits · 50 reachable commits · 27 page routes · 18 API module directories
 
-**Next work** — Phases 0–5 are committed. Phase 6 covers administration and workspaces. Confirm production email delivery before release.
+**Next work** — Phases 0–6 are committed. Phase 7 covers accessibility and responsive review. Confirm production email delivery before release.
 
 Use this file to track each phase. Check an item only after verifying it. Add the commit, test results and any limitations to the [evidence log](#evidence-log). For failed checks, record the route, user role, reproduction steps and expected behavior. Keep credentials, tokens and personal data out of evidence.
 
@@ -141,7 +141,8 @@ Use this file to track each phase. Check an item only after verifying it. Add th
 | 2 | `fd7b1a2` | Shared design system rollout, admin dialogs, responsive navigation and regression checks |
 | 3 | `ed7e6de` | Public pages, event registration and hydration |
 | 4 | `cb98ac5` | Authentication, single-use email links and recovery |
-| 5 | This revision | Member records, attendance scanner, offline sync and public verification |
+| 5 | `6360d1f` | Member records, attendance scanner, offline sync and public verification |
+| 6 | This revision | Administration, term rollover and committee workspace workflows |
 
 ## Phase 3 — Homepage and public pages · P1
 
@@ -211,21 +212,21 @@ Use this file to track each phase. Check an item only after verifying it. Add th
 
 ### Administrative routes
 
-- [ ] `/admin/attendance` — Review session controls, attendance tables and check-in feedback.
-- [ ] `/admin/drives` — Check membership windows, date fields and availability indicators against public status.
-- [ ] `/admin/members` — Check search, filters, member status and administrative actions.
-- [ ] `/admin/terms` — Reflow dense labels and review lifecycle, archives and rollover confirmation in isolated test data.
-- [ ] `/admin/venues` — Review forms, scheduling and conflict feedback.
-- [ ] `/health` — Preserve admin-only page visibility, loading and service feedback. Distinguish UI access from infrastructure probe requirements.
-- [ ] Across admin pages, standardize cards, filters, tables and actions. Contain scrolling inside wide tables and keep column headers meaningful.
-- [ ] Test keyboard confirmation, pending, success and failure states. Prevent repeated destructive submissions.
-- [ ] Verify signed-out, unauthorized and permitted roles against existing access rules and API tests. Preserve server-side authorization.
+- [x] `/admin/attendance` — Review session controls, attendance tables and check-in feedback.
+- [x] `/admin/drives` — Check membership windows, date fields and availability indicators against public status.
+- [x] `/admin/members` — Check search, filters, member status and administrative actions.
+- [x] `/admin/terms` — Reflow dense labels and review lifecycle, archives and rollover confirmation in isolated test data.
+- [x] `/admin/venues` — Review forms, scheduling and conflict feedback.
+- [x] `/health` — Preserve admin-only page visibility, loading and service feedback. Distinguish UI access from infrastructure probe requirements.
+- [x] Across admin pages, standardize cards, filters, tables and actions. Contain scrolling inside wide tables and keep column headers meaningful.
+- [x] Test keyboard confirmation, pending, success and failure states. Prevent repeated destructive submissions.
+- [x] Verify signed-out, unauthorized and permitted roles against existing access rules and API tests. Preserve server-side authorization.
 
 ### Committee workspaces
 
-- [ ] `/workspaces` — Standardize committee cards, role information, navigation, empty and unavailable states.
-- [ ] `/workspaces/[code]` — Extract focused views for tasks, checklists and assets. Preserve role-specific controls and improve mobile layouts.
-- [ ] Verify permitted, unauthorized, unknown and archived workspaces. Exercise task status changes, checklists and asset interactions.
+- [x] `/workspaces` — Standardize committee cards, role information, navigation, empty and unavailable states.
+- [x] `/workspaces/[code]` — Extract focused views for tasks, checklists and assets. Preserve role-specific controls and improve mobile layouts.
+- [x] Verify permitted, unauthorized, unknown and archived workspaces. Exercise task status changes, checklists and asset interactions.
 
 **Exit criterion** — Authorized users can complete each existing workflow. Restricted users see appropriate feedback without access to protected actions.
 
@@ -348,4 +349,7 @@ Commit each phase separately as soon as its implementation and checks are comple
 | 2026-12-18 · Phase 5 | Workspace validation | Passed 333 API, 44 web and 116 shared tests, workspace lint and typecheck, production web build, color, contrast, content and whitespace checks. |
 | 2026-12-18 · Phase 5 | Chromium with fixture APIs | Checked member pages and verification at 320, 768 and 1440px. Decoded a rendered 360px member ID through a simulated camera. Checked permission denial, unavailable hardware, duplicates, rotating and manual entry, IndexedDB persistence, reconnect and sync, PDF downloads and simulated file sharing. |
 | 2026-12-18 · Phase 5 | Temporary PostgreSQL 18 database | Regenerated the stale Prisma client from the existing schema. Checked dashboard, signed ID, session lookup, attendance, replay, duplicate and offline reconciliation, passport aggregation, PDF export and download, public result privacy and revocation. Used isolated storage and ephemeral test signing keys. |
+| 2026-12-18 · Phase 6 | Workspace validation | Passed API and web builds, lint, typecheck, color, contrast, content and whitespace checks. All 333 API, 50 web and 116 shared tests passed, including [scheduling and workspace permissions](tests/unit/web/operations.spec.ts). |
+| 2026-12-18 · Phase 6 | Chromium with temporary PostgreSQL and local storage | Checked attendance creation, rotating code and closure, drive toggles, member search and approval, health, booking conflicts and changed slots. Verified rollover preview, invalid and repeated confirmation rejection, archive snapshot and current term. Checked tasks, checklist completion and sign-off, asset upload, approval, download (160,000 bytes through a local proxy) and deletion. Sampled 320, 768 and 1440px. |
+| 2026-12-18 · Phase 6 | Access and recovery | Verified unknown committees and expired tenure with the API. The service archives academic terms and restricts historical workspace access through tenure. Chromium fixtures covered signed-out and unauthorized routes, attendance-only controls, keyboard submission, duplicate prevention, failed saves and retry. |
 | Pending | Integration and device checks | Deployed email delivery, complete browser matrix, repository E2E suite and release gates remain pending. |

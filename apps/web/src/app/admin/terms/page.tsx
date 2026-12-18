@@ -1,1327 +1,264 @@
 'use client';
-
-import { TableRegion } from '@/components/ui/data-view';
-
-import { Dialog } from '@/components/ui/dialog';
-
-import React, { useState, useEffect, useCallback } from 'react';
-import Link from 'next/link';
-import { useAuth } from '@/components/auth-context';
-import { apiClient, ApiError } from '@/lib/api-client';
+import { useState } from 'react';
 import {
-  RoleCode,
+  type AcademicTermListResponse,
+  type AcademicTermResponse,
+  type RolloverHistoryResponse,
+  type TermSnapshotResponse,
   PermissionCode,
-  TermStatus,
-  AcademicTermResponse,
-  AcademicTermListResponse,
-  RolloverPreviewResponse,
-  RolloverExecutionResponse,
-  TermSnapshotResponse,
-  RolloverHistoryResponse,
+  CreateAcademicTermSchema,
 } from '@csi/shared';
-import {
-  Calendar,
-  History,
-  ArrowRight,
-  ArrowLeft,
-  ShieldAlert,
-  CheckCircle2,
-  AlertTriangle,
-  Users,
-  Lock,
-  RefreshCw,
-  FileText,
-  Plus,
-  X,
-  Award,
-  Clock,
-  AlertCircle,
-  Check,
-} from 'lucide-react';
+import { OperationsPage, useRecords, ActionDialog } from '@/components/operations';
+import { Button, ButtonLink } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { SectionHeader } from '@/components/ui/section-header';
+import { Dialog } from '@/components/ui/dialog';
+import { TableRegion } from '@/components/ui/data-view';
+import { Input } from '@/components/ui/field';
+import { Notice, EmptyState } from '@/components/ui/feedback';
+import { apiClient } from '@/lib/api-client';
+import { memberDate } from '@/lib/member-records';
+import { Rollover } from '@/components/rollover';
 
-interface IncomingAppointmentState {
-  userId: string;
-  roleCode: string;
-  committeeCode: string;
+export default function TermsPage() {
+  return (
+    <OperationsPage title="Academic terms" permission={PermissionCode.ROSTER_MANAGE}>
+      <Terms />
+    </OperationsPage>
+  );
 }
 
-export default function AdminTermsPage() {
-  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
-
-  const [terms, setTerms] = useState<AcademicTermResponse[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
-
-  // Term Creation State
-  const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [createForm, setCreateForm] = useState({
-    name: '',
-    code: '',
-    startDate: '',
-    endDate: '',
-  });
-  const [createLoading, setCreateLoading] = useState(false);
-
-  // Rollover Wizard State
-  const [rolloverWizardOpen, setRolloverWizardOpen] = useState(false);
-  const [rolloverStep, setRolloverStep] = useState<1 | 2 | 3 | 4>(1);
-  const [selectedTargetTermId, setSelectedTargetTermId] = useState<string>('');
-  const [previewLoading, setPreviewLoading] = useState(false);
-  const [rolloverPreview, setRolloverPreview] = useState<RolloverPreviewResponse | null>(null);
-  const [confirmationCodeInput, setConfirmationCodeInput] = useState('');
-  const [archiveOpenTasks, setArchiveOpenTasks] = useState(true);
-  const [transitionGraduating, setTransitionGraduating] = useState(true);
-  const [rolloverNotes, setRolloverNotes] = useState('');
-  const [executeLoading, setExecuteLoading] = useState(false);
-  const [executionResult, setExecutionResult] = useState<RolloverExecutionResponse | null>(null);
-
-  // Incoming Board Appointments State for Rollover
-  const [incomingAppointments, setIncomingAppointments] = useState<IncomingAppointmentState[]>([]);
-  const [newApptUserId, setNewApptUserId] = useState('');
-  const [newApptRoleCode, setNewApptRoleCode] = useState<string>(RoleCode.CORE);
-  const [newApptCommitteeCode, setNewApptCommitteeCode] = useState('');
-
-  // Snapshot Viewer State
-  const [snapshotModalOpen, setSnapshotModalOpen] = useState(false);
-  const [viewingSnapshot, setViewingSnapshot] = useState<TermSnapshotResponse | null>(null);
-  const [snapshotLoading, setSnapshotLoading] = useState(false);
-
-  // Rollover History State
-  const [historyModalOpen, setHistoryModalOpen] = useState(false);
-  const [rolloverHistory, setRolloverHistory] = useState<RolloverHistoryResponse['data']>([]);
-  const [historyLoading, setHistoryLoading] = useState(false);
-
-  const isExecutive =
-    user &&
-    (user.roles.includes(RoleCode.PRESIDENT) ||
-      user.roles.includes(RoleCode.VP) ||
-      user.roles.includes(RoleCode.ADMIN) ||
-      user.permissions.includes(PermissionCode.ROSTER_MANAGE));
-
-  const fetchTerms = useCallback(async () => {
-    setLoading(true);
-    setErrorMessage(null);
-    try {
-      const res = await apiClient.get<AcademicTermListResponse>('/admin/terms');
-      setTerms(res.data);
-    } catch (err: unknown) {
-      if (err instanceof ApiError) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to load academic terms.');
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (isAuthenticated && isExecutive) {
-      void fetchTerms();
-    }
-  }, [isAuthenticated, isExecutive, fetchTerms]);
-
-  // Handle Term Creation
-  const handleCreateTerm = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!createForm.name || !createForm.code || !createForm.startDate || !createForm.endDate) {
-      setErrorMessage('Please fill in all term fields.');
-      return;
-    }
-
-    setCreateLoading(true);
-    setErrorMessage(null);
-    setSuccessMessage(null);
-    try {
-      await apiClient.post<AcademicTermResponse>('/admin/terms', {
-        name: createForm.name.trim(),
-        code: createForm.code.trim(),
-        startDate: new Date(createForm.startDate).toISOString(),
-        endDate: new Date(createForm.endDate).toISOString(),
-      });
-      setSuccessMessage(`Academic Term ${createForm.code} created successfully.`);
-      setCreateModalOpen(false);
-      setCreateForm({ name: '', code: '', startDate: '', endDate: '' });
-      void fetchTerms();
-    } catch (err: unknown) {
-      if (err instanceof ApiError) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to create academic term.');
-      }
-    } finally {
-      setCreateLoading(false);
-    }
+function Terms() {
+  const { data, feedback, reload } = useRecords<AcademicTermListResponse>('/admin/terms');
+  const [modal, setModal] = useState<'new' | 'rollover' | 'history' | AcademicTermResponse>();
+  const [archive, setArchive] = useState('');
+  const [message, setMessage] = useState('');
+  const current = data?.data.find((t) => t.isCurrent);
+  const drafts = data?.data.filter((t) => t.status === 'draft' && !t.isCurrent) ?? [];
+  const close = () => setModal(undefined);
+  const snapshot = (id: string) => {
+    close();
+    setArchive(id);
   };
-
-  // Handle Delete Draft Term
-  const handleDeleteTerm = async (termId: string, termCode: string) => {
-    if (!window.confirm(`Are you sure you want to delete draft term ${termCode}?`)) {
-      return;
-    }
-    setErrorMessage(null);
-    setSuccessMessage(null);
-    try {
-      await apiClient.delete(`/admin/terms/${termId}`);
-      setSuccessMessage(`Term ${termCode} deleted successfully.`);
-      void fetchTerms();
-    } catch (err: unknown) {
-      if (err instanceof ApiError) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to delete term.');
-      }
-    }
-  };
-
-  // Launch Rollover Wizard
-  const handleOpenRolloverWizard = () => {
-    const draftTerms = terms.filter((t) => t.status === TermStatus.DRAFT || (!t.isCurrent && t.status !== TermStatus.ARCHIVED));
-    if (draftTerms.length > 0 && draftTerms[0]) {
-      setSelectedTargetTermId(draftTerms[0].id);
-    } else {
-      setSelectedTargetTermId('');
-    }
-    setRolloverStep(1);
-    setRolloverPreview(null);
-    setIncomingAppointments([]);
-    setConfirmationCodeInput('');
-    setRolloverNotes('');
-    setExecutionResult(null);
-    setRolloverWizardOpen(true);
-  };
-
-  // Add Incoming Appointment to Wizard List
-  const handleAddIncomingAppointment = () => {
-    if (!newApptUserId.trim()) return;
-    const exists = incomingAppointments.some(
-      (a) => a.userId === newApptUserId.trim() && a.roleCode === newApptRoleCode && a.committeeCode === newApptCommitteeCode.trim()
-    );
-    if (exists) {
-      setErrorMessage('This incoming appointment is already in the list.');
-      return;
-    }
-    setIncomingAppointments((prev) => [
-      ...prev,
-      {
-        userId: newApptUserId.trim(),
-        roleCode: newApptRoleCode,
-        committeeCode: newApptCommitteeCode.trim(),
-      },
-    ]);
-    setNewApptUserId('');
-  };
-
-  const handleRemoveIncomingAppointment = (index: number) => {
-    setIncomingAppointments((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  // Fetch Preview
-  const handleFetchPreview = async () => {
-    if (!selectedTargetTermId) {
-      setErrorMessage('Please select a target academic term.');
-      return;
-    }
-    setPreviewLoading(true);
-    setErrorMessage(null);
-    try {
-      const activeTerm = terms.find((t) => t.isCurrent);
-      const res = await apiClient.post<RolloverPreviewResponse>('/admin/rollover/preview', {
-        fromTermId: activeTerm ? activeTerm.id : undefined,
-        toTermId: selectedTargetTermId,
-        incomingAppointments: incomingAppointments.map((a) => ({
-          userId: a.userId,
-          roleCode: a.roleCode as RoleCode,
-          committeeCode: a.committeeCode || undefined,
-        })),
-      });
-      setRolloverPreview(res);
-      setRolloverStep(2);
-    } catch (err: unknown) {
-      if (err instanceof ApiError) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to generate rollover preview.');
-      }
-    } finally {
-      setPreviewLoading(false);
-    }
-  };
-
-  // Execute Rollover
-  const handleExecuteRollover = async () => {
-    if (!rolloverPreview) return;
-    if (confirmationCodeInput !== rolloverPreview.suggestedConfirmationCode) {
-      setErrorMessage(`Please type the exact confirmation code: ${rolloverPreview.suggestedConfirmationCode}`);
-      return;
-    }
-
-    setExecuteLoading(true);
-    setErrorMessage(null);
-    try {
-      const activeTerm = terms.find((t) => t.isCurrent);
-      const res = await apiClient.post<RolloverExecutionResponse>('/admin/rollover/execute', {
-        fromTermId: activeTerm ? activeTerm.id : undefined,
-        toTermId: selectedTargetTermId,
-        confirmationCode: confirmationCodeInput,
-        archiveOpenTasks,
-        transitionGraduatingMembers: transitionGraduating,
-        notes: rolloverNotes.trim() || undefined,
-        incomingAppointments: incomingAppointments.map((a) => ({
-          userId: a.userId,
-          roleCode: a.roleCode as RoleCode,
-          committeeCode: a.committeeCode || undefined,
-        })),
-      });
-
-      setExecutionResult(res);
-      setRolloverStep(4);
-      setSuccessMessage('Annual term rollover executed successfully!');
-      void fetchTerms();
-    } catch (err: unknown) {
-      if (err instanceof ApiError) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to execute rollover transaction.');
-      }
-    } finally {
-      setExecuteLoading(false);
-    }
-  };
-
-  // View Historical Snapshot
-  const handleViewSnapshot = async (termId: string) => {
-    setSnapshotLoading(true);
-    setViewingSnapshot(null);
-    setSnapshotModalOpen(true);
-    setErrorMessage(null);
-    try {
-      const res = await apiClient.get<TermSnapshotResponse>(`/admin/terms/${termId}/snapshot`);
-      setViewingSnapshot(res);
-    } catch (err: unknown) {
-      if (err instanceof ApiError) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to load term snapshot.');
-      }
-      setSnapshotModalOpen(false);
-    } finally {
-      setSnapshotLoading(false);
-    }
-  };
-
-  // View Rollover History
-  const handleViewHistory = async () => {
-    setHistoryLoading(true);
-    setHistoryModalOpen(true);
-    setErrorMessage(null);
-    try {
-      const res = await apiClient.get<RolloverHistoryResponse>('/admin/rollover/history');
-      setRolloverHistory(res.data);
-    } catch (err: unknown) {
-      if (err instanceof ApiError) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to load rollover history.');
-      }
-    } finally {
-      setHistoryLoading(false);
-    }
-  };
-
-  if (authLoading) {
-    return (
-      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-4xl items-center justify-center px-4 py-12">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-          <p className="text-sm font-medium text-text-muted">Loading term administration system...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!isAuthenticated || !isExecutive) {
-    return (
-      <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-xl flex-col items-center justify-center px-4 py-12 text-center">
-        <div className="rounded-full bg-danger/10 p-4 ring-8 ring-danger/5">
-          <ShieldAlert className="h-10 w-10 text-danger" />
-        </div>
-        <h1 className="mt-6 font-display text-2xl font-bold tracking-tight text-text">
-          Executive Access Required
-        </h1>
-        <p className="mt-2 text-sm text-text-muted">
-          Only CSI GCET Branch Executives with roster management authority may manage academic terms, execute annual rollovers, and inspect immutable historical snapshots.
-        </p>
-        <Link
-          href="/"
-          className="mt-6 rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-        >
-          Return to Home
-        </Link>
-      </div>
-    );
-  }
-
-  const currentTerm = terms.find((t) => t.isCurrent);
-
   return (
-    <div className="mx-auto min-h-[calc(100vh-4rem)] max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      {/* Navigation Breadcrumb */}
-      <div className="mb-6 flex flex-wrap items-center gap-4 text-xs font-semibold text-text-muted">
-        <Link
-          href="/admin/members"
-          className="inline-flex items-center gap-1.5 transition-colors hover:text-text"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Membership Operations</span>
-        </Link>
-        <span className="text-border">/</span>
-        <Link
-          href="/admin/drives"
-          className="inline-flex items-center gap-1.5 transition-colors hover:text-text"
-        >
-          <span>Drive Windows</span>
-        </Link>
+    <>
+      <div className="flex flex-wrap gap-3">
+        <Button onClick={() => setModal('new')}>Create term</Button>
+        <Button variant="secondary" onClick={() => setModal('history')}>
+          Rollover history
+        </Button>
+        <ButtonLink variant="secondary" href="/admin/members">
+          Membership
+        </ButtonLink>
+        <ButtonLink variant="secondary" href="/admin/drives">
+          Recruitment windows
+        </ButtonLink>
       </div>
-
-      {/* Header */}
-      <div className="flex flex-col items-start justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-text sm:text-3xl">
-            Annual Term Rollover & Archival
-          </h1>
-          <p className="mt-1 text-sm text-text-muted">
-            Manage academic calendar tenures, seat incoming committee boards, archive historical activities, and capture immutable audit snapshots.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={handleViewHistory}
-            className="inline-flex items-center gap-2 rounded-md border-[1.5px] border-border bg-surface px-4 py-2 text-xs font-semibold text-text transition-colors hover:bg-surface-raised"
+      {message && <Notice>{message}</Notice>}
+      {feedback}
+      {data && (
+        <>
+          <Card className="space-y-4 break-words">
+            <SectionHeader
+              monoLabel="Current term"
+              title={current?.name || 'No active term'}
+              description={
+                current
+                  ? memberDate(current.startDate) + ' – ' + memberDate(current.endDate)
+                  : 'Create a draft and review the rollover to activate a term.'
+              }
+            />
+            <Button disabled={!drafts.length} onClick={() => setModal('rollover')}>
+              Start rollover
+            </Button>
+            {!drafts.length && <p className="text-sm text-text-muted">A draft term is required.</p>}
+          </Card>
+          <TableRegion
+            label="Academic terms"
+            className="rounded-lg border border-border bg-surface"
           >
-            <History className="h-4 w-4 text-text-muted" />
-            <span>Rollover History</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setCreateModalOpen(true)}
-            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Create Academic Term</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Feedback Messages */}
-      {errorMessage && (
-        <div className="mt-6 flex items-center justify-between gap-3 rounded-lg border border-danger/20 bg-danger/5 p-4 text-sm text-danger">
-          <div className="flex items-center gap-3">
-            <AlertCircle className="h-5 w-5 flex-shrink-0" />
-            <p>{errorMessage}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setErrorMessage(null)}
-            className="text-danger hover:opacity-75"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
-
-      {successMessage && (
-        <div className="mt-6 flex items-center justify-between gap-3 rounded-lg border border-success/20 bg-success/5 p-4 text-sm text-success">
-          <div className="flex items-center gap-3">
-            <CheckCircle2 className="h-5 w-5 flex-shrink-0" />
-            <p>{successMessage}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setSuccessMessage(null)}
-            className="text-success hover:opacity-75"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
-
-      {/* Current Active Term Banner */}
-      <div className="mt-8 rounded-lg border-[1.5px] border-border bg-surface p-6">
-        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-pill bg-success/10 px-2.5 py-0.5 text-xs font-semibold text-success">
-                <Check className="h-3 w-3" />
-                Active Term
-              </span>
-              {currentTerm && (
-                <span className="rounded-pill bg-surface-raised px-2.5 py-0.5 text-xs font-mono font-semibold text-text-muted">
-                  {currentTerm.code}
-                </span>
-              )}
-            </div>
-
-            {currentTerm ? (
-              <>
-                <h2 className="mt-2 text-xl font-bold text-text">{currentTerm.name}</h2>
-                <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-text-muted">
-                  <span className="inline-flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5" />
-                    <span>
-                      {new Date(currentTerm.startDate).toLocaleDateString(undefined, {
-                        year: 'numeric',
-                        month: 'short',
-                        day: 'numeric',
-                      })}{' '}
-                      —{' '}
-                      {new Date(currentTerm.endDate).toLocaleDateString(undefined, {
-                        year: 'numeric',
-                        month: 'short',
-                        day: 'numeric',
-                      })}
-                    </span>
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Users className="h-3.5 w-3.5" />
-                    <span>{currentTerm.activeAppointmentsCount ?? 0} Active Appointments</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Award className="h-3.5 w-3.5" />
-                    <span>{currentTerm.eventsCount} Events Conducted</span>
-                  </span>
-                </div>
-              </>
-            ) : (
-              <div className="mt-2">
-                <h2 className="text-xl font-bold text-text">No Active Term Designated</h2>
-                <p className="mt-1 text-xs text-text-muted">
-                  Create a draft academic term or activate an existing term to establish the current committee tenure.
-                </p>
-              </div>
-            )}
-          </div>
-
-          <div>
-            <button
-              type="button"
-              onClick={handleOpenRolloverWizard}
-              className="inline-flex items-center gap-2 rounded-md bg-primary px-5 py-2.5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-            >
-              <RefreshCw className="h-4 w-4" />
-              <span>Initiate Annual Rollover</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Academic Terms Table */}
-      <div className="mt-10">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-bold text-text">All Academic Terms</h2>
-          <span className="text-xs text-text-muted">{terms.length} Total Terms</span>
-        </div>
-
-        <div className="mt-4 overflow-hidden rounded-lg border-[1.5px] border-border bg-surface">
-          {loading ? (
-            <div className="p-8 text-center text-sm text-text-muted">
-              <div className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-              <p className="mt-2">Loading academic terms...</p>
-            </div>
-          ) : terms.length === 0 ? (
-            <div className="p-8 text-center text-sm text-text-muted">
-              <Calendar className="mx-auto h-8 w-8 text-text-muted opacity-50" />
-              <p className="mt-2 font-medium">No academic terms found.</p>
-              <p className="mt-1 text-xs">Create your first academic term above to start committee management.</p>
-            </div>
-          ) : (
-            <TableRegion label="Academic terms">
-              <table className="min-w-full divide-y divide-border text-left text-xs">
-                <thead className="bg-surface-raised font-semibold text-text">
-                  <tr>
-                    <th scope="col" className="px-6 py-3.5">Term Name</th>
-                    <th scope="col" className="px-6 py-3.5">Code</th>
-                    <th scope="col" className="px-6 py-3.5">Duration</th>
-                    <th scope="col" className="px-6 py-3.5">Status</th>
-                    <th scope="col" className="px-6 py-3.5 text-right">Appointments</th>
-                    <th scope="col" className="px-6 py-3.5 text-right">Events</th>
-                    <th scope="col" className="px-6 py-3.5 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {terms.map((t) => (
-                    <tr key={t.id} className="transition-colors hover:bg-surface-raised/50">
-                      <td className="whitespace-nowrap px-6 py-4 font-medium text-text">
-                        <div className="flex items-center gap-2">
-                          <span>{t.name}</span>
-                          {t.isCurrent && (
-                            <span className="rounded-pill bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">
-                              CURRENT
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="whitespace-nowrap px-6 py-4 font-mono font-medium text-text-muted">
-                        {t.code}
-                      </td>
-                      <td className="whitespace-nowrap px-6 py-4 text-text-muted">
-                        {new Date(t.startDate).toLocaleDateString()} — {new Date(t.endDate).toLocaleDateString()}
-                      </td>
-                      <td className="whitespace-nowrap px-6 py-4">
-                        <span
-                          className={`inline-flex rounded-pill px-2.5 py-0.5 text-xs font-semibold ${
-                            t.status === TermStatus.ACTIVE
-                              ? 'bg-success/10 text-success'
-                              : t.status === TermStatus.ARCHIVED
-                              ? 'bg-surface-raised text-text-muted'
-                              : 'bg-warning/10 text-warning'
-                          }`}
-                        >
-                          {t.status.toUpperCase()}
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap px-6 py-4 text-right text-text-muted">
-                        {t.activeAppointmentsCount ?? 0}
-                      </td>
-                      <td className="whitespace-nowrap px-6 py-4 text-right text-text-muted">
-                        {t.eventsCount}
-                      </td>
-                      <td className="whitespace-nowrap px-6 py-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          {t.status === TermStatus.ARCHIVED && (
-                            <button
-                              type="button"
-                              onClick={() => handleViewSnapshot(t.id)}
-                              className="inline-flex items-center gap-1 rounded border border-border px-2.5 py-1 text-xs font-semibold text-primary hover:bg-surface-raised"
-                            >
-                              <FileText className="h-3 w-3" />
-                              <span>Snapshot</span>
-                            </button>
-                          )}
-                          {t.status === TermStatus.DRAFT && (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteTerm(t.id, t.code)}
-                              className="inline-flex items-center gap-1 rounded border border-danger/20 px-2.5 py-1 text-xs font-semibold text-danger hover:bg-danger/10"
-                            >
-                              <X className="h-3 w-3" />
-                              <span>Delete</span>
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
+            <table className="w-full min-w-[780px] text-left text-sm">
+              <thead className="bg-surface-raised">
+                <tr>
+                  {['Term', 'Dates', 'Status', 'Appointments', 'Events', 'Actions'].map((h) => (
+                    <th scope="col" className="p-4" key={h}>
+                      {h}
+                    </th>
                   ))}
-                </tbody>
-              </table>
-            </TableRegion>
-          )}
-        </div>
-      </div>
-
-      {/* CREATE TERM MODAL */}
-      {createModalOpen && (
-        <Dialog label="Create academic term" className="max-w-md" onDismiss={() => setCreateModalOpen(false)} busy={createLoading}>
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <h3 className="font-display text-lg font-bold text-text">Create Academic Term</h3>
-              <button
-                type="button"
-                aria-label="Close dialog"
-                onClick={() => setCreateModalOpen(false)}
-                className="text-text-muted hover:text-text"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateTerm} className="mt-4 space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-text">Term Name</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Academic Year 2027–2028"
-                  value={createForm.name}
-                  onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })}
-                  className="mt-1 block w-full rounded-md border-[1.5px] border-control px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-text">Term Code (Unique Identifier)</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. 2027-2028"
-                  value={createForm.code}
-                  onChange={(e) => setCreateForm({ ...createForm, code: e.target.value })}
-                  className="mt-1 block w-full rounded-md border-[1.5px] border-control px-3 py-2 text-xs font-mono text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-text">Start Date</label>
-                  <input
-                    type="date"
-                    required
-                    value={createForm.startDate}
-                    onChange={(e) => setCreateForm({ ...createForm, startDate: e.target.value })}
-                    className="mt-1 block w-full rounded-md border-[1.5px] border-control px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-text">End Date</label>
-                  <input
-                    type="date"
-                    required
-                    value={createForm.endDate}
-                    onChange={(e) => setCreateForm({ ...createForm, endDate: e.target.value })}
-                    className="mt-1 block w-full rounded-md border-[1.5px] border-control px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                  />
-                </div>
-              </div>
-
-              <div className="mt-6 flex items-center justify-end gap-3 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setCreateModalOpen(false)}
-                  className="rounded-md border-[1.5px] border-border px-4 py-2 text-xs font-semibold text-text hover:bg-surface-raised"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={createLoading}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
-                >
-                  {createLoading && <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />}
-                  <span>Save Term</span>
-                </button>
-              </div>
-            </form>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {data.data.map((t) => (
+                  <tr key={t.id}>
+                    <th scope="row" className="max-w-xs break-words p-4">
+                      {t.name}
+                      <p className="font-normal">{t.code}</p>
+                    </th>
+                    <td className="p-4">
+                      {memberDate(t.startDate)} – {memberDate(t.endDate)}
+                    </td>
+                    <td className="p-4">{t.isCurrent ? 'Current' : t.status}</td>
+                    <td className="p-4">{t.activeAppointmentsCount ?? '—'}</td>
+                    <td className="p-4">{t.eventsCount ?? '—'}</td>
+                    <td className="p-4">
+                      {t.status === 'archived' ? (
+                        <Button size="sm" variant="secondary" onClick={() => snapshot(t.id)}>
+                          View snapshot
+                        </Button>
+                      ) : t.status === 'draft' && !t.isCurrent ? (
+                        <Button size="sm" variant="secondary" onClick={() => setModal(t)}>
+                          Delete draft
+                        </Button>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableRegion>
+        </>
+      )}
+      {modal === 'new' && (
+        <ActionDialog
+          title="Create academic term"
+          confirm="Create draft"
+          onDismiss={close}
+          onSubmit={async (form) => {
+            const parsed = CreateAcademicTermSchema.safeParse({
+              name: String(form.get('name')).trim(),
+              code: String(form.get('code')).trim(),
+              startDate: new Date(String(form.get('start'))).toISOString(),
+              endDate: new Date(String(form.get('end'))).toISOString(),
+            });
+            if (!parsed.success) throw new Error(parsed.error.issues[0]?.message);
+            await apiClient.post('/admin/terms', parsed.data);
+            setMessage('Draft term created.');
+            reload();
+          }}
+        >
+          <Input id="name" name="name" label="Term name" required minLength={3} maxLength={100} />
+          <Input
+            id="code"
+            name="code"
+            label="Unique term code"
+            required
+            minLength={3}
+            maxLength={50}
+          />
+          <Input type="date" name="start" id="start" label="Start date" required />
+          <Input type="date" name="end" id="end" label="End date" required />
+        </ActionDialog>
+      )}
+      {typeof modal === 'object' && (
+        <ActionDialog
+          title="Delete draft term?"
+          confirm="Delete draft"
+          onDismiss={close}
+          onSubmit={async () => {
+            await apiClient.delete('/admin/terms/' + modal.id);
+            setMessage('Draft term deleted.');
+            reload();
+          }}
+        >
+          This will permanently delete {modal.name} ({modal.code}).
+        </ActionDialog>
+      )}
+      {modal === 'rollover' && (
+        <Rollover
+          current={current}
+          drafts={drafts}
+          close={close}
+          snapshot={snapshot}
+          completed={() => {
+            setMessage('Rollover complete.');
+            reload();
+          }}
+        />
+      )}
+      {(modal === 'history' || archive) && (
+        <Dialog
+          label={archive ? 'Term snapshot' : 'Rollover history'}
+          className="max-w-3xl space-y-5 break-words"
+          onDismiss={() => {
+            close();
+            setArchive('');
+          }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-xl font-bold">
+              {archive ? 'Term snapshot' : 'Rollover history'}
+            </h2>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                close();
+                setArchive('');
+              }}
+            >
+              Close
+            </Button>
+          </div>
+          {archive ? <Snapshot id={archive} /> : <History />}
         </Dialog>
       )}
-
-      {/* ANNUAL ROLLOVER WIZARD MODAL */}
-      {rolloverWizardOpen && (
-        <Dialog label="Annual rollover" className="max-w-3xl" onDismiss={() => setRolloverWizardOpen(false)} busy={executeLoading}>
-            {/* Wizard Header */}
-            <div className="flex items-center justify-between border-b border-border pb-4">
-              <div>
-                <span className="text-xs font-semibold text-primary">Annual Rollover Process</span>
-                <h3 className="font-display text-xl font-bold text-text">
-                  Executive Committee Transition & Archival
-                </h3>
-              </div>
-              <button
-                type="button"
-                aria-label="Close dialog"
-                onClick={() => setRolloverWizardOpen(false)}
-                className="text-text-muted hover:text-text"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </div>
-
-            {/* Stepper Header */}
-            <div className="mt-4 flex flex-col gap-2 border-b border-border pb-4 text-xs font-semibold sm:flex-row sm:items-center sm:justify-between">
-              <span className={rolloverStep === 1 ? 'text-primary' : 'text-text-muted'}>
-                1. Select Target Term
-              </span>
-              <span className="hidden text-text-muted sm:inline">→</span>
-              <span className={rolloverStep === 2 ? 'text-primary' : 'text-text-muted'}>
-                2. Transition Preview & Health Check
-              </span>
-              <span className="hidden text-text-muted sm:inline">→</span>
-              <span className={rolloverStep === 3 ? 'text-primary' : 'text-text-muted'}>
-                3. Safety Confirmation
-              </span>
-              <span className="hidden text-text-muted sm:inline">→</span>
-              <span className={rolloverStep === 4 ? 'text-success' : 'text-text-muted'}>
-                4. Execution Summary
-              </span>
-            </div>
-
-            {/* STEP 1: SELECT TARGET TERM & INCOMING APPOINTMENTS */}
-            {rolloverStep === 1 && (
-              <div className="mt-6 space-y-6">
-                <div>
-                  <label className="block text-xs font-semibold text-text">
-                    Choose Target Academic Term (to activate as current)
-                  </label>
-                  <select
-                    value={selectedTargetTermId}
-                    onChange={(e) => setSelectedTargetTermId(e.target.value)}
-                    className="mt-1 block w-full rounded-md border-[1.5px] border-control px-3 py-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                  >
-                    <option value="">-- Select Incoming Academic Term --</option>
-                    {terms
-                      .filter((t) => !t.isCurrent && t.status !== TermStatus.ARCHIVED)
-                      .map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.name} ({t.code}) [{t.status}]
-                        </option>
-                      ))}
-                  </select>
-                </div>
-
-                {/* Add Incoming Board Appointments Form */}
-                <div className="rounded-lg border-[1.5px] border-border bg-surface-raised p-4">
-                  <h4 className="text-xs font-bold text-text">Designate Incoming Board Appointments</h4>
-                  <p className="mt-1 text-xs text-text-muted">
-                    Specify student users who will be appointed to executive and core committee roles for the incoming term.
-                  </p>
-
-                  <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-4">
-                    <input
-                      type="text"
-                      placeholder="User ID (UUID)"
-                      value={newApptUserId}
-                      onChange={(e) => setNewApptUserId(e.target.value)}
-                      className="rounded border border-border px-2.5 py-1.5 text-xs text-text focus:outline-none focus:ring-2 focus:ring-primary sm:col-span-2"
-                    />
-                    <select
-                      value={newApptRoleCode}
-                      onChange={(e) => setNewApptRoleCode(e.target.value)}
-                      className="rounded border border-border px-2.5 py-1.5 text-xs text-text focus:outline-none focus:ring-2 focus:ring-primary"
-                    >
-                      <option value={RoleCode.PRESIDENT}>President</option>
-                      <option value={RoleCode.VP}>Vice President</option>
-                      <option value={RoleCode.CORE}>Core Lead</option>
-                      <option value={RoleCode.SUBCORE}>Subcore Executive</option>
-                      <option value={RoleCode.COMMITTEE}>Committee Volunteer</option>
-                    </select>
-                    <input
-                      type="text"
-                      placeholder="Committee Code (e.g. technical)"
-                      value={newApptCommitteeCode}
-                      onChange={(e) => setNewApptCommitteeCode(e.target.value)}
-                      className="rounded border border-border px-2.5 py-1.5 text-xs text-text focus:outline-none focus:ring-2 focus:ring-primary"
-                    />
-                  </div>
-
-                  <div className="mt-2 flex justify-end">
-                    <button
-                      type="button"
-                      onClick={handleAddIncomingAppointment}
-                      className="inline-flex items-center gap-1 rounded bg-surface px-3 py-1 text-xs font-semibold text-primary border border-border hover:bg-surface-raised"
-                    >
-                      <Plus className="h-3 w-3" />
-                      <span>Add Appointment</span>
-                    </button>
-                  </div>
-
-                  {incomingAppointments.length > 0 && (
-                    <div className="mt-3 space-y-1">
-                      <span className="text-xs font-semibold text-text-muted">Incoming Appointments Queue:</span>
-                      <div className="max-h-28 overflow-y-auto divide-y divide-border rounded border border-border bg-surface text-xs">
-                        {incomingAppointments.map((a, idx) => (
-                          <div key={idx} className="flex items-center justify-between p-2">
-                            <div>
-                              <span className="font-mono text-text">{a.userId}</span>
-                              <span className="ml-2 font-semibold text-primary">[{a.roleCode}]</span>
-                              {a.committeeCode && <span className="ml-1 text-text-muted">({a.committeeCode})</span>}
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveIncomingAppointment(idx)}
-                              className="text-danger hover:opacity-75"
-                            >
-                              <X className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-end gap-3 pt-4">
-                  <button
-                    type="button"
-                    onClick={() => setRolloverWizardOpen(false)}
-                    className="rounded-md border-[1.5px] border-border px-4 py-2 text-xs font-semibold text-text hover:bg-surface-raised"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleFetchPreview}
-                    disabled={!selectedTargetTermId || previewLoading}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
-                  >
-                    {previewLoading && <div className="h-3 w-3 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />}
-                    <span>Generate Transition Preview</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* STEP 2: TRANSITION PREVIEW */}
-            {rolloverStep === 2 && rolloverPreview && (
-              <div className="mt-4 max-h-[60vh] space-y-4 overflow-y-auto pr-1">
-                {/* Outgoing Roles to Close */}
-                <div className="rounded-lg border border-border p-4">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-bold text-text">
-                      Outgoing Role Appointments ({rolloverPreview.outgoingAppointments.length})
-                    </h4>
-                    <span className="text-xs text-text-muted">Tenure ends on execution</span>
-                  </div>
-                  <div className="mt-2 max-h-32 overflow-y-auto divide-y divide-border rounded border border-border bg-surface text-xs">
-                    {rolloverPreview.outgoingAppointments.length === 0 ? (
-                      <p className="p-3 text-center text-text-muted">No active committee role appointments found.</p>
-                    ) : (
-                      rolloverPreview.outgoingAppointments.map((appt) => (
-                        <div key={appt.id} className="flex items-center justify-between p-2">
-                          <div>
-                            <span className="font-semibold text-text">{appt.userName}</span>
-                            <span className="ml-1 text-text-muted">({appt.userEmail})</span>
-                          </div>
-                          <div>
-                            <span className="rounded bg-surface-raised px-2 py-0.5 text-xs font-semibold text-primary">
-                              {appt.roleName}
-                            </span>
-                            {appt.committeeName && (
-                              <span className="ml-1 text-text-muted text-xs">{appt.committeeName}</span>
-                            )}
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-
-                {/* Graduating 4th-Year Students */}
-                <div className="rounded-lg border border-border p-4">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-bold text-text">
-                      Graduating Members ({rolloverPreview.graduatingMembers.length})
-                    </h4>
-                    <span className="text-xs text-text-muted">Year 4+ students transitioning to alumni</span>
-                  </div>
-                  <div className="mt-2 max-h-28 overflow-y-auto divide-y divide-border rounded border border-border bg-surface text-xs">
-                    {rolloverPreview.graduatingMembers.length === 0 ? (
-                      <p className="p-3 text-center text-text-muted">No graduating 4th-year members detected on roster.</p>
-                    ) : (
-                      rolloverPreview.graduatingMembers.map((m) => (
-                        <div key={m.id} className="flex items-center justify-between p-2">
-                          <span className="font-medium text-text">{m.name}</span>
-                          <span className="text-text-muted text-xs">{m.branch} (Year {m.year})</span>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-
-                {/* Unresolved Operational Workflows Warnings */}
-                <div className="rounded-lg border border-border p-4">
-                  <h4 className="text-xs font-bold text-text">Operational Workflows Health Check</h4>
-                  <div className="mt-2 space-y-2 text-xs">
-                    <div className="flex items-center justify-between rounded bg-surface-raised p-2">
-                      <span>Open Committee Tasks:</span>
-                      <span className="font-bold text-text">{rolloverPreview.unresolvedWorkflows.openTasks.length}</span>
-                    </div>
-                    <div className="flex items-center justify-between rounded bg-surface-raised p-2">
-                      <span>In-Progress Pre-Event Checklist Runs:</span>
-                      <span className="font-bold text-text">{rolloverPreview.unresolvedWorkflows.openChecklistRuns.length}</span>
-                    </div>
-                    <div className="flex items-center justify-between rounded bg-surface-raised p-2">
-                      <span>Media Assets Pending Approval:</span>
-                      <span className="font-bold text-text">{rolloverPreview.unresolvedWorkflows.pendingAssets.length}</span>
-                    </div>
-                  </div>
-                  {rolloverPreview.warnings.length > 0 && (
-                    <div className="mt-3 rounded border border-warning/20 bg-warning/5 p-2 text-xs text-warning">
-                      {rolloverPreview.warnings.map((w, idx) => (
-                        <p key={idx} className="flex items-center gap-1.5">
-                          <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0" />
-                          <span>{w}</span>
-                        </p>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Navigation */}
-                <div className="flex items-center justify-between pt-4">
-                  <button
-                    type="button"
-                    onClick={() => setRolloverStep(1)}
-                    className="rounded-md border-[1.5px] border-border px-4 py-2 text-xs font-semibold text-text hover:bg-surface-raised"
-                  >
-                    Back
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setRolloverStep(3)}
-                    disabled={!rolloverPreview.canExecute}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
-                  >
-                    <span>Proceed to Safety Confirmation</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* STEP 3: SAFETY CONFIRMATION */}
-            {rolloverStep === 3 && rolloverPreview && (
-              <div className="mt-6 space-y-4">
-                <div className="rounded-lg border border-danger/20 bg-danger/5 p-4 text-xs text-danger">
-                  <div className="flex items-start gap-2">
-                    <Lock className="h-4 w-4 flex-shrink-0" />
-                    <div>
-                      <p className="font-bold">High-Impact Governance Action</p>
-                      <p className="mt-1">
-                        Executing this transaction will archive the active academic term ({rolloverPreview.fromTerm?.code || 'None'}), terminate current student committee tenures, seat incoming board appointments, and capture a permanent audit snapshot.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-3 text-xs">
-                  <label className="flex items-center gap-2 text-text">
-                    <input
-                      type="checkbox"
-                      checked={archiveOpenTasks}
-                      onChange={(e) => setArchiveOpenTasks(e.target.checked)}
-                      className="rounded border-border text-primary focus:ring-0"
-                    />
-                    <span>Archive all unresolved open tasks across committees</span>
-                  </label>
-
-                  <label className="flex items-center gap-2 text-text">
-                    <input
-                      type="checkbox"
-                      checked={transitionGraduating}
-                      onChange={(e) => setTransitionGraduating(e.target.checked)}
-                      className="rounded border-border text-primary focus:ring-0"
-                    />
-                    <span>Transition verified 4th-year students to Alumni status</span>
-                  </label>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-text">Executive Transition Notes (Optional)</label>
-                  <textarea
-                    rows={2}
-                    placeholder="Document justification, handover meeting reference, or board approval notes..."
-                    value={rolloverNotes}
-                    onChange={(e) => setRolloverNotes(e.target.value)}
-                    className="mt-1 block w-full rounded-md border-[1.5px] border-control p-2 text-xs text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                  />
-                </div>
-
-                <div className="rounded-lg border-[1.5px] border-border bg-surface-raised p-4">
-                  <label className="block text-xs font-bold text-text">
-                    Type Confirmation Code to Authorize:
-                  </label>
-                  <p className="mt-0.5 text-xs font-mono text-primary">
-                    {rolloverPreview.suggestedConfirmationCode}
-                  </p>
-                  <input
-                    type="text"
-                    required
-                    placeholder={rolloverPreview.suggestedConfirmationCode}
-                    value={confirmationCodeInput}
-                    onChange={(e) => setConfirmationCodeInput(e.target.value)}
-                    className="mt-2 block w-full rounded-md border-[1.5px] border-border px-3 py-2 text-xs font-mono text-text focus:border-danger focus:outline-none focus:ring-2 focus:ring-primary"
-                  />
-                </div>
-
-                <div className="flex items-center justify-between pt-4">
-                  <button
-                    type="button"
-                    onClick={() => setRolloverStep(2)}
-                    className="rounded-md border-[1.5px] border-border px-4 py-2 text-xs font-semibold text-text hover:bg-surface-raised"
-                  >
-                    Back
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleExecuteRollover}
-                    disabled={
-                      confirmationCodeInput !== rolloverPreview.suggestedConfirmationCode || executeLoading
-                    }
-                    className="inline-flex items-center gap-1.5 rounded-md bg-danger px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
-                  >
-                    {executeLoading && <div className="h-3 w-3 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />}
-                    <span>Confirm & Execute Rollover</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* STEP 4: EXECUTION SUMMARY */}
-            {rolloverStep === 4 && executionResult && (
-              <div className="mt-6 space-y-4 text-center">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-success/10 text-success">
-                  <CheckCircle2 className="h-8 w-8" />
-                </div>
-                <h4 className="font-display text-lg font-bold text-text">
-                  Rollover Executed Successfully!
-                </h4>
-                <p className="text-xs text-text-muted">
-                  The CSI GCET Student Branch is now operating under Academic Term {executionResult.summary.toTermCode}.
-                </p>
-
-                <div className="mx-auto grid max-w-lg grid-cols-2 gap-3 text-left text-xs sm:grid-cols-4">
-                  <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-xs text-text-muted">Roles Closed</span>
-                    <p className="text-lg font-bold text-text">{executionResult.summary.outgoingRolesClosedCount}</p>
-                  </div>
-                  <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-xs text-text-muted">Alumni Transitioned</span>
-                    <p className="text-lg font-bold text-text">{executionResult.summary.graduatingMembersCount}</p>
-                  </div>
-                  <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-xs text-text-muted">Incoming Seated</span>
-                    <p className="text-lg font-bold text-text">{executionResult.summary.incomingRolesCreatedCount}</p>
-                  </div>
-                  <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-xs text-text-muted">Tasks Archived</span>
-                    <p className="text-lg font-bold text-text">{executionResult.summary.tasksArchivedCount}</p>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-center gap-3 pt-4">
-                  {executionResult.summary.snapshotId && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRolloverWizardOpen(false);
-                        void handleViewSnapshot(executionResult.summary.fromTermId || '');
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-md border-[1.5px] border-border bg-surface px-4 py-2 text-xs font-semibold text-primary hover:bg-surface-raised"
-                    >
-                      <FileText className="h-4 w-4" />
-                      <span>View Captured Snapshot</span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setRolloverWizardOpen(false)}
-                    className="rounded-md bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
-                  >
-                    Done
-                  </button>
-                </div>
-              </div>
-            )}
-        </Dialog>
-      )}
-
-      {/* HISTORICAL TERM SNAPSHOT MODAL */}
-      {snapshotModalOpen && (
-        <Dialog label="Term snapshot" className="max-w-4xl" onDismiss={() => setSnapshotModalOpen(false)}>
-            <div className="flex items-center justify-between border-b border-border pb-4">
-              <div>
-                <span className="rounded bg-surface-raised px-2 py-0.5 text-xs font-semibold text-text-muted">
-                  IMMUTABLE HISTORICAL ARCHIVE
-                </span>
-                <h3 className="mt-1 font-display text-xl font-bold text-text">
-                  {viewingSnapshot ? `Term Snapshot: ${viewingSnapshot.termName} (${viewingSnapshot.termCode})` : 'Loading Snapshot...'}
-                </h3>
-              </div>
-              <button
-                type="button"
-                aria-label="Close dialog"
-                onClick={() => setSnapshotModalOpen(false)}
-                className="text-text-muted hover:text-text"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </div>
-
-            {snapshotLoading ? (
-              <div className="p-12 text-center text-sm text-text-muted">
-                <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                <p className="mt-3">Retrieving immutable term snapshot...</p>
-              </div>
-            ) : viewingSnapshot ? (
-              <div className="mt-6 max-h-[70vh] space-y-6 overflow-y-auto pr-1">
-                {/* Frozen Metrics Grid */}
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-xs text-text-muted">Events Held</span>
-                    <p className="text-xl font-bold text-text">{viewingSnapshot.metrics.totalEvents}</p>
-                  </div>
-                  <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-xs text-text-muted">Total Verified Attendance</span>
-                    <p className="text-xl font-bold text-text">{viewingSnapshot.metrics.totalAttendance}</p>
-                  </div>
-                  <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-xs text-text-muted">Certificates Issued</span>
-                    <p className="text-xl font-bold text-text">{viewingSnapshot.metrics.totalCertificatesIssued}</p>
-                  </div>
-                  <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-xs text-text-muted">Passports Generated</span>
-                    <p className="text-xl font-bold text-text">{viewingSnapshot.metrics.totalPassportsGenerated}</p>
-                  </div>
-                  <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-xs text-text-muted">Tasks Completed</span>
-                    <p className="text-xl font-bold text-text">{viewingSnapshot.metrics.totalTasksCompleted}</p>
-                  </div>
-                  <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-xs text-text-muted">Tasks Archived</span>
-                    <p className="text-xl font-bold text-text">{viewingSnapshot.metrics.totalTasksArchived}</p>
-                  </div>
-                  <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-xs text-text-muted">Checklists Signed Off</span>
-                    <p className="text-xl font-bold text-text">{viewingSnapshot.metrics.totalChecklistsSignedOff}</p>
-                  </div>
-                  <div className="rounded border border-border bg-surface-raised p-3">
-                    <span className="text-xs text-text-muted">Assets Approved</span>
-                    <p className="text-xl font-bold text-text">{viewingSnapshot.metrics.totalAssetsApproved}</p>
-                  </div>
-                </div>
-
-                {/* Frozen Roster Table */}
-                <div>
-                  <h4 className="font-display text-sm font-bold text-text">
-                    Historical Roster Snapshot ({viewingSnapshot.rosterSnapshot.length} Appointments Recorded)
-                  </h4>
-                  <div className="mt-3 overflow-hidden rounded-lg border border-border">
-                    <TableRegion label="Term snapshot" className="max-h-60">
-                      <table className="min-w-full divide-y divide-border text-left text-xs">
-                        <thead className="sticky top-0 bg-surface-raised font-semibold text-text">
-                          <tr>
-                            <th scope="col" className="px-4 py-2">Member</th>
-                            <th scope="col" className="px-4 py-2">Role</th>
-                            <th scope="col" className="px-4 py-2">Committee</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border bg-surface">
-                          {viewingSnapshot.rosterSnapshot.map((r, idx) => (
-                            <tr key={idx} className="hover:bg-surface-raised/40">
-                              <td className="whitespace-nowrap px-4 py-2">
-                                <span className="font-medium text-text">{r.memberName}</span>
-                                <span className="ml-1 text-xs text-text-muted">({r.memberEmail})</span>
-                              </td>
-                              <td className="whitespace-nowrap px-4 py-2">
-                                <span className="rounded bg-surface-raised px-2 py-0.5 text-xs font-semibold text-primary">
-                                  {r.roleName}
-                                </span>
-                              </td>
-                              <td className="whitespace-nowrap px-4 py-2 text-text-muted">
-                                {r.committeeName || 'Branch-Wide'}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </TableRegion>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between border-t border-border pt-4 text-xs text-text-muted">
-                  <span>Captured on {new Date(viewingSnapshot.capturedAt).toLocaleString()}</span>
-                  <button
-                    type="button"
-                    onClick={() => setSnapshotModalOpen(false)}
-                    className="rounded-md border-[1.5px] border-border px-4 py-1.5 font-semibold text-text hover:bg-surface-raised"
-                  >
-                    Close
-                  </button>
-                </div>
-              </div>
-            ) : null}
-        </Dialog>
-      )}
-
-      {/* ROLLOVER HISTORY MODAL */}
-      {historyModalOpen && (
-        <Dialog label="Rollover history" className="max-w-4xl" onDismiss={() => setHistoryModalOpen(false)}>
-            <div className="flex items-center justify-between border-b border-border pb-4">
-              <div>
-                <span className="text-xs font-semibold text-primary">Audit Trail</span>
-                <h3 className="font-display text-xl font-bold text-text">Annual Rollover Execution History</h3>
-              </div>
-              <button
-                type="button"
-                aria-label="Close dialog"
-                onClick={() => setHistoryModalOpen(false)}
-                className="text-text-muted hover:text-text"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </div>
-
-            {historyLoading ? (
-              <div className="p-8 text-center text-sm text-text-muted">
-                <div className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                <p className="mt-2">Loading rollover history...</p>
-              </div>
-            ) : rolloverHistory.length === 0 ? (
-              <div className="p-8 text-center text-sm text-text-muted">
-                <History className="mx-auto h-8 w-8 text-text-muted opacity-50" />
-                <p className="mt-2 font-medium">No annual rollover executions recorded yet.</p>
-              </div>
-            ) : (
-              <TableRegion label="Rollover history" className="mt-4 max-h-96">
-                <table className="min-w-full divide-y divide-border text-left text-xs">
-                  <thead className="sticky top-0 bg-surface-raised font-semibold text-text">
-                    <tr>
-                      <th scope="col" className="px-4 py-2.5">Date</th>
-                      <th scope="col" className="px-4 py-2.5">Transition</th>
-                      <th scope="col" className="px-4 py-2.5">Status</th>
-                      <th scope="col" className="px-4 py-2.5 text-right">Closed</th>
-                      <th scope="col" className="px-4 py-2.5 text-right">Seated</th>
-                      <th scope="col" className="px-4 py-2.5 text-right">Archived Tasks</th>
-                      <th scope="col" className="px-4 py-2.5">Executed By</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {rolloverHistory.map((h) => (
-                      <tr key={h.id} className="hover:bg-surface-raised/40">
-                        <td className="whitespace-nowrap px-4 py-3 text-text-muted">
-                          {new Date(h.executedAt).toLocaleDateString()}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 font-semibold text-text">
-                          {h.fromTermCode || 'Initial'} → {h.toTermCode}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3">
-                          <span className="rounded-pill bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">
-                            {h.status.toUpperCase()}
-                          </span>
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right text-text-muted">
-                          {(h.summary as Record<string, number>)?.outgoingRolesClosedCount ?? 0}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right text-text-muted">
-                          {(h.summary as Record<string, number>)?.incomingRolesCreatedCount ?? 0}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right text-text-muted">
-                          {(h.summary as Record<string, number>)?.tasksArchivedCount ?? 0}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-text-muted">
-                          {h.executedByName || h.executedById}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </TableRegion>
-            )}
-
-            <div className="mt-4 flex justify-end border-t border-border pt-4">
-              <button
-                type="button"
-                onClick={() => setHistoryModalOpen(false)}
-                className="rounded-md border-[1.5px] border-border px-4 py-1.5 text-xs font-semibold text-text hover:bg-surface-raised"
-              >
-                Close
-              </button>
-            </div>
-        </Dialog>
-      )}
-    </div>
+    </>
+  );
+}
+function History() {
+  const { data, feedback } = useRecords<RolloverHistoryResponse>('/admin/rollover/history');
+  if (!data) return feedback;
+  if (!data.data.length) return <EmptyState title="No previous rollovers" />;
+  return (
+    <ol className="divide-y divide-border">
+      {data.data.map((h) => (
+        <li key={h.id} className="space-y-2 py-4">
+          <h3 className="font-semibold">
+            {h.fromTermCode || 'Initial term'} → {h.toTermCode} · {h.status}
+          </h3>
+          <p>
+            {h.executedByName} · {new Date(h.executedAt).toLocaleString()}
+          </p>
+          <p>
+            Roles closed {h.summary.outgoingRolesClosedCount ?? 0} · Roles created{' '}
+            {h.summary.incomingRolesCreatedCount ?? 0} · Tasks archived{' '}
+            {h.summary.tasksArchivedCount ?? 0}
+          </p>
+          {h.notes && <p>{h.notes}</p>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+function Snapshot({ id }: { id: string }) {
+  const { data, feedback } = useRecords<TermSnapshotResponse>('/admin/terms/' + id + '/snapshot');
+  if (!data) return feedback;
+  return (
+    <>
+      <h3 className="font-semibold">
+        {data.termName} · {data.termCode}
+      </h3>
+      <p>
+        Captured {new Date(data.capturedAt).toLocaleString()} {data.capturedByName}
+      </p>
+      <dl className="grid gap-3 sm:grid-cols-2">
+        {Object.entries(data.metrics).map(([key, value]) => (
+          <div className="flex justify-between gap-2 rounded-md bg-surface-raised p-3" key={key}>
+            <dt className="capitalize">{key.replace(/([A-Z])/g, ' $1')}</dt>
+            <dd className="font-bold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <h3 className="font-semibold">Archived roster ({data.rosterSnapshot.length})</h3>
+      <ul className="divide-y divide-border">
+        {data.rosterSnapshot.map((r, i) => (
+          <li key={i} className="py-3">
+            {r.memberName} · {r.roleName} {r.committeeName}
+            <p className="text-sm text-text-muted">{r.memberEmail}</p>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
