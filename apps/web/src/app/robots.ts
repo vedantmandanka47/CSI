@@ -1,13 +1,12 @@
 import type { MetadataRoute } from 'next';
-
-const baseUrl = (process.env.PUBLIC_APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
+import { siteOrigin as baseUrl } from '@/lib/site-metadata';
 
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       {
         userAgent: '*',
-        allow: ['/', '/about', '/team', '/events', '/verify', '/privacy'],
+        allow: ['/', '/about', '/team', '/events', '/verify', '/privacy', '/terms'],
         disallow: [
           '/api/',
           '/admin/',
