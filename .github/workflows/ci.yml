@@ -78,6 +78,7 @@ jobs:
 
       - name: Migration lifecycle test (INT-11 UP -> DOWN -> UP)
         env:
+          TEST_DATABASE_DISPOSABLE: 'true'
           MIGRATION_DATABASE_URL: postgresql://csi_migrator:ci_test_migrator_pass@localhost:5432/csi_gcet_test
         run: npx tsx scripts/database/test-migration-lifecycle.ts
 
@@ -87,7 +88,7 @@ jobs:
       # AUD-CI-01: Venue exclusion constraint verification
       - name: Venue exclusion constraint test
         env:
-          DATABASE_URL: postgresql://csi_app:ci_test_app_pass@localhost:5432/csi_gcet_test
+          MIGRATION_DATABASE_URL: postgresql://csi_migrator:ci_test_migrator_pass@localhost:5432/csi_gcet_test
         run: npx tsx scripts/validation/test-venue-exclusion.ts
 
       # AUD-CI-01: Complete API E2E test suite against native PostgreSQL
