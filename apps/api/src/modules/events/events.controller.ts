@@ -4,6 +4,7 @@ import {
   Post,
   Put,
   Param,
+  ParseUUIDPipe,
   Query,
   Body,
   Req,
@@ -26,8 +27,9 @@ import {
   PublicEventDetail,
   RegistrationResponse,
 } from '@csi/shared';
-import { Public, RequirePermission, ReqUser, ExemptCsrf } from '../../common/decorators/index.js';
+import { Public, Authenticated, RequirePermission, ReqUser, ExemptCsrf } from '../../common/decorators/index.js';
 import { RateLimiterService } from '../../common/services/rate-limiter.service.js';
+import { buildContentDispositionHeader } from '../../common/utils/content-disposition.util.js';
 
 @Controller('events')
 export class EventsController {
@@ -66,12 +68,15 @@ export class EventsController {
     @Res() res: Response,
   ) {
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    this.rateLimiter.assertLimit(`cal-feed:${ip}`, 60, 60 * 60 * 1000); // 60/hr
+    await this.rateLimiter.assertLimit(`cal-feed:${ip}`, 60, 60 * 60 * 1000); // 60/hr
 
     const icsContent = await this.eventsService.generateCalendarFeed(category);
 
     res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
-    res.setHeader('Content-Disposition', 'inline; filename="csi-gcet-events.ics"');
+    res.setHeader(
+      'Content-Disposition',
+      buildContentDispositionHeader('csi-gcet-events.ics', 'inline'),
+    );
     res.setHeader('Cache-Control', 'public, max-age=300');
     return res.send(icsContent);
   }
@@ -82,13 +87,16 @@ export class EventsController {
   @Public()
   @Get(':id/ics')
   async getSingleEventIcs(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Res() res: Response,
   ) {
     const { ics, slug } = await this.eventsService.generateEventIcs(id);
 
     res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="${slug}.ics"`);
+    res.setHeader(
+      'Content-Disposition',
+      buildContentDispositionHeader(`${slug}.ics`, 'attachment'),
+    );
     res.setHeader('Cache-Control', 'public, max-age=300');
     return res.send(ics);
   }
@@ -109,15 +117,16 @@ export class EventsController {
   /**
    * Authenticated member event registration
    */
+  @Authenticated()
   @RequirePermission(PermissionCode.EVENT_REGISTER)
   @Post(':id/register')
   @HttpCode(HttpStatus.OK)
   async registerMember(
-    @Param('id') eventId: string,
+    @Param('id', ParseUUIDPipe) eventId: string,
     @ReqUser() currentUser: CurrentUser,
     @Body() body: { notes?: string },
   ): Promise<{ data: RegistrationResponse }> {
-    this.rateLimiter.assertLimit(`register-user:${currentUser.id}`, 20, 60 * 1000); // 20/min
+    await this.rateLimiter.assertLimit(`register-user:${currentUser.id}`, 20, 60 * 1000); // 20/min
     const data = await this.eventsService.registerMember(eventId, currentUser.id, body?.notes);
     return { data };
   }
@@ -130,12 +139,12 @@ export class EventsController {
   @Post(':id/guests')
   @HttpCode(HttpStatus.OK)
   async registerGuest(
-    @Param('id') eventId: string,
+    @Param('id', ParseUUIDPipe) eventId: string,
     @Body() rawBody: unknown,
     @Req() req: Request,
   ): Promise<{ data: RegistrationResponse }> {
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    this.rateLimiter.assertLimit(`register-guest:${ip}`, 10, 60 * 1000); // 10/min
+    await this.rateLimiter.assertLimit(`register-guest:${ip}`, 10, 60 * 1000); // 10/min
 
     const parseResult = GuestRegisterSchema.safeParse(rawBody);
     if (!parseResult.success) {
@@ -153,11 +162,12 @@ export class EventsController {
   /**
    * Cancel event registration
    */
+  @Authenticated()
   @RequirePermission(PermissionCode.EVENT_REGISTER)
   @Post(':id/cancel')
   @HttpCode(HttpStatus.OK)
   async cancelRegistration(
-    @Param('id') eventId: string,
+    @Param('id', ParseUUIDPipe) eventId: string,
     @ReqUser() currentUser: CurrentUser,
   ): Promise<{ message: string; promoted_waitlist_id?: string }> {
     return this.eventsService.cancelRegistration(eventId, currentUser.id);
@@ -216,7 +226,7 @@ export class EventsController {
   @Put(':id')
   @RequirePermission(PermissionCode.EVENT_EDIT)
   async updateEvent(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() rawBody: unknown,
     @ReqUser() currentUser: CurrentUser,
   ) {

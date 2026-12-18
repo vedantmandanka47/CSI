@@ -21,11 +21,11 @@ PostgreSQL must be running locally on `localhost:5432`.
 
 ## 2. One-Time Database Setup
 
-Connect to PostgreSQL as a superuser (`postgres`) and execute the database setup script:
+Connect to PostgreSQL as a superuser (`postgres`) using the `psql` CLI (required for `\c` database connection switching) and execute the database setup script after replacing `<choose-locally>` with local passwords:
 
 ```bash
 # In psql:
-psql -U postgres -f scripts/database/db-setup.sql
+psql -v ON_ERROR_STOP=1 -U postgres -f scripts/database/db-setup.sql
 ```
 
 This creates:
@@ -91,9 +91,13 @@ npm run db:seed
 Bootstrap the initial administrator account interactively:
 
 ```bash
+# Local development bootstrap:
 npm run bootstrap:admin
+
+# Remote / Staging / Production bootstrap (requires explicit confirmation):
+npm run bootstrap:admin -- --production
 ```
-Follow the prompts to enter your administrator email and choose or generate a secure one-time password.
+Follow the prompts to enter your administrator email and choose or generate a secure one-time password. Production bootstrapping enforces a safety gate requiring explicit confirmation phrase entry (`CONFIRM_PRODUCTION_BOOTSTRAP`) and verifies that no prior administrator exists.
 
 ---
 
@@ -103,7 +107,7 @@ Run all quality checks to verify the installation:
 
 ```bash
 npm run check:colors      # Zero color literals outside tokens.css
-npm run check:contrast    # WCAG 2.2 AA contrast ratios satisfied
+npm run check:contrast    # Configured color token contrast ratios pass
 npm run check:content     # No [CONTENT NEEDED] or banned compliance phrases
 npm run lint              # ESLint across all workspaces and scripts
 npm run typecheck         # TypeScript strict compilation
@@ -126,7 +130,7 @@ Navigate to `http://localhost:3000/health` in your browser to verify that the Ne
 
 ## Account email
 
-Run a local SMTP inbox such as Mailpit on localhost port 1025 before testing signup or recovery. The default development configuration uses unauthenticated SMTP. Read verification and reset links in the local inbox. The API never returns the links. Verification expires after 24 hours and password reset after one hour.
+Run a local SMTP inbox such as Mailpit on localhost port 1025 before testing signup or recovery. For an unauthenticated inbox set both `MAIL_USER` and `MAIL_PASS` to empty strings. Read verification and reset links in the local inbox. The API never returns the links. Verification expires after 24 hours and password reset after one hour.
 
 For deployment, set `PUBLIC_APP_URL` to the public HTTPS frontend origin. Configure `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM`, `MAIL_USER` and `MAIL_PASS` on the API server. Use port 465 for implicit TLS or a port supporting STARTTLS. Leave the credentials empty for an unauthenticated relay. Test both messages with a controlled mailbox before release.
 

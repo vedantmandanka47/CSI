@@ -7,6 +7,8 @@ import {
 import { Reflector } from '@nestjs/core';
 import { Request } from 'express';
 import { CSRF_EXEMPT_KEY } from '../decorators/csrf-exempt.decorator.js';
+import { constantTimeEqual, verifyCsrfToken } from '../crypto/tokens.js';
+import { env } from '../../config/env.js';
 
 @Injectable()
 export class CsrfGuard implements CanActivate {
@@ -32,13 +34,21 @@ export class CsrfGuard implements CanActivate {
       return true;
     }
 
-    // Mutating state operations require double-submit cookie verification (ARCH-14, SEC-04)
-    const csrfCookie = request.cookies?.['csi_csrf'];
+    // Mutating state operations require HMAC-signed double-submit cookie verification (ARCH-14, SEC-04, TASK-047)
+    const isProduction = env.NODE_ENV === 'production';
+    const csrfCookie = isProduction
+      ? request.cookies?.['__Host-csi_csrf']
+      : request.cookies?.['__Host-csi_csrf'] || request.cookies?.['csi_csrf'];
     const csrfHeader =
       (request.headers['x-csrf-token'] as string) ||
       (request.headers['x-xsrf-token'] as string);
 
-    if (!csrfCookie || !csrfHeader || csrfCookie !== csrfHeader) {
+    if (
+      !csrfCookie ||
+      !csrfHeader ||
+      !constantTimeEqual(csrfCookie, csrfHeader) ||
+      !verifyCsrfToken(csrfCookie, env.CSRF_SECRET)
+    ) {
       throw new ForbiddenException({
         code: 'CSRF_INVALID',
         message: 'Invalid or missing CSRF token',

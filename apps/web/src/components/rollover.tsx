@@ -240,7 +240,8 @@ export function Rollover({
                     onSubmit={(e) => {
                       e.preventDefault();
                       if (!canExecute || busy) return;
-                      const notes = new FormData(e.currentTarget).get('notes');
+                      const form = new FormData(e.currentTarget);
+                      const notes = form.get('notes');
                       void run(async () => {
                         const response = await apiClient.post<RolloverExecutionResponse>(
                           '/admin/rollover/execute',
@@ -248,6 +249,7 @@ export function Rollover({
                             ...request,
                             fromTermId: preview.fromTerm?.id,
                             confirmationCode: confirmation,
+                            password: form.get('password'),
                             notes: notes || undefined,
                           },
                         );
@@ -266,6 +268,14 @@ export function Rollover({
                       label="Transition notes"
                       optional
                       maxLength={1000}
+                    />
+                    <Input
+                      id="rollover-password"
+                      name="password"
+                      type="password"
+                      autoComplete="current-password"
+                      label="Current password"
+                      required
                     />
                     <Input
                       id="confirm"

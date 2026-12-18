@@ -4,6 +4,7 @@ import { apiClient } from '@/lib/api-client';
 import {
   enqueueOfflineOperation,
   getAllQueuedOperations,
+  quarantinePendingOperations,
   clearSyncedOperations,
   syncPendingOperations,
 } from '@/lib/offline-queue';
@@ -19,6 +20,13 @@ describe('Offline attendance queue', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.stubGlobal('window', { indexedDB: new IDBFactory() });
+  });
+  it('quarantines only the departing operator and strips credentials', async () => {
+    await enqueueOfflineOperation('a', scan());
+    await enqueueOfflineOperation('b', scan());
+    await quarantinePendingOperations('a');
+    expect(await getAllQueuedOperations('a')).toMatchObject([{ queue_status: 'quarantined', payload: '' }]);
+    expect(await getAllQueuedOperations('b')).toMatchObject([{ queue_status: 'pending' }]);
   });
   it('atomically rejects duplicate scans and isolates operators', async () => {
     const item = scan();

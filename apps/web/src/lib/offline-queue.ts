@@ -8,7 +8,7 @@ import { apiClient } from './api-client';
 
 export interface QueuedAttendanceOperation extends AttendanceSyncOperationInput {
   operator_id: string;
-  queue_status: 'pending' | 'synced' | 'conflict' | 'rejected';
+  queue_status: 'pending' | 'synced' | 'conflict' | 'rejected' | 'quarantined';
   reconcile_message?: string;
   reconcile_record_id?: string;
   created_at_local: string;
@@ -79,6 +79,26 @@ async function withQueue<T>(
   }
 }
 
+// Explicit operator arguments scope reads. Stop queued batches when a session changes.
+let currentOperator: string | null | undefined;
+export function setCurrentQueueUserId(operator: string | null) {
+  currentOperator = operator;
+}
+
+export function quarantinePendingOperations(operator: string) {
+  return withQueue(operator, 'readwrite', (items, store) => {
+    for (const item of items) {
+      if (item.queue_status !== 'pending') continue;
+      item.queue_status = 'quarantined';
+      item.payload = '';
+      delete item.member_id;
+      delete item.notes;
+      item.reconcile_message = 'Signed out before sync. Check attendance and scan again if needed.';
+      store.put(item);
+    }
+  });
+}
+
 export function enqueueOfflineOperation(operator: string, op: AttendanceSyncOperationInput) {
   return withQueue(operator, 'readwrite', (items, store) => {
     const duplicate = items.some(
@@ -135,6 +155,8 @@ async function reconcile(operator: string) {
         client_marked_at,
         notes,
       }));
+    if (currentOperator !== undefined && currentOperator !== operator)
+      throw new Error('Attendance session changed. Sign in again.');
     const response = await apiClient.post<{ data: unknown }>('/attendance/sync', { operations });
     const data = BatchSyncAttendanceResponseSchema.parse(response.data);
     const byId = new Map(data.results.map((result) => [result.client_uuid, result]));

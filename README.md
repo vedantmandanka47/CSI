@@ -2,7 +2,7 @@
 
 The web platform for the **Computer Society of India Student Branch** at G H Patel College of Engineering & Technology, Vallabh Vidyanagar, Gujarat. Students can discover events, register, check in and share verifiable records. Committee teams coordinate the work behind each event, and branch administrators manage membership and academic terms.
 
-[Local setup](#run-locally) · [Testing](#run-checks) · [Design system](DESIGN.md) · [Release checklist](TODO.md#release-evidence) · [License](LICENSE)
+[Local setup](#run-locally) · [Testing](#run-checks) · [Design system](DESIGN.md) · [License](LICENSE)
 
 > [!IMPORTANT]
 > This repository is proprietary. Review the [license](LICENSE) before use. Modification and forking require explicit authorization.
@@ -48,7 +48,7 @@ npm ci
 npm run build:shared
 ```
 
-For a new local installation, open [db-setup.sql](scripts/database/db-setup.sql) and choose local passwords for the two roles. Keep those passwords out of Git. Run each block as a PostgreSQL administrator in the database named below. The connection switches in the SQL file are comments.
+For a new local installation, open [db-setup.sql](scripts/database/db-setup.sql) and choose local passwords for the two roles. Keep those passwords out of Git. Run each block as a PostgreSQL administrator in the database named below. In psql, the `\c` commands switch databases automatically.
 
 | Block | Connect to | Purpose |
 | --- | --- | --- |
@@ -111,6 +111,8 @@ npm run test:browser
 
 Playwright builds the frontend and starts local servers on ports 34781 and 34782. Each test gets an isolated browser session with synthetic API responses. See the [browser test guide](tests/browser/README.md) for focused runs, failure traces and screenshot review.
 
+Run `npm run test:browser:live` only with a disposable, seeded test database and an open membership drive. This suite creates test accounts against the running API.
+
 ### API integration tests
 
 > [!WARNING]
@@ -123,10 +125,10 @@ npm run test:e2e --prefix apps/api
 
 ## Release checks
 
-Review [the release evidence and open checks](TODO.md#release-evidence) before deploying. Verify the public HTTPS origin and email delivery, confirm the branch's Terms and Privacy wording, and test camera scanning and native sharing on physical devices. The [design system](DESIGN.md) documents the WCAG 2.2 AA target and responsive behavior.
+Verify the public HTTPS origin and email delivery, confirm the branch's Terms and Privacy wording, and test camera scanning and native sharing on physical devices. The [design system](DESIGN.md) documents the WCAG 2.2 AA target and responsive behavior.
 
 ## Governance and license
 
-The [license](LICENSE) names Prof. Hetal Gaudani as faculty advisor, Shruti Patel and Krushal Bhadiyadra as mentors, and Vedant Mandanka as president. It sets out the authorization process, leadership tenure, distribution terms and warranty disclaimer.
+The [license](LICENSE) places authority with the acting Faculty Advisor and Executive Committee. It sets out the authorization process, leadership tenure, distribution terms and warranty disclaimer.
 
 Copyright © 2026 CSI GCET SB. All rights reserved.

@@ -3,11 +3,13 @@ import { PrismaService } from '../../../infra/prisma/prisma.service.js';
 import {
   RecipientEligibilityMode,
   BatchRecipientInput,
+  SEAT_CONSUMING_STATUSES,
 } from '@csi/shared';
 
 export interface ResolvedParticipant {
   recipientType: 'member' | 'guest';
   recipientId?: string;
+  guestRecipientId?: string;
   recipientEmail: string;
   recipientName: string;
   achievement?: string;
@@ -144,7 +146,7 @@ export class ParticipantResolverService {
 
       result.push({
         recipientType: 'guest',
-        recipientId: g.id,
+        guestRecipientId: g.id,
         recipientEmail: normalizedEmail,
         recipientName: g.name,
         achievement: explicit?.achievement,
@@ -173,7 +175,7 @@ export class ParticipantResolverService {
     const registrations = await this.prisma.registration.findMany({
       where: {
         eventId,
-        status: 'registered',
+        status: { in: [...SEAT_CONSUMING_STATUSES] },
       },
       include: {
         user: {
@@ -185,7 +187,7 @@ export class ParticipantResolverService {
     const guests = await this.prisma.eventGuest.findMany({
       where: {
         eventId,
-        status: 'registered',
+        status: { in: [...SEAT_CONSUMING_STATUSES] },
       },
       select: { id: true, name: true, email: true, college: true },
     });
@@ -213,7 +215,7 @@ export class ParticipantResolverService {
 
       result.push({
         recipientType: 'guest',
-        recipientId: g.id,
+        guestRecipientId: g.id,
         recipientEmail: normalizedEmail,
         recipientName: g.name,
         achievement: explicit?.achievement,
@@ -292,7 +294,7 @@ export class ParticipantResolverService {
       } else if (dbGuest) {
         result.push({
           recipientType: 'guest',
-          recipientId: dbGuest.id,
+          guestRecipientId: dbGuest.id,
           recipientEmail: normalizedEmail,
           recipientName: dbGuest.name,
           achievement: r.achievement,

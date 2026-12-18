@@ -142,7 +142,7 @@ export default function RegisterPage() {
             Create an account
           </h1>
           <p className="text-sm text-text-muted">
-            Use your GCET details. Membership enrollment is separate.
+            Sign up during an open membership drive with your @gcet.ac.in or @gcet.edu.in email address.
           </p>
         </div>
 
@@ -187,6 +187,7 @@ export default function RegisterPage() {
               value={enrollmentNo}
               onChange={(e) => setEnrollmentNo(e.target.value)}
               placeholder="210010116001"
+              hint="Use 6 to 20 letters or digits."
               error={fieldErrors?.['enrollment_no']?.[0]}
             />
           </div>

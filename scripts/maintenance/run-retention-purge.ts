@@ -15,51 +15,81 @@ const apiEnvPath = resolve(join('apps', 'api', '.env'));
 dotenv.config({ path: apiEnvPath });
 dotenv.config();
 
-async function main() {
-  const prisma = new PrismaClient();
-  const rawRetention = process.env.GUEST_RETENTION_DAYS;
-  const guestRetentionDays = rawRetention !== undefined ? parseInt(rawRetention, 10) : 90;
-
-  if (Number.isNaN(guestRetentionDays) || guestRetentionDays < 1 || guestRetentionDays > 3650) {
-    console.error(
-      `[FATAL] GUEST_RETENTION_DAYS must be a valid positive integer between 1 and 3650 days. Received: "${rawRetention}"`,
-    );
-    process.exit(1);
+/**
+ * Strict validation for GUEST_RETENTION_DAYS configuration (AUD-OPS-01 / Finding 2.5).
+ * Must be a positive integer between 1 and 3650 days.
+ * Rejects empty strings, decimals, negatives, zeroes, non-numeric strings, and strings with arbitrary text prefixes/suffixes (e.g., '90days').
+ */
+export function validateGuestRetentionDays(rawRetention: string | undefined): number {
+  if (rawRetention === undefined || rawRetention === null) {
+    return 90; // Default when not specified
   }
 
-  console.log('================================================================');
-  console.log(' CSI GCET SB — DPDP Retention Purge & Anonymization Routine');
-  console.log(` Executed at: ${new Date().toISOString()}`);
-  console.log(` Guest retention window: ${guestRetentionDays} days`);
-  console.log('================================================================\n');
+  const trimmed = rawRetention.trim();
+  if (trimmed.length === 0) {
+    throw new Error('GUEST_RETENTION_DAYS cannot be empty or whitespace.');
+  }
 
-  try {
-    const now = new Date();
+  // Strictly match positive integers without decimals or non-digit characters
+  if (!/^[1-9]\d*$/.test(trimmed)) {
+    throw new Error(
+      `GUEST_RETENTION_DAYS must be a strictly positive whole integer (no decimals, units, leading zeros, or trailing text). Received: "${rawRetention}"`,
+    );
+  }
 
+  const days = Number(trimmed);
+  if (!Number.isSafeInteger(days)) {
+    throw new Error(`GUEST_RETENTION_DAYS value "${rawRetention}" exceeds safe integer range.`);
+  }
+
+  if (days < 1 || days > 3650) {
+    throw new Error(
+      `GUEST_RETENTION_DAYS must be between 1 and 3650 days (approx. 10 years). Received: ${days}`,
+    );
+  }
+
+  return days;
+}
+
+export interface RetentionPurgeRunResult {
+  sessionsPurged: number;
+  tokensPurged: number;
+  idempotencyKeysPurged: number;
+  guestsAnonymized: number;
+}
+
+/**
+ * Executes the DPDP retention purge and guest anonymization routine atomically.
+ * Removes expired sessions/tokens/idempotency keys, anonymizes concluded event guests,
+ * and records an immutable audit log entry.
+ */
+export async function executeRetentionPurge(
+  prisma: PrismaClient,
+  guestRetentionDays: number,
+  now: Date = new Date(),
+): Promise<RetentionPurgeRunResult> {
+  return prisma.$transaction(async (tx) => {
     // 1. Purge expired sessions
-    const sessions = await prisma.session.deleteMany({
+    const sessions = await tx.session.deleteMany({
       where: { expiresAt: { lt: now } },
     });
-    console.log(`[PASS] Purged ${sessions.count} expired sessions.`);
 
-    // 2. Purge expired verification tokens
-    const verifTokens = await prisma.verificationToken.deleteMany({
+    // 2. Purge expired verification tokens & password reset tokens
+    const verifTokens = await tx.verificationToken.deleteMany({
       where: { expiresAt: { lt: now } },
     });
-    const pwdTokens = await prisma.passwordResetToken.deleteMany({
+    const pwdTokens = await tx.passwordResetToken.deleteMany({
       where: { expiresAt: { lt: now } },
     });
-    console.log(`[PASS] Purged ${verifTokens.count + pwdTokens.count} expired tokens.`);
 
     // 3. Purge expired idempotency keys
-    const idempotency = await prisma.idempotencyKey.deleteMany({
+    const idempotency = await tx.idempotencyKey.deleteMany({
       where: { expiresAt: { lt: now } },
     });
-    console.log(`[PASS] Purged ${idempotency.count} expired idempotency keys.`);
 
-    // 4. Anonymize concluded event guests
-    const cutoffDate = new Date(Date.now() - guestRetentionDays * 24 * 60 * 60 * 1000);
-    const concludedEvents = await prisma.event.findMany({
+    // 4. Anonymize concluded event guests (TASK-041 / B05 / CR-004: event_guests has no updated_at column)
+    const cutoffDate = new Date(now.getTime() - guestRetentionDays * 24 * 60 * 60 * 1000);
+    const concludedEvents = await tx.event.findMany({
       where: { endsAt: { lt: cutoffDate } },
       select: { id: true },
     });
@@ -67,24 +97,23 @@ async function main() {
     let anonymizedCount = 0;
     if (concludedEvents.length > 0) {
       const eventIds = concludedEvents.map((e) => e.id);
-      // Atomic batch update avoiding N+1 queries while maintaining unique constraint on (event_id, email)
-      const updateResult = await prisma.$executeRawUnsafe(
+      const updateResult = await tx.$executeRawUnsafe(
         `UPDATE "event_guests"
          SET "name" = 'Anonymized Guest',
              "email" = 'anonymized-' || "id"::text || '@anonymized.local',
              "college" = 'Anonymized',
              "phone" = '0000000000',
-             "status" = 'anonymized',
-             "updated_at" = NOW()
+             "status" = 'anonymized'
          WHERE "event_id" = ANY($1::uuid[]) AND "status" != 'anonymized';`,
         eventIds,
       );
       anonymizedCount = updateResult;
     }
-    console.log(`[PASS] Anonymized ${anonymizedCount} guest registrations.`);
+
+    const tokensPurged = verifTokens.count + pwdTokens.count;
 
     // 5. Record audit trail
-    await prisma.auditLog.create({
+    await tx.auditLog.create({
       data: {
         actorId: null,
         action: 'DPDP_RETENTION_PURGE',
@@ -93,7 +122,7 @@ async function main() {
         afterJson: {
           trigger: 'system_cron',
           sessionsPurged: sessions.count,
-          tokensPurged: verifTokens.count + pwdTokens.count,
+          tokensPurged,
           idempotencyKeysPurged: idempotency.count,
           guestsAnonymized: anonymizedCount,
           guestRetentionDays,
@@ -101,6 +130,40 @@ async function main() {
         },
       },
     });
+
+    return {
+      sessionsPurged: sessions.count,
+      tokensPurged,
+      idempotencyKeysPurged: idempotency.count,
+      guestsAnonymized: anonymizedCount,
+    };
+  });
+}
+
+async function main() {
+  const rawRetention = process.env.GUEST_RETENTION_DAYS;
+  let guestRetentionDays: number;
+  try {
+    guestRetentionDays = validateGuestRetentionDays(rawRetention);
+  } catch (err: unknown) {
+    console.error(`[FATAL] Configuration validation error: ${err instanceof Error ? err.message : String(err)}`);
+    process.exit(1);
+  }
+
+  const prisma = new PrismaClient();
+
+  console.log('================================================================');
+  console.log(' CSI GCET SB — DPDP Retention Purge & Anonymization Routine');
+  console.log(` Executed at: ${new Date().toISOString()}`);
+  console.log(` Guest retention window: ${guestRetentionDays} days`);
+  console.log('================================================================\n');
+
+  try {
+    const result = await executeRetentionPurge(prisma, guestRetentionDays);
+    console.log(`[PASS] Purged ${result.sessionsPurged} expired sessions.`);
+    console.log(`[PASS] Purged ${result.tokensPurged} expired tokens.`);
+    console.log(`[PASS] Purged ${result.idempotencyKeysPurged} expired idempotency keys.`);
+    console.log(`[PASS] Anonymized ${result.guestsAnonymized} guest registrations.`);
     console.log('[PASS] Audit log entry recorded successfully.');
     console.log('\n[SUCCESS] Retention purge completed without errors.');
   } catch (err) {
@@ -111,4 +174,6 @@ async function main() {
   }
 }
 
-main();
+if (require.main === module) {
+  main();
+}

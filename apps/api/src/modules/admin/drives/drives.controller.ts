@@ -4,6 +4,7 @@ import {
   Post,
   Put,
   Param,
+  ParseUUIDPipe,
   Body,
   BadRequestException,
   HttpCode,
@@ -84,7 +85,7 @@ export class DrivesController {
   @Put(':id')
   @RequirePermission(PermissionCode.DRIVE_TOGGLE)
   async updateDrive(
-    @Param('id') _id: string,
+    @Param('id', ParseUUIDPipe) _id: string,
     @Body() rawBody: unknown,
     @ReqUser() currentUser: CurrentUser,
   ) {

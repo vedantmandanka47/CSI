@@ -107,9 +107,11 @@ jobs:
         env:
           DATABASE_URL: postgresql://csi_app:ci_test_app_pass@localhost:5432/csi_gcet_test
           MIGRATION_DATABASE_URL: postgresql://csi_migrator:ci_test_migrator_pass@localhost:5432/csi_gcet_test
+          STORAGE_ROOT_DIR: /tmp/csi-storage
         run: |
-          npx tsx scripts/database/backup.ts --database csi_gcet_test --output storage/ci_backups --no-storage
-          npx tsx scripts/database/restore-drill.ts --verify-only
+          mkdir -p /tmp/csi-storage
+          npx tsx scripts/database/backup.ts --database csi_gcet_test --output storage/ci_backups
+          npx tsx scripts/database/restore-drill.ts --backups-dir storage/ci_backups --reports-dir storage/ci_backups/drill_reports --verify-only
 
       - name: Build monorepo
         env:

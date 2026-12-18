@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Param,
+  ParseUUIDPipe,
   Body,
   UseGuards,
   Req,
@@ -76,7 +77,7 @@ export class PublicVerificationController {
   @Post('certificates/:id/revoke')
   @RequirePermission(PermissionCode.CERT_GENERATE)
   async revokeCertificate(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() body: unknown,
     @ReqUser() user: CurrentUser,
     @Req() req: Request,

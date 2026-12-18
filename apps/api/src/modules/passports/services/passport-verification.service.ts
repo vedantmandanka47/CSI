@@ -154,27 +154,39 @@ export class PassportVerificationService {
       }
     }
 
-    // 7. Document Tamper & Integrity Check (SHA-256 match against disk storage)
-    if (passport.storagePath && passport.fileHash) {
-      const integrityOk = await this.storageService.verifyFileIntegrity(
-        passport.storagePath,
-        passport.fileHash,
+    // 7. Document Tamper & Integrity Check (fail closed if metadata missing or file altered/absent) (TASK-034 / F41)
+    if (!passport.storagePath || !passport.fileHash) {
+      this.logger.warn(
+        `Verification refused for passport '${passport.id}': missing storagePath or fileHash.`,
       );
+      return {
+        status: VerificationOutcome.INTEGRITY_MISMATCH,
+        isAuthentic: false,
+        credentialType: 'passport',
+        passportNumber: passport.passportNumber,
+        studentName: passport.user.name,
+        message: 'Activity passport integrity verification metadata is incomplete or unavailable.',
+      };
+    }
 
-      if (!integrityOk) {
-        this.logger.warn(
-          `Integrity verification failed for passport '${passport.id}'. File on disk has mismatched SHA-256 hash or is missing.`,
-        );
-        return {
-          status: VerificationOutcome.INTEGRITY_MISMATCH,
-          isAuthentic: false,
-          credentialType: 'passport',
-          passportNumber: passport.passportNumber,
-          studentName: passport.user.name,
-          message:
-            'Security Warning: Document integrity check failed. The file has been modified or corrupted.',
-        };
-      }
+    const integrityOk = await this.storageService.verifyFileIntegrity(
+      passport.storagePath,
+      passport.fileHash,
+    );
+
+    if (!integrityOk) {
+      this.logger.warn(
+        `Integrity verification failed for passport '${passport.id}'. File on disk has mismatched SHA-256 hash or is missing.`,
+      );
+      return {
+        status: VerificationOutcome.INTEGRITY_MISMATCH,
+        isAuthentic: false,
+        credentialType: 'passport',
+        passportNumber: passport.passportNumber,
+        studentName: passport.user.name,
+        message:
+          'Security Warning: Document integrity check failed. The file has been modified or corrupted.',
+      };
     }
 
     // 7. Verified Authentic

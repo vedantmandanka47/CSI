@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
 import { EventsService } from '../../../../../apps/api/src/modules/events/events.service.js';
 import { PrismaService } from '../../../../../apps/api/src/infra/prisma/prisma.service.js';
-import { EventState, RegistrationStatus, EventCategory } from '@csi/shared';
+import { EventState, RegistrationStatus, EventCategory, ErrorCode, SEAT_CONSUMING_STATUSES, GuestRegisterInput } from '@csi/shared';
 
 interface MockPrisma {
   event: {
@@ -256,6 +256,499 @@ describe('EventsService', () => {
         ConflictException,
       );
     });
+
+    it('rejects re-registration for attendee already marked as attended (ALREADY_ATTENDED)', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          id: sampleEvent.id,
+          capacity: 2,
+          ends_at: sampleEvent.endsAt,
+          state: EventState.PUBLISHED,
+          registration_opens_at: null,
+          registration_closes_at: null,
+        },
+      ]);
+      mockPrisma.registration.findUnique.mockResolvedValueOnce({
+        id: 'attended-reg',
+        status: RegistrationStatus.ATTENDED,
+      });
+
+      try {
+        await service.registerMember(sampleEvent.id, 'user-attended');
+        fail('Should have thrown ConflictException');
+      } catch (err: unknown) {
+        expect(err).toBeInstanceOf(ConflictException);
+        expect((err as ConflictException).getResponse()).toMatchObject({
+          code: ErrorCode.ALREADY_ATTENDED,
+        });
+      }
+    });
+
+    it('places member on waitlist when combined count of registered and attended reaches capacity', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          id: sampleEvent.id,
+          capacity: 2,
+          ends_at: sampleEvent.endsAt,
+          state: EventState.PUBLISHED,
+          registration_opens_at: null,
+          registration_closes_at: null,
+        },
+      ]);
+      mockPrisma.registration.findUnique.mockResolvedValueOnce(null);
+      // 1 member registered + 1 member attended = 2 total seat-consuming
+      mockPrisma.registration.count.mockImplementation(({ where }: { where: { status: { in: string[] } } }) => {
+        expect(where.status.in).toEqual([...SEAT_CONSUMING_STATUSES]);
+        return Promise.resolve(2);
+      });
+      mockPrisma.eventGuest.count.mockResolvedValueOnce(0);
+      mockPrisma.registration.create.mockResolvedValueOnce({
+        id: 'reg-waitlist-attended-capacity',
+        registeredAt: new Date(),
+      });
+
+      const response = await service.registerMember(sampleEvent.id, 'user-new');
+
+      expect(response.status).toBe(RegistrationStatus.WAITLISTED);
+      expect(response.message).toContain('placed on the waitlist');
+    });
+
+    it('rejects member registration when event is in terminal state COMPLETED (TASK-016 / F12)', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          id: sampleEvent.id,
+          capacity: 5,
+          state: EventState.COMPLETED,
+          registration_opens_at: null,
+          registration_closes_at: null,
+          starts_at: new Date(Date.now() - 7200000),
+          ends_at: new Date(Date.now() - 3600000),
+        },
+      ]);
+
+      try {
+        await service.registerMember(sampleEvent.id, 'user-123');
+        fail('Should have thrown BadRequestException');
+      } catch (err: unknown) {
+        expect(err).toBeInstanceOf(BadRequestException);
+        expect((err as BadRequestException).getResponse()).toMatchObject({
+          code: ErrorCode.EVENT_NOT_LIVE,
+        });
+      }
+    });
+
+    it('rejects member registration when event is in terminal state CERTIFIED (TASK-016 / F12)', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          id: sampleEvent.id,
+          capacity: 5,
+          state: EventState.CERTIFIED,
+          registration_opens_at: null,
+          registration_closes_at: null,
+          starts_at: new Date(Date.now() - 7200000),
+          ends_at: new Date(Date.now() - 3600000),
+        },
+      ]);
+
+      try {
+        await service.registerMember(sampleEvent.id, 'user-123');
+        fail('Should have thrown BadRequestException');
+      } catch (err: unknown) {
+        expect(err).toBeInstanceOf(BadRequestException);
+        expect((err as BadRequestException).getResponse()).toMatchObject({
+          code: ErrorCode.EVENT_NOT_LIVE,
+        });
+      }
+    });
+
+    it('rejects member registration when event is in state CANCELLED', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          id: sampleEvent.id,
+          capacity: 5,
+          state: EventState.CANCELLED,
+          registration_opens_at: null,
+          registration_closes_at: null,
+          starts_at: new Date(Date.now() + 7200000),
+          ends_at: new Date(Date.now() + 10800000),
+        },
+      ]);
+
+      try {
+        await service.registerMember(sampleEvent.id, 'user-123');
+        fail('Should have thrown BadRequestException');
+      } catch (err: unknown) {
+        expect(err).toBeInstanceOf(BadRequestException);
+        expect((err as BadRequestException).getResponse()).toMatchObject({
+          code: ErrorCode.EVENT_NOT_LIVE,
+        });
+      }
+    });
+
+    it('rejects member registration when event is in state DRAFT', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          id: sampleEvent.id,
+          capacity: 5,
+          state: EventState.DRAFT,
+          registration_opens_at: null,
+          registration_closes_at: null,
+          starts_at: new Date(Date.now() + 7200000),
+          ends_at: new Date(Date.now() + 10800000),
+        },
+      ]);
+
+      try {
+        await service.registerMember(sampleEvent.id, 'user-123');
+        fail('Should have thrown BadRequestException');
+      } catch (err: unknown) {
+        expect(err).toBeInstanceOf(BadRequestException);
+        expect((err as BadRequestException).getResponse()).toMatchObject({
+          code: ErrorCode.EVENT_NOT_LIVE,
+        });
+      }
+    });
+
+    it('rejects member registration when event has already ended without explicit windows (TASK-016 / F12)', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          id: sampleEvent.id,
+          capacity: 5,
+          state: EventState.PUBLISHED,
+          registration_opens_at: null,
+          registration_closes_at: null,
+          starts_at: new Date(Date.now() - 7200000),
+          ends_at: new Date(Date.now() - 1000),
+        },
+      ]);
+
+      try {
+        await service.registerMember(sampleEvent.id, 'user-123');
+        fail('Should have thrown BadRequestException');
+      } catch (err: unknown) {
+        expect(err).toBeInstanceOf(BadRequestException);
+        expect((err as BadRequestException).getResponse()).toMatchObject({
+          code: ErrorCode.EVENT_NOT_LIVE,
+        });
+        expect((err as BadRequestException).message).toContain('already ended');
+      }
+    });
+
+    it('rejects member registration before registration window opens', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          id: sampleEvent.id,
+          capacity: 5,
+          state: EventState.PUBLISHED,
+          registration_opens_at: new Date(Date.now() + 3600000),
+          registration_closes_at: new Date(Date.now() + 7200000),
+          starts_at: new Date(Date.now() + 8000000),
+          ends_at: new Date(Date.now() + 10000000),
+        },
+      ]);
+
+      try {
+        await service.registerMember(sampleEvent.id, 'user-123');
+        fail('Should have thrown BadRequestException');
+      } catch (err: unknown) {
+        expect(err).toBeInstanceOf(BadRequestException);
+        expect((err as BadRequestException).getResponse()).toMatchObject({
+          code: ErrorCode.REGISTRATION_CLOSED,
+        });
+      }
+    });
+
+    it('rejects member registration after registration window closes', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          id: sampleEvent.id,
+          capacity: 5,
+          state: EventState.PUBLISHED,
+          registration_opens_at: new Date(Date.now() - 7200000),
+          registration_closes_at: new Date(Date.now() - 1000),
+          starts_at: new Date(Date.now() + 3600000),
+          ends_at: new Date(Date.now() + 7200000),
+        },
+      ]);
+
+      try {
+        await service.registerMember(sampleEvent.id, 'user-123');
+        fail('Should have thrown BadRequestException');
+      } catch (err: unknown) {
+        expect(err).toBeInstanceOf(BadRequestException);
+        expect((err as BadRequestException).getResponse()).toMatchObject({
+          code: ErrorCode.REGISTRATION_CLOSED,
+        });
+      }
+    });
+  });
+
+  describe('registerGuest', () => {
+    const validGuestInput: GuestRegisterInput = {
+      name: 'Alice Guest',
+      email: 'alice.guest@example.com',
+      college: 'GCET',
+      phone: '+919876543210',
+      consent_data_processing: true,
+    };
+
+    it('registers guest successfully when capacity is available and within active window', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          id: sampleEvent.id,
+          capacity: 5,
+          state: EventState.PUBLISHED,
+          registration_opens_at: new Date(Date.now() - 3600000),
+          registration_closes_at: new Date(Date.now() + 3600000),
+          starts_at: new Date(Date.now() + 7200000),
+          ends_at: new Date(Date.now() + 10800000),
+        },
+      ]);
+      mockPrisma.eventGuest.findUnique.mockResolvedValueOnce(null);
+      mockPrisma.registration.count.mockResolvedValueOnce(1);
+      mockPrisma.eventGuest.count.mockResolvedValueOnce(1);
+      mockPrisma.eventGuest.create.mockResolvedValueOnce({
+        id: 'guest-new-1',
+        createdAt: new Date(),
+      });
+
+      const response = await service.registerGuest(sampleEvent.id, validGuestInput, '127.0.0.1');
+
+      expect(response.status).toBe(RegistrationStatus.REGISTERED);
+      expect(response.message).toContain('confirmed successfully');
+      expect(mockPrisma.auditLog.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ action: 'GUEST_EVENT_REGISTER' }),
+        }),
+      );
+    });
+
+    it('places guest on waitlist when event is at capacity', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          id: sampleEvent.id,
+          capacity: 2,
+          state: EventState.PUBLISHED,
+          registration_opens_at: null,
+          registration_closes_at: null,
+          starts_at: new Date(Date.now() + 7200000),
+          ends_at: new Date(Date.now() + 10800000),
+        },
+      ]);
+      mockPrisma.eventGuest.findUnique.mockResolvedValueOnce(null);
+      mockPrisma.registration.count.mockResolvedValueOnce(1);
+      mockPrisma.eventGuest.count.mockResolvedValueOnce(1);
+      mockPrisma.eventGuest.create.mockResolvedValueOnce({
+        id: 'guest-waitlist-1',
+        createdAt: new Date(),
+      });
+
+      const response = await service.registerGuest(sampleEvent.id, validGuestInput);
+
+      expect(response.status).toBe(RegistrationStatus.WAITLISTED);
+      expect(response.message).toContain('placed on the guest waitlist');
+      expect(mockPrisma.auditLog.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ action: 'GUEST_EVENT_WAITLIST' }),
+        }),
+      );
+    });
+
+    it('rejects guest registration when event is in terminal state COMPLETED (B18 / F11)', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          id: sampleEvent.id,
+          capacity: 5,
+          state: EventState.COMPLETED,
+          registration_opens_at: null,
+          registration_closes_at: null,
+          starts_at: new Date(Date.now() - 7200000),
+          ends_at: new Date(Date.now() - 3600000),
+        },
+      ]);
+
+      try {
+        await service.registerGuest(sampleEvent.id, validGuestInput);
+        fail('Should have thrown BadRequestException');
+      } catch (err: unknown) {
+        expect(err).toBeInstanceOf(BadRequestException);
+        expect((err as BadRequestException).getResponse()).toMatchObject({
+          code: ErrorCode.EVENT_NOT_LIVE,
+        });
+      }
+    });
+
+    it('rejects guest registration when event is in terminal state CERTIFIED (B18 / F11)', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          id: sampleEvent.id,
+          capacity: 5,
+          state: EventState.CERTIFIED,
+          registration_opens_at: null,
+          registration_closes_at: null,
+          starts_at: new Date(Date.now() - 7200000),
+          ends_at: new Date(Date.now() - 3600000),
+        },
+      ]);
+
+      try {
+        await service.registerGuest(sampleEvent.id, validGuestInput);
+        fail('Should have thrown BadRequestException');
+      } catch (err: unknown) {
+        expect(err).toBeInstanceOf(BadRequestException);
+        expect((err as BadRequestException).getResponse()).toMatchObject({
+          code: ErrorCode.EVENT_NOT_LIVE,
+        });
+      }
+    });
+
+    it('rejects guest registration when event is in state CANCELLED', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          id: sampleEvent.id,
+          capacity: 5,
+          state: EventState.CANCELLED,
+          registration_opens_at: null,
+          registration_closes_at: null,
+          starts_at: new Date(Date.now() + 7200000),
+          ends_at: new Date(Date.now() + 10800000),
+        },
+      ]);
+
+      try {
+        await service.registerGuest(sampleEvent.id, validGuestInput);
+        fail('Should have thrown BadRequestException');
+      } catch (err: unknown) {
+        expect(err).toBeInstanceOf(BadRequestException);
+        expect((err as BadRequestException).getResponse()).toMatchObject({
+          code: ErrorCode.EVENT_NOT_LIVE,
+        });
+      }
+    });
+
+    it('rejects guest registration when event is in state DRAFT', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          id: sampleEvent.id,
+          capacity: 5,
+          state: EventState.DRAFT,
+          registration_opens_at: null,
+          registration_closes_at: null,
+          starts_at: new Date(Date.now() + 7200000),
+          ends_at: new Date(Date.now() + 10800000),
+        },
+      ]);
+
+      try {
+        await service.registerGuest(sampleEvent.id, validGuestInput);
+        fail('Should have thrown BadRequestException');
+      } catch (err: unknown) {
+        expect(err).toBeInstanceOf(BadRequestException);
+        expect((err as BadRequestException).getResponse()).toMatchObject({
+          code: ErrorCode.EVENT_NOT_LIVE,
+        });
+      }
+    });
+
+    it('rejects guest registration when event has already ended (B18 / F11)', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          id: sampleEvent.id,
+          capacity: 5,
+          state: EventState.PUBLISHED,
+          registration_opens_at: null,
+          registration_closes_at: null,
+          starts_at: new Date(Date.now() - 7200000),
+          ends_at: new Date(Date.now() - 1000),
+        },
+      ]);
+
+      try {
+        await service.registerGuest(sampleEvent.id, validGuestInput);
+        fail('Should have thrown BadRequestException');
+      } catch (err: unknown) {
+        expect(err).toBeInstanceOf(BadRequestException);
+        expect((err as BadRequestException).getResponse()).toMatchObject({
+          code: ErrorCode.EVENT_NOT_LIVE,
+        });
+      }
+    });
+
+    it('rejects guest registration before registration window opens (B18 / F11)', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          id: sampleEvent.id,
+          capacity: 5,
+          state: EventState.PUBLISHED,
+          registration_opens_at: new Date(Date.now() + 3600000),
+          registration_closes_at: new Date(Date.now() + 7200000),
+          starts_at: new Date(Date.now() + 8000000),
+          ends_at: new Date(Date.now() + 10000000),
+        },
+      ]);
+
+      try {
+        await service.registerGuest(sampleEvent.id, validGuestInput);
+        fail('Should have thrown BadRequestException');
+      } catch (err: unknown) {
+        expect(err).toBeInstanceOf(BadRequestException);
+        expect((err as BadRequestException).getResponse()).toMatchObject({
+          code: ErrorCode.REGISTRATION_CLOSED,
+        });
+      }
+    });
+
+    it('rejects guest registration after registration window closes (B18 / F11)', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          id: sampleEvent.id,
+          capacity: 5,
+          state: EventState.PUBLISHED,
+          registration_opens_at: new Date(Date.now() - 7200000),
+          registration_closes_at: new Date(Date.now() - 1000),
+          starts_at: new Date(Date.now() + 3600000),
+          ends_at: new Date(Date.now() + 7200000),
+        },
+      ]);
+
+      try {
+        await service.registerGuest(sampleEvent.id, validGuestInput);
+        fail('Should have thrown BadRequestException');
+      } catch (err: unknown) {
+        expect(err).toBeInstanceOf(BadRequestException);
+        expect((err as BadRequestException).getResponse()).toMatchObject({
+          code: ErrorCode.REGISTRATION_CLOSED,
+        });
+      }
+    });
+
+    it('rejects duplicate guest registration with same email', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([
+        {
+          id: sampleEvent.id,
+          capacity: 5,
+          state: EventState.PUBLISHED,
+          registration_opens_at: null,
+          registration_closes_at: null,
+          starts_at: new Date(Date.now() + 3600000),
+          ends_at: new Date(Date.now() + 7200000),
+        },
+      ]);
+      mockPrisma.eventGuest.findUnique.mockResolvedValueOnce({
+        id: 'existing-guest',
+        email: validGuestInput.email,
+      });
+
+      try {
+        await service.registerGuest(sampleEvent.id, validGuestInput);
+        fail('Should have thrown ConflictException');
+      } catch (err: unknown) {
+        expect(err).toBeInstanceOf(ConflictException);
+        expect((err as ConflictException).getResponse()).toMatchObject({
+          code: ErrorCode.ALREADY_REGISTERED,
+        });
+      }
+    });
   });
 
   describe('cancelRegistration & waitlist promotion', () => {
@@ -277,6 +770,161 @@ describe('EventsService', () => {
       expect(mockPrisma.auditLog.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ action: 'WAITLIST_PROMOTED_MEMBER' }),
+        }),
+      );
+    });
+
+    it('blocks cancellation when registration is already marked as attended (CANNOT_CANCEL_ATTENDED)', async () => {
+      mockPrisma.$queryRaw.mockResolvedValueOnce([{ id: sampleEvent.id, capacity: 2 }]);
+      mockPrisma.registration.findUnique.mockResolvedValueOnce({
+        id: 'reg-attended',
+        status: RegistrationStatus.ATTENDED,
+      });
+
+      try {
+        await service.cancelRegistration(sampleEvent.id, 'attended-user');
+        fail('Should have thrown BadRequestException');
+      } catch (err: unknown) {
+        expect(err).toBeInstanceOf(BadRequestException);
+        expect((err as BadRequestException).getResponse()).toMatchObject({
+          code: ErrorCode.CANNOT_CANCEL_ATTENDED,
+        });
+      }
+      expect(mockPrisma.registration.update).not.toHaveBeenCalled();
+    });
+
+    it('promotes earliest waitlisted member when member joined waitlist earlier than guest (TASK-017 / F13)', async () => {
+      const memberTime = new Date('2026-11-20T10:00:00Z');
+      const guestTime = new Date('2026-11-20T10:05:00Z');
+
+      mockPrisma.$queryRaw
+        .mockResolvedValueOnce([{ id: sampleEvent.id, capacity: 2 }]) // Lock event
+        .mockResolvedValueOnce([{ id: 'member-row-early', user_id: 'member-early', registered_at: memberTime }])
+        .mockResolvedValueOnce([{ id: 'guest-row-late', email: 'guest.late@example.com', created_at: guestTime }]);
+
+      mockPrisma.registration.findUnique.mockResolvedValueOnce({
+        id: 'reg-cancelled',
+        status: RegistrationStatus.REGISTERED,
+      });
+      mockPrisma.registration.update.mockResolvedValueOnce({});
+
+      const result = await service.cancelRegistration(sampleEvent.id, 'cancelling-user');
+
+      expect(result.promoted_waitlist_id).toBe('member-row-early');
+      expect(mockPrisma.registration.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'member-row-early' },
+          data: { status: RegistrationStatus.REGISTERED },
+        }),
+      );
+      expect(mockPrisma.auditLog.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ action: 'WAITLIST_PROMOTED_MEMBER' }),
+        }),
+      );
+    });
+
+    it('promotes earliest waitlisted guest when guest joined waitlist earlier than member (TASK-017 / F13)', async () => {
+      const guestTime = new Date('2026-11-20T10:00:00Z');
+      const memberTime = new Date('2026-11-20T10:05:00Z');
+
+      mockPrisma.$queryRaw
+        .mockResolvedValueOnce([{ id: sampleEvent.id, capacity: 2 }]) // Lock event
+        .mockResolvedValueOnce([{ id: 'member-row-late', user_id: 'member-late', registered_at: memberTime }])
+        .mockResolvedValueOnce([{ id: 'guest-row-early', email: 'guest.early@example.com', created_at: guestTime }]);
+
+      mockPrisma.registration.findUnique.mockResolvedValueOnce({
+        id: 'reg-cancelled',
+        status: RegistrationStatus.REGISTERED,
+      });
+      mockPrisma.eventGuest.update.mockResolvedValueOnce({});
+
+      const result = await service.cancelRegistration(sampleEvent.id, 'cancelling-user');
+
+      expect(result.promoted_waitlist_id).toBe('guest-row-early');
+      expect(mockPrisma.eventGuest.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'guest-row-early' },
+          data: { status: RegistrationStatus.REGISTERED },
+        }),
+      );
+      expect(mockPrisma.auditLog.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ action: 'WAITLIST_PROMOTED_GUEST' }),
+        }),
+      );
+    });
+
+    it('promotes member on exact timestamp tie as institutional priority tie-breaker (TASK-017 / F13)', async () => {
+      const tieTime = new Date('2026-11-20T10:00:00Z');
+
+      mockPrisma.$queryRaw
+        .mockResolvedValueOnce([{ id: sampleEvent.id, capacity: 2 }]) // Lock event
+        .mockResolvedValueOnce([{ id: 'member-row-tie', user_id: 'member-tie', registered_at: tieTime }])
+        .mockResolvedValueOnce([{ id: 'guest-row-tie', email: 'guest.tie@example.com', created_at: tieTime }]);
+
+      mockPrisma.registration.findUnique.mockResolvedValueOnce({
+        id: 'reg-cancelled',
+        status: RegistrationStatus.REGISTERED,
+      });
+      mockPrisma.registration.update.mockResolvedValueOnce({});
+
+      const result = await service.cancelRegistration(sampleEvent.id, 'cancelling-user');
+
+      expect(result.promoted_waitlist_id).toBe('member-row-tie');
+      expect(mockPrisma.registration.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'member-row-tie' },
+          data: { status: RegistrationStatus.REGISTERED },
+        }),
+      );
+      expect(mockPrisma.auditLog.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ action: 'WAITLIST_PROMOTED_MEMBER' }),
+        }),
+      );
+    });
+
+    it('promotes guest when only guest waitlist has candidates', async () => {
+      mockPrisma.$queryRaw
+        .mockResolvedValueOnce([{ id: sampleEvent.id, capacity: 2 }]) // Lock event
+        .mockResolvedValueOnce([]) // No waitlisted members
+        .mockResolvedValueOnce([{ id: 'guest-only', email: 'guest.only@example.com', created_at: new Date() }]);
+
+      mockPrisma.registration.findUnique.mockResolvedValueOnce({
+        id: 'reg-cancelled',
+        status: RegistrationStatus.REGISTERED,
+      });
+      mockPrisma.eventGuest.update.mockResolvedValueOnce({});
+
+      const result = await service.cancelRegistration(sampleEvent.id, 'cancelling-user');
+
+      expect(result.promoted_waitlist_id).toBe('guest-only');
+      expect(mockPrisma.eventGuest.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'guest-only' },
+          data: { status: RegistrationStatus.REGISTERED },
+        }),
+      );
+    });
+
+    it('does not promote anyone when neither member nor guest waitlists have candidates', async () => {
+      mockPrisma.$queryRaw
+        .mockResolvedValueOnce([{ id: sampleEvent.id, capacity: 2 }]) // Lock event
+        .mockResolvedValueOnce([]) // No waitlisted members
+        .mockResolvedValueOnce([]); // No waitlisted guests
+
+      mockPrisma.registration.findUnique.mockResolvedValueOnce({
+        id: 'reg-cancelled',
+        status: RegistrationStatus.REGISTERED,
+      });
+
+      const result = await service.cancelRegistration(sampleEvent.id, 'cancelling-user');
+
+      expect(result.promoted_waitlist_id).toBeUndefined();
+      expect(mockPrisma.registration.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ status: RegistrationStatus.CANCELLED }),
         }),
       );
     });

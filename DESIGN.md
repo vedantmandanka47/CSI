@@ -139,4 +139,4 @@ Honor reduced motion for transitions, loading indicators and press effects. Keep
 
 ## Verification
 
-Run the release checks in [TODO.md](TODO.md) sequentially. Review the [browser references](tests/browser/README.md) before accepting visual changes. Automated checks complement manual keyboard, screen-reader and device testing.
+Run the release checks in [the README](README.md#run-checks) sequentially. Review the [browser references](tests/browser/README.md) before accepting visual changes. Automated checks complement manual keyboard, screen-reader and device testing.

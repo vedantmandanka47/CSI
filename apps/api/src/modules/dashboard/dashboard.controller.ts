@@ -17,7 +17,7 @@ export class DashboardController {
   @Get('me/dashboard')
   @RequirePermission(PermissionCode.SELF_DASHBOARD)
   async getMyDashboard(@ReqUser() currentUser: CurrentUser) {
-    this.rateLimiter.assertLimit(`dashboard:${currentUser.id}`, 30, 60 * 1000);
+    await this.rateLimiter.assertLimit(`dashboard:${currentUser.id}`, 30, 60 * 1000);
     const data = await this.dashboardService.getMemberDashboard(currentUser.id);
     return { data };
   }
@@ -28,7 +28,7 @@ export class DashboardController {
   @Get('dashboard')
   @RequirePermission(PermissionCode.SELF_DASHBOARD)
   async getDashboardAlias(@ReqUser() currentUser: CurrentUser) {
-    this.rateLimiter.assertLimit(`dashboard:${currentUser.id}`, 30, 60 * 1000);
+    await this.rateLimiter.assertLimit(`dashboard:${currentUser.id}`, 30, 60 * 1000);
     const data = await this.dashboardService.getMemberDashboard(currentUser.id);
     return { data };
   }

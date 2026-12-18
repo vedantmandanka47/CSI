@@ -4,7 +4,8 @@ import request from 'supertest';
 import cookieParser from 'cookie-parser';
 import { AppModule } from '../../apps/api/src/app.module.js';
 import { PrismaService } from '../../apps/api/src/infra/prisma/prisma.service.js';
-import { hashPassword, generateSecureToken, hashToken } from '../../apps/api/src/common/crypto/tokens.js';
+import { hashPassword, generateSecureToken, hashToken, signCsrfToken } from '../../apps/api/src/common/crypto/tokens.js';
+import { env } from '../../apps/api/src/config/env.js';
 import { assertStrictTestDatabase } from '../../apps/api/src/common/guards/test-db-guard.js';
 import { RoleCode, UserStatus, PassportActivityItem } from '@csi/shared';
 import { PassportStorageService } from '../../apps/api/src/modules/passports/services/passport-storage.service.js';
@@ -21,7 +22,7 @@ describe('Student Activity Passport & Extracurricular Dossier (E2E) (M14)', () =
   let adminUserId: string;
   let adminSessionCookie: string;
 
-  const csrfToken = 'test-csrf-token-m14';
+  const csrfToken = signCsrfToken(env.CSRF_SECRET);
   const csrfCookie = `csi_csrf=${csrfToken}`;
 
   beforeAll(async () => {
@@ -400,6 +401,20 @@ describe('Student Activity Passport & Extracurricular Dossier (E2E) (M14)', () =
   });
 
   describe('GET /api/me/passport/download', () => {
+    it('returns 404 PASSPORT_NOT_FOUND without mutating DB when no active passport exists (TASK-035 / F42)', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/me/passport/download')
+        .set('Cookie', [studentBSessionCookie]);
+
+      expect(res.status).toBe(404);
+      expect(res.body.error?.code ?? res.body.code).toBe('PASSPORT_NOT_FOUND');
+
+      const created = await prisma.passport.findFirst({
+        where: { userId: studentBId },
+      });
+      expect(created).toBeNull();
+    });
+
     it('downloads the latest generated passport PDF for authenticated student', async () => {
       const res = await request(app.getHttpServer())
         .get('/api/me/passport/download')

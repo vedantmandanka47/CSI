@@ -96,33 +96,52 @@ export class TermsService {
 
     const now = new Date();
 
-    const termsWithCounts = await Promise.all(
-      terms.map(async (t) => {
-        // Count active role assignments within term dates
-        const activeAppointmentsCount = await this.prisma.roleAssignment.count({
-          where: {
-            termStart: { lte: t.endDate },
-            OR: [{ termEnd: null }, { termEnd: { gte: t.startDate } }],
-          },
-        });
+    if (terms.length === 0) {
+      return { data: [], currentTerm: null };
+    }
 
-        // Count events whose startsAt falls within term dates
-        const eventsCount = await this.prisma.event.count({
-          where: {
-            startsAt: {
-              gte: t.startDate,
-              lte: t.endDate,
-            },
-          },
-        });
+    // Aggregate active appointments and events counts in a single SQL query (eliminates N+1) (TASK-040 / F47)
+    const countRows = await this.prisma.$queryRaw<
+      Array<{ termId: string; activeAppointmentsCount: number; eventsCount: number }>
+    >`
+      SELECT
+        t.id AS "termId",
+        (
+          SELECT COUNT(*)::int
+          FROM role_assignments ra
+          WHERE ra.term_start <= t.end_date
+            AND (ra.term_end IS NULL OR ra.term_end >= t.start_date)
+        ) AS "activeAppointmentsCount",
+        (
+          SELECT COUNT(*)::int
+          FROM events e
+          WHERE e.starts_at >= t.start_date
+            AND e.starts_at <= t.end_date
+        ) AS "eventsCount"
+      FROM academic_terms t
+    `;
 
-        return {
-          ...this.mapTermResponse(t),
-          activeAppointmentsCount,
-          eventsCount,
-        };
-      }),
+    const countsByTermId = new Map(
+      countRows.map((row) => [
+        row.termId,
+        {
+          activeAppointmentsCount: Number(row.activeAppointmentsCount) || 0,
+          eventsCount: Number(row.eventsCount) || 0,
+        },
+      ]),
     );
+
+    const termsWithCounts = terms.map((t) => {
+      const counts = countsByTermId.get(t.id) ?? {
+        activeAppointmentsCount: 0,
+        eventsCount: 0,
+      };
+      return {
+        ...this.mapTermResponse(t),
+        activeAppointmentsCount: counts.activeAppointmentsCount,
+        eventsCount: counts.eventsCount,
+      };
+    });
 
     const currentTerm =
       termsWithCounts.find((t) => t.isCurrent) ||

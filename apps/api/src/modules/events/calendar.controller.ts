@@ -3,6 +3,7 @@ import { Request, Response } from 'express';
 import { EventsService } from './events.service.js';
 import { Public } from '../../common/decorators/index.js';
 import { RateLimiterService } from '../../common/services/rate-limiter.service.js';
+import { buildContentDispositionHeader } from '../../common/utils/content-disposition.util.js';
 
 @Controller('calendar')
 export class CalendarController {
@@ -22,12 +23,15 @@ export class CalendarController {
     @Res() res: Response,
   ) {
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    this.rateLimiter.assertLimit(`cal-feed:${ip}`, 60, 60 * 60 * 1000); // 60/hr
+    await this.rateLimiter.assertLimit(`cal-feed:${ip}`, 60, 60 * 60 * 1000); // 60/hr
 
     const icsContent = await this.eventsService.generateCalendarFeed(category);
 
     res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
-    res.setHeader('Content-Disposition', 'inline; filename="csi-gcet-feed.ics"');
+    res.setHeader(
+      'Content-Disposition',
+      buildContentDispositionHeader('csi-gcet-feed.ics', 'inline'),
+    );
     res.setHeader('Cache-Control', 'public, max-age=300');
     return res.send(icsContent);
   }

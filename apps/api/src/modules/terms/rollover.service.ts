@@ -3,6 +3,8 @@ import {
   NotFoundException,
   BadRequestException,
   ConflictException,
+  ForbiddenException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import {
@@ -15,8 +17,11 @@ import {
   TermStatus,
   UserStatus,
   RoleCode,
+  PermissionCode,
+  CurrentUser,
   ErrorCode,
 } from '@csi/shared';
+import { verifyPassword } from '../../common/crypto/tokens.js';
 
 @Injectable()
 export class RolloverService {
@@ -27,6 +32,7 @@ export class RolloverService {
    */
   async generatePreview(
     params: RolloverPreviewRequest,
+    caller?: CurrentUser,
   ): Promise<RolloverPreviewResponse> {
     // 1. Resolve Target Term
     const toTerm = await this.prisma.academicTerm.findUnique({
@@ -80,25 +86,27 @@ export class RolloverService {
 
     const now = new Date();
 
-    // 3. Identify Outgoing Appointments (active assignments)
-    // Exclude system administrators and permanent faculty advisors from tenure termination
+    // 3. Identify Outgoing Appointments (active assignments strictly within outgoing term) (TASK-036 / F26)
     const rolesToExclude = await this.prisma.role.findMany({
       where: { code: { in: [RoleCode.ADMIN, RoleCode.FACULTY] } },
       select: { id: true },
     });
     const excludedRoleIds = rolesToExclude.map((r) => r.id);
 
-    const outgoingRoles = await this.prisma.roleAssignment.findMany({
-      where: {
-        roleId: { notIn: excludedRoleIds },
-        OR: [{ termEnd: null }, { termEnd: { gt: now } }],
-      },
-      include: {
-        user: true,
-        role: true,
-        committee: true,
-      },
-    });
+    const outgoingRoles = fromTerm
+      ? await this.prisma.roleAssignment.findMany({
+          where: {
+            roleId: { notIn: excludedRoleIds },
+            termStart: { lte: fromTerm.endDate },
+            OR: [{ termEnd: null }, { termEnd: { gt: now } }],
+          },
+          include: {
+            user: true,
+            role: true,
+            committee: true,
+          },
+        })
+      : [];
 
     const outgoingAppointments = outgoingRoles.map((r) => ({
       id: r.id,
@@ -113,82 +121,114 @@ export class RolloverService {
       termEnd: r.termEnd ? r.termEnd.toISOString() : null,
     }));
 
-    // 4. Identify Graduating Members (active users in year 4 or active students)
-    const activeUsers = await this.prisma.user.findMany({
-      where: { status: UserStatus.ACTIVE },
-      include: {
-        roleAssignments: {
-          include: { role: true },
-        },
-      },
-    });
-
-    // Check roster entries for year >= 4
+    // 4. Identify Graduating Members (active users in year >= 4 for outgoing academic year) (TASK-036 / F26)
     const graduatingUsers = [];
-    for (const u of activeUsers) {
-      let isGraduating = false;
-      let branchName = null;
-      let yearNum = null;
+    if (fromTerm) {
+      const activeUsers = await this.prisma.user.findMany({
+        where: { status: UserStatus.ACTIVE },
+        include: {
+          roleAssignments: {
+            include: { role: true },
+          },
+        },
+      });
 
-      if (u.enrollmentNo) {
-        const roster = await this.prisma.rosterEntry.findFirst({
-          where: { enrollmentNo: u.enrollmentNo },
-          orderBy: { importedAt: 'desc' },
-        });
-        if (roster) {
-          branchName = roster.branch;
-          yearNum = roster.year;
-          if (roster.year >= 4) {
-            isGraduating = true;
+      for (const u of activeUsers) {
+        let isGraduating = false;
+        let branchName = null;
+        let yearNum = null;
+
+        if (u.enrollmentNo) {
+          const roster = await this.prisma.rosterEntry.findFirst({
+            where: {
+              enrollmentNo: u.enrollmentNo,
+              academicYear: fromTerm.code,
+            },
+            orderBy: { importedAt: 'desc' },
+          });
+          if (roster) {
+            branchName = roster.branch;
+            yearNum = roster.year;
+            if (roster.year >= 4) {
+              isGraduating = true;
+            }
           }
         }
-      }
 
-      if (isGraduating) {
-        graduatingUsers.push({
-          id: u.id,
-          name: u.name,
-          email: u.email,
-          year: yearNum,
-          branch: branchName,
-          currentRoles: u.roleAssignments.map((ra) => ra.role.name),
-        });
+        if (isGraduating) {
+          graduatingUsers.push({
+            id: u.id,
+            name: u.name,
+            email: u.email,
+            year: yearNum,
+            branch: branchName,
+            currentRoles: u.roleAssignments.map((ra) => ra.role.name),
+          });
+        }
       }
     }
 
-    // 5. Identify Unresolved Operational Workflows
-    const openTasks = await this.prisma.task.findMany({
-      where: {
-        status: { in: ['todo', 'in_progress', 'in_review'] },
-      },
-      include: {
-        committee: true,
-      },
-    });
+    // 5. Identify Unresolved Operational Workflows scoped to outgoing term (TASK-036 / F26)
+    const openTasks = fromTerm
+      ? await this.prisma.task.findMany({
+          where: {
+            status: { in: ['todo', 'in_progress', 'in_review'] },
+            createdAt: { lte: fromTerm.endDate },
+            OR: [
+              { eventId: null },
+              { event: { startsAt: { lte: fromTerm.endDate } } },
+            ],
+          },
+          include: {
+            committee: true,
+          },
+        })
+      : [];
 
-    const openChecklistRuns = await this.prisma.checklistRun.findMany({
-      where: {
-        status: 'in_progress',
-      },
-      include: {
-        checklist: true,
-        committee: true,
-      },
-    });
+    const openChecklistRuns = fromTerm
+      ? await this.prisma.checklistRun.findMany({
+          where: {
+            status: 'in_progress',
+            createdAt: { lte: fromTerm.endDate },
+            OR: [
+              { eventId: null },
+              { event: { startsAt: { lte: fromTerm.endDate } } },
+            ],
+          },
+          include: {
+            checklist: true,
+            committee: true,
+          },
+        })
+      : [];
 
-    const pendingAssets = await this.prisma.committeeAsset.findMany({
-      where: {
-        status: { in: ['draft', 'in_review'] },
-      },
-      include: {
-        committee: true,
-      },
-    });
+    const pendingAssets = fromTerm
+      ? await this.prisma.committeeAsset.findMany({
+          where: {
+            status: { in: ['draft', 'in_review'] },
+            createdAt: { lte: fromTerm.endDate },
+            OR: [
+              { eventId: null },
+              { event: { startsAt: { lte: fromTerm.endDate } } },
+            ],
+          },
+          include: {
+            committee: true,
+          },
+        })
+      : [];
 
     // 6. Validate Proposed Incoming Appointments
     const incomingValidation = [];
     const blockingReasons: string[] = [];
     const warnings: string[] = [];
+
+    const callerHasAdminAuthority = caller
+      ? Boolean(
+          caller.roles?.includes(RoleCode.ADMIN) ||
+            caller.permissions?.includes(PermissionCode.ROLE_GRANT_ADMIN),
+        )
+      : false;
 
     const seenAppointments = new Set<string>();
 
@@ -221,6 +261,9 @@ export class RolloverService {
       } else if (!role) {
         isValid = false;
         errorMsg = `Role code "${appt.roleCode}" does not exist`;
+      } else if (appt.roleCode === RoleCode.ADMIN && !callerHasAdminAuthority) {
+        isValid = false;
+        errorMsg = 'Privilege escalation blocked: only administrators can appoint the ADMIN role';
       } else if (appt.committeeCode && !committee) {
         isValid = false;
         errorMsg = `Committee "${appt.committeeCode}" does not exist`;
@@ -304,9 +347,69 @@ export class RolloverService {
    * Execute the annual term rollover transaction
    */
   async executeRollover(
-    actorId: string,
+    actorOrUser: CurrentUser | string,
     params: ExecuteRolloverRequest,
   ): Promise<RolloverExecutionResponse> {
+    const actorId = typeof actorOrUser === 'string' ? actorOrUser : actorOrUser.id;
+
+    // 0. Resolve Actor & Re-authenticate via Password Confirmation
+    const actor = await this.prisma.user.findUnique({
+      where: { id: actorId },
+      include: {
+        roleAssignments: {
+          where: {
+            OR: [{ termEnd: null }, { termEnd: { gt: new Date() } }],
+          },
+          include: { role: true },
+        },
+      },
+    });
+
+    if (!actor) {
+      throw new UnauthorizedException({
+        code: ErrorCode.UNAUTHENTICATED,
+        message: 'Executing actor account was not found',
+      });
+    }
+
+    // Sensitive action re-authentication (Password Confirmation)
+    if (!params.password) {
+      throw new BadRequestException({
+        code: ErrorCode.REAUTH_REQUIRED,
+        message: 'Password confirmation is required to authorize annual rollover execution',
+      });
+    }
+
+    const isPasswordValid = actor.passwordHash
+      ? await verifyPassword(actor.passwordHash, params.password)
+      : false;
+
+    if (!isPasswordValid) {
+      throw new UnauthorizedException({
+        code: ErrorCode.REAUTH_FAILED,
+        message: 'Invalid password confirmation. Rollover execution aborted.',
+      });
+    }
+
+    // Role grant escalation guard (Finding B07 / F55):
+    // Appointing ADMIN requires system administrator authority.
+    const hasAdminAppointment = (params.incomingAppointments || []).some(
+      (appt) => appt.roleCode === RoleCode.ADMIN,
+    );
+
+    const hasAdminAuthority =
+      (typeof actorOrUser !== 'string' &&
+        (actorOrUser.roles?.includes(RoleCode.ADMIN) ||
+          actorOrUser.permissions?.includes(PermissionCode.ROLE_GRANT_ADMIN))) ||
+      actor.roleAssignments.some((ra) => ra.role.code === RoleCode.ADMIN);
+
+    if (hasAdminAppointment && !hasAdminAuthority) {
+      throw new ForbiddenException({
+        code: ErrorCode.ROLLOVER_UNAUTHORIZED_ROLE_GRANT,
+        message: 'Privilege escalation blocked: only system administrators can assign the ADMIN role',
+      });
+    }
+
     // 1. Resolve Target Term
     const toTerm = await this.prisma.academicTerm.findUnique({
       where: { id: params.toTermId },
@@ -435,16 +538,50 @@ export class RolloverService {
 
     const now = new Date();
 
-    // 5. Execute Atomically in Transaction
+    // 5. Execute Atomically in Transaction with Advisory Lock (TASK-037 / F27)
     return await this.prisma.$transaction(async (tx) => {
+      // Acquire transaction-scoped advisory lock to serialize concurrent rollover executions
+      if (typeof tx.$executeRaw === 'function') {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(74281903);`;
+      }
+
+      // Re-verify term states under lock to prevent TOCTOU double-rollover races
+      const lockedToTerm = await tx.academicTerm.findUnique({
+        where: { id: toTerm.id },
+      });
+      if (!lockedToTerm || lockedToTerm.status === TermStatus.ARCHIVED) {
+        throw new BadRequestException({
+          code: ErrorCode.ROLLOVER_INVALID_TRANSITION,
+          message: `Target academic term "${toTerm.code}" is archived or missing`,
+        });
+      }
+      if (lockedToTerm.isCurrent && lockedToTerm.status === TermStatus.ACTIVE) {
+        throw new ConflictException({
+          code: ErrorCode.ROLLOVER_ALREADY_EXECUTED,
+          message: `Target academic term "${toTerm.code}" is already active and current`,
+        });
+      }
+
+      if (fromTerm) {
+        const lockedFromTerm = await tx.academicTerm.findUnique({
+          where: { id: fromTerm.id },
+        });
+        if (!lockedFromTerm || lockedFromTerm.status === TermStatus.ARCHIVED) {
+          throw new ConflictException({
+            code: ErrorCode.ROLLOVER_ALREADY_EXECUTED,
+            message: `Outgoing academic term "${fromTerm.code}" is already archived`,
+          });
+        }
+      }
+
       let outgoingRolesClosedCount = 0;
       let graduatingMembersCount = 0;
       let tasksArchivedCount = 0;
       let snapshotId: string | null = null;
 
-      // A. If an outgoing term exists, close it and capture historical snapshot
+      // A. If an outgoing term exists, close it and capture historical snapshot (TASK-036 / F26)
       if (fromTerm) {
-        // Close active role assignments by setting termEnd = now
+        // Close active role assignments belonging to the outgoing term (termStart <= fromTerm.endDate)
         // Exclude system administrators and permanent faculty advisors from tenure termination
         const rolesToExclude = await tx.role.findMany({
           where: { code: { in: [RoleCode.ADMIN, RoleCode.FACULTY] } },
@@ -452,21 +589,36 @@ export class RolloverService {
         });
         const excludedRoleIds = rolesToExclude.map((r) => r.id);
 
-        const closedRoles = await tx.roleAssignment.updateMany({
-          where: {
-            roleId: { notIn: excludedRoleIds },
-            OR: [{ termEnd: null }, { termEnd: { gt: now } }],
-          },
-          data: {
-            termEnd: now,
-          },
-        });
-        outgoingRolesClosedCount = closedRoles.count;
+        const outgoingRoleIds = (
+          await tx.roleAssignment.findMany({
+            where: {
+              roleId: { notIn: excludedRoleIds },
+              termStart: { lte: fromTerm.endDate },
+              OR: [{ termEnd: null }, { termEnd: { gt: now } }],
+            },
+            select: { id: true },
+          })
+        ).map((r) => r.id);
 
-        // Transition graduating students (year >= 4) to alumnus status
+        if (outgoingRoleIds.length > 0) {
+          const closedRoles = await tx.roleAssignment.updateMany({
+            where: {
+              id: { in: outgoingRoleIds },
+            },
+            data: {
+              termEnd: now,
+            },
+          });
+          outgoingRolesClosedCount = closedRoles.count;
+        }
+
+        // Transition graduating students (year >= 4 in outgoing academicYear) to alumnus status
         if (params.transitionGraduatingMembers) {
           const graduatingRosters = await tx.rosterEntry.findMany({
-            where: { year: { gte: 4 } },
+            where: {
+              academicYear: fromTerm.code,
+              year: { gte: 4 },
+            },
           });
           const graduatingEnrollments = graduatingRosters.map((r) => r.enrollmentNo);
 
@@ -484,17 +636,33 @@ export class RolloverService {
           }
         }
 
-        // Archive open tasks from outgoing term
+        // Archive open tasks strictly belonging to the outgoing term
         if (params.archiveOpenTasks) {
-          const openTasks = await tx.task.updateMany({
-            where: {
-              status: { in: ['todo', 'in_progress', 'in_review'] },
-            },
-            data: {
-              status: 'cancelled',
-            },
-          });
-          tasksArchivedCount = openTasks.count;
+          const openTaskIds = (
+            await tx.task.findMany({
+              where: {
+                status: { in: ['todo', 'in_progress', 'in_review'] },
+                createdAt: { lte: fromTerm.endDate },
+                OR: [
+                  { eventId: null },
+                  { event: { startsAt: { lte: fromTerm.endDate } } },
+                ],
+              },
+              select: { id: true },
+            })
+          ).map((t) => t.id);
+
+          if (openTaskIds.length > 0) {
+            const openTasks = await tx.task.updateMany({
+              where: {
+                id: { in: openTaskIds },
+              },
+              data: {
+                status: 'cancelled',
+              },
+            });
+            tasksArchivedCount = openTasks.count;
+          }
         }
 
         // Capture historical term snapshot

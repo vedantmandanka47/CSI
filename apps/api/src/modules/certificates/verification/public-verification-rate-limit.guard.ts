@@ -13,7 +13,7 @@ export class PublicVerificationRateLimitGuard implements CanActivate {
 
   constructor(private readonly rateLimiter: RateLimiterService) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const http = context.switchToHttp();
     const req = http.getRequest<Request>();
     const res = http.getResponse<Response>();
@@ -22,7 +22,7 @@ export class PublicVerificationRateLimitGuard implements CanActivate {
     const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
 
     // AUD-ARCH-02: Delegate sliding window enforcement and headers to centralized RateLimiterService
-    this.rateLimiter.assertLimitWithHeaders(
+    await this.rateLimiter.assertLimitWithHeaders(
       `public-verification:${clientIp}`,
       this.maxRequests,
       this.windowMs,

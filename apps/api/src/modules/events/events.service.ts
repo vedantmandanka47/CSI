@@ -14,6 +14,7 @@ import {
   RegistrationResponse,
   EventState,
   RegistrationStatus,
+  SEAT_CONSUMING_STATUSES,
   ErrorCode,
   CreateEventInput,
   CreateEventRawInput,
@@ -28,29 +29,39 @@ interface LockedEventRow {
   state: string;
   registration_opens_at: Date | null;
   registration_closes_at: Date | null;
-  starts_at?: Date;
-  ends_at?: Date;
+  starts_at?: Date | null;
+  ends_at?: Date | null;
+}
+
+function acceptsRegistration(state: string) {
+  return state === EventState.REGISTRATION_OPEN || state === EventState.PUBLISHED || state === EventState.LIVE;
 }
 
 function registrationOpen(
   event: { state: string; endsAt: Date; registrationOpensAt: Date | null; registrationClosesAt: Date | null },
   now: Date,
 ) {
-  return (event.state === EventState.REGISTRATION_OPEN || event.state === EventState.PUBLISHED)
+  return acceptsRegistration(event.state)
     && event.endsAt > now
     && (!event.registrationOpensAt || event.registrationOpensAt <= now)
     && (!event.registrationClosesAt || event.registrationClosesAt >= now);
 }
 
 function assertRegistrationOpen(event: LockedEventRow, now: Date) {
-  if (event.state === EventState.CANCELLED || event.state === EventState.DRAFT) {
+  if (!acceptsRegistration(event.state)) {
     throw new BadRequestException({
       code: ErrorCode.EVENT_NOT_LIVE,
       message: 'Registrations are not accepted for this event.',
     });
   }
+  if (!event.ends_at || event.ends_at <= now) {
+    throw new BadRequestException({
+      code: ErrorCode.EVENT_NOT_LIVE,
+      message: 'This event has already ended.',
+    });
+  }
 
-  if (!event.ends_at || !registrationOpen({
+  if (!registrationOpen({
     state: event.state,
     endsAt: event.ends_at,
     registrationOpensAt: event.registration_opens_at,
@@ -68,11 +79,13 @@ function assertRegistrationOpen(event: LockedEventRow, now: Date) {
 interface WaitlistMemberRow {
   id: string;
   user_id: string;
+  registered_at?: Date | string;
 }
 
 interface WaitlistGuestRow {
   id: string;
   email: string;
+  created_at?: Date | string;
 }
 
 interface CalendarEventItem {
@@ -149,8 +162,8 @@ export class EventsService {
           venue: true,
           _count: {
             select: {
-              registrations: { where: { status: RegistrationStatus.REGISTERED } },
-              guests: { where: { status: RegistrationStatus.REGISTERED } },
+              registrations: { where: { status: { in: [...SEAT_CONSUMING_STATUSES] } } },
+              guests: { where: { status: { in: [...SEAT_CONSUMING_STATUSES] } } },
             },
           },
         },
@@ -222,8 +235,8 @@ export class EventsService {
         venue: true,
         _count: {
           select: {
-            registrations: { where: { status: RegistrationStatus.REGISTERED } },
-            guests: { where: { status: RegistrationStatus.REGISTERED } },
+            registrations: { where: { status: { in: [...SEAT_CONSUMING_STATUSES] } } },
+            guests: { where: { status: { in: [...SEAT_CONSUMING_STATUSES] } } },
           },
         },
       },
@@ -336,14 +349,20 @@ export class EventsService {
             message: 'You are already on the waitlist for this event.',
           });
         }
+        if (existing.status === RegistrationStatus.ATTENDED) {
+          throw new ConflictException({
+            code: ErrorCode.ALREADY_ATTENDED,
+            message: 'You have already attended this event and cannot re-register.',
+          });
+        }
       }
 
       // 3. Count active registrations under lock
       const memberCount = await tx.registration.count({
-        where: { eventId, status: RegistrationStatus.REGISTERED },
+        where: { eventId, status: { in: [...SEAT_CONSUMING_STATUSES] } },
       });
       const guestCount = await tx.eventGuest.count({
-        where: { eventId, status: RegistrationStatus.REGISTERED },
+        where: { eventId, status: { in: [...SEAT_CONSUMING_STATUSES] } },
       });
       const totalRegistered = memberCount + guestCount;
 
@@ -447,10 +466,10 @@ export class EventsService {
 
       // Count active registrations
       const memberCount = await tx.registration.count({
-        where: { eventId, status: RegistrationStatus.REGISTERED },
+        where: { eventId, status: { in: [...SEAT_CONSUMING_STATUSES] } },
       });
       const guestCount = await tx.eventGuest.count({
-        where: { eventId, status: RegistrationStatus.REGISTERED },
+        where: { eventId, status: { in: [...SEAT_CONSUMING_STATUSES] } },
       });
       const totalRegistered = memberCount + guestCount;
 
@@ -500,7 +519,12 @@ export class EventsService {
   }
 
   /**
-   * Cancel authenticated member registration and automatically promote earliest waitlisted attendee (INT-05).
+   * Cancel authenticated member registration and automatically promote earliest waitlisted attendee (INT-05, F13).
+   *
+   * Waitlist Promotion Policy: Chronological FIFO Across All Attendees.
+   * Under the event row lock, retrieves the earliest candidate from both the member and guest waitlists.
+   * Promotes whichever attendee queued earliest (comparing member registered_at vs guest created_at).
+   * In the event of an exact timestamp tie, institutional members receive priority.
    */
   async cancelRegistration(eventId: string, userId: string): Promise<{ message: string; promoted_waitlist_id?: string }> {
     return this.prisma.$transaction(async (tx) => {
@@ -528,6 +552,13 @@ export class EventsService {
         });
       }
 
+      if (existing.status === RegistrationStatus.ATTENDED) {
+        throw new BadRequestException({
+          code: ErrorCode.CANNOT_CANCEL_ATTENDED,
+          message: 'Cannot cancel a registration that has already been marked as attended.',
+        });
+      }
+
       const wasRegistered = existing.status === RegistrationStatus.REGISTERED;
 
       // Update to cancelled
@@ -541,18 +572,57 @@ export class EventsService {
 
       let promotedId: string | undefined;
 
-      // If they held a registered seat, promote the earliest waitlist member or guest
+      // If they held a registered seat, promote the earliest waitlisted attendee (FIFO policy across pools)
       if (wasRegistered) {
+        // Query earliest waitlisted member
         const earliestWaitlistedMember = (await tx.$queryRaw`
-          SELECT id, user_id FROM registrations
+          SELECT id, user_id, registered_at FROM registrations
           WHERE event_id = ${eventId}::uuid AND status = 'waitlisted'
           ORDER BY registered_at ASC
           LIMIT 1
           FOR UPDATE;
         `) as WaitlistMemberRow[];
 
-        if (earliestWaitlistedMember && earliestWaitlistedMember.length > 0) {
-          const waitlistMember = earliestWaitlistedMember[0]!;
+        // Query earliest waitlisted guest
+        const earliestWaitlistedGuest = (await tx.$queryRaw`
+          SELECT id, email, created_at FROM event_guests
+          WHERE event_id = ${eventId}::uuid AND status = 'waitlisted'
+          ORDER BY created_at ASC
+          LIMIT 1
+          FOR UPDATE;
+        `) as WaitlistGuestRow[];
+
+        const waitlistMember = earliestWaitlistedMember?.[0];
+        const waitlistGuest = earliestWaitlistedGuest?.[0];
+
+        // Determine chronological promotion winner (FIFO across both pools)
+        // Tie-breaker: Institutional member takes precedence if timestamps are identical
+        let promoteGuest = false;
+        if (waitlistMember && waitlistGuest) {
+          const memberTime = waitlistMember.registered_at ? new Date(waitlistMember.registered_at).getTime() : 0;
+          const guestTime = waitlistGuest.created_at ? new Date(waitlistGuest.created_at).getTime() : 0;
+          promoteGuest = guestTime < memberTime;
+        } else if (!waitlistMember && waitlistGuest) {
+          promoteGuest = true;
+        }
+
+        if (promoteGuest && waitlistGuest) {
+          await tx.eventGuest.update({
+            where: { id: waitlistGuest.id },
+            data: { status: RegistrationStatus.REGISTERED },
+          });
+          promotedId = waitlistGuest.id;
+
+          await tx.auditLog.create({
+            data: {
+              actorId: null,
+              action: 'WAITLIST_PROMOTED_GUEST',
+              targetType: 'event_guest',
+              targetId: waitlistGuest.id,
+              afterJson: { event_id: eventId, email: waitlistGuest.email },
+            },
+          });
+        } else if (waitlistMember) {
           await tx.registration.update({
             where: { id: waitlistMember.id },
             data: { status: RegistrationStatus.REGISTERED },
@@ -568,34 +638,6 @@ export class EventsService {
               afterJson: { event_id: eventId, user_id: waitlistMember.user_id },
             },
           });
-        } else {
-          // Check for waitlisted guests
-          const earliestWaitlistedGuest = (await tx.$queryRaw`
-            SELECT id, email FROM event_guests
-            WHERE event_id = ${eventId}::uuid AND status = 'waitlisted'
-            ORDER BY created_at ASC
-            LIMIT 1
-            FOR UPDATE;
-          `) as WaitlistGuestRow[];
-
-          if (earliestWaitlistedGuest && earliestWaitlistedGuest.length > 0) {
-            const waitlistGuest = earliestWaitlistedGuest[0]!;
-            await tx.eventGuest.update({
-              where: { id: waitlistGuest.id },
-              data: { status: RegistrationStatus.REGISTERED },
-            });
-            promotedId = waitlistGuest.id;
-
-            await tx.auditLog.create({
-              data: {
-                actorId: null,
-                action: 'WAITLIST_PROMOTED_GUEST',
-                targetType: 'event_guest',
-                targetId: waitlistGuest.id,
-                afterJson: { event_id: eventId, email: waitlistGuest.email },
-              },
-            });
-          }
         }
       }
 
@@ -779,38 +821,42 @@ export class EventsService {
     }
 
     try {
-      const event = await this.prisma.event.create({
-        data: {
-          slug: input.slug,
-          title: input.title,
-          description: input.description,
-          category: input.category || 'workshop',
-          venueId: input.venue_id || null,
-          startsAt,
-          endsAt,
-          registrationOpensAt: input.registration_opens_at ? new Date(input.registration_opens_at) : null,
-          registrationClosesAt: input.registration_closes_at ? new Date(input.registration_closes_at) : null,
-          capacity: eventCapacity,
-          state: input.state || EventState.DRAFT,
-          posterUrl: input.poster_url || null,
-          certificateTemplateId: input.certificate_template_id || null,
-        },
-      });
-
-      await this.prisma.auditLog.create({
-        data: {
-          actorId,
-          action: 'EVENT_CREATED',
-          targetType: 'event',
-          targetId: event.id,
-          afterJson: {
-            slug: event.slug,
-            title: event.title,
-            venue_id: event.venueId,
-            starts_at: event.startsAt.toISOString(),
-            ends_at: event.endsAt.toISOString(),
+      const event = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.event.create({
+          data: {
+            slug: input.slug,
+            title: input.title,
+            description: input.description,
+            category: input.category || 'workshop',
+            venueId: input.venue_id || null,
+            startsAt,
+            endsAt,
+            registrationOpensAt: input.registration_opens_at ? new Date(input.registration_opens_at) : null,
+            registrationClosesAt: input.registration_closes_at ? new Date(input.registration_closes_at) : null,
+            capacity: eventCapacity,
+            state: input.state || EventState.DRAFT,
+            posterUrl: input.poster_url || null,
+            certificateTemplateId: input.certificate_template_id || null,
           },
-        },
+        });
+
+        await tx.auditLog.create({
+          data: {
+            actorId,
+            action: 'EVENT_CREATED',
+            targetType: 'event',
+            targetId: created.id,
+            afterJson: {
+              slug: created.slug,
+              title: created.title,
+              venue_id: created.venueId,
+              starts_at: created.startsAt.toISOString(),
+              ends_at: created.endsAt.toISOString(),
+            },
+          },
+        });
+
+        return created;
       });
 
       return event;
@@ -892,50 +938,54 @@ export class EventsService {
     }
 
     try {
-      const updated = await this.prisma.event.update({
-        where: { id },
-        data: {
-          slug: input.slug,
-          title: input.title,
-          description: input.description,
-          category: input.category,
-          venueId: input.venue_id,
-          startsAt: input.starts_at ? new Date(input.starts_at) : undefined,
-          endsAt: input.ends_at ? new Date(input.ends_at) : undefined,
-          registrationOpensAt: input.registration_opens_at !== undefined
-            ? input.registration_opens_at ? new Date(input.registration_opens_at) : null
-            : undefined,
-          registrationClosesAt: input.registration_closes_at !== undefined
-            ? input.registration_closes_at ? new Date(input.registration_closes_at) : null
-            : undefined,
-          capacity: input.capacity,
-          state: input.state,
-          posterUrl: input.poster_url,
-          certificateTemplateId: input.certificate_template_id,
-        },
-      });
+      const updated = await this.prisma.$transaction(async (tx) => {
+        const saved = await tx.event.update({
+          where: { id },
+          data: {
+            slug: input.slug,
+            title: input.title,
+            description: input.description,
+            category: input.category,
+            venueId: input.venue_id,
+            startsAt: input.starts_at ? new Date(input.starts_at) : undefined,
+            endsAt: input.ends_at ? new Date(input.ends_at) : undefined,
+            registrationOpensAt: input.registration_opens_at !== undefined
+              ? input.registration_opens_at ? new Date(input.registration_opens_at) : null
+              : undefined,
+            registrationClosesAt: input.registration_closes_at !== undefined
+              ? input.registration_closes_at ? new Date(input.registration_closes_at) : null
+              : undefined,
+            capacity: input.capacity,
+            state: input.state,
+            posterUrl: input.poster_url,
+            certificateTemplateId: input.certificate_template_id,
+          },
+        });
 
-      await this.prisma.auditLog.create({
-        data: {
-          actorId,
-          action: 'EVENT_UPDATED',
-          targetType: 'event',
-          targetId: id,
-          beforeJson: {
-            title: existing.title,
-            venue_id: existing.venueId,
-            starts_at: existing.startsAt.toISOString(),
-            ends_at: existing.endsAt.toISOString(),
-            state: existing.state,
+        await tx.auditLog.create({
+          data: {
+            actorId,
+            action: 'EVENT_UPDATED',
+            targetType: 'event',
+            targetId: id,
+            beforeJson: {
+              title: existing.title,
+              venue_id: existing.venueId,
+              starts_at: existing.startsAt.toISOString(),
+              ends_at: existing.endsAt.toISOString(),
+              state: existing.state,
+            },
+            afterJson: {
+              title: saved.title,
+              venue_id: saved.venueId,
+              starts_at: saved.startsAt.toISOString(),
+              ends_at: saved.endsAt.toISOString(),
+              state: saved.state,
+            },
           },
-          afterJson: {
-            title: updated.title,
-            venue_id: updated.venueId,
-            starts_at: updated.startsAt.toISOString(),
-            ends_at: updated.endsAt.toISOString(),
-            state: updated.state,
-          },
-        },
+        });
+
+        return saved;
       });
 
       return updated;

@@ -11,9 +11,10 @@ import {
 import { Request } from 'express';
 import { IdCardService } from './id-card.service.js';
 import { CurrentUser, PermissionCode, VerifyQrPassSchema } from '@csi/shared';
-import { RequirePermission, ReqUser } from '../../common/decorators/index.js';
+import { RequirePermission, ReqUser, NoStore } from '../../common/decorators/index.js';
 import { RateLimiterService } from '../../common/services/rate-limiter.service.js';
 
+@NoStore()
 @Controller('id-card')
 export class IdCardController {
   constructor(
@@ -27,7 +28,7 @@ export class IdCardController {
   @Get('me')
   @RequirePermission(PermissionCode.SELF_IDCARD)
   async getIdCard(@ReqUser() currentUser: CurrentUser) {
-    this.rateLimiter.assertLimit(`id-card:${currentUser.id}`, 30, 60 * 1000);
+    await this.rateLimiter.assertLimit(`id-card:${currentUser.id}`, 30, 60 * 1000);
     const data = await this.idCardService.getIdCard(currentUser.id);
     return { data };
   }
@@ -40,7 +41,7 @@ export class IdCardController {
   @HttpCode(HttpStatus.OK)
   async verifyQrPass(@Body() rawBody: unknown, @Req() req: Request) {
     const ip = req.ip || 'unknown-ip';
-    this.rateLimiter.assertLimit(`verify-qr-pass:${ip}`, 60, 60 * 1000);
+    await this.rateLimiter.assertLimit(`verify-qr-pass:${ip}`, 60, 60 * 1000);
 
     const parseResult = VerifyQrPassSchema.safeParse(rawBody);
     if (!parseResult.success) {
@@ -51,7 +52,9 @@ export class IdCardController {
       });
     }
 
-    const data = await this.idCardService.verifyQrPass(parseResult.data.token);
+    const data = await this.idCardService.verifyQrPass(parseResult.data.token, {
+      captureTimestamp: parseResult.data.capture_timestamp,
+    });
     return { data };
   }
 }

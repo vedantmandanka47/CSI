@@ -2,7 +2,7 @@ import { Card } from '@/components/ui/card';
 
 interface MetricItem {
   label: string;
-  value: number;
+  value: number | null;
   suffix?: string;
   description?: string;
 }
@@ -17,8 +17,14 @@ export function Counter({ metrics }: CounterProps) {
       {metrics.map((item) => (
         <Card key={item.label} className="text-center">
           <div className="font-display text-3xl font-bold tracking-tight text-text">
-            {item.value}
-            {item.suffix}
+            {item.value !== null ? (
+              <>
+                {item.value}
+                {item.suffix}
+              </>
+            ) : (
+              <span className="text-lg text-text-muted">Temporarily unavailable</span>
+            )}
           </div>
           <div className="mt-1 text-xs font-semibold uppercase tracking-wider text-primary">
             {item.label}

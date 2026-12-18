@@ -53,9 +53,11 @@ Thumbs.db
 tmp/
 scratch/
 
-#Documentation
-docs/
-
 # Browser test artifacts
 /test-results/
 /playwright-report/
+# Documentation (preserve tracked docs/, ignore scratch reports)
+*.docx
+Phase 1 report.txt
+SKILL (1).md
+gitdiff.md
