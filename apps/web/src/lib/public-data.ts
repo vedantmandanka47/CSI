@@ -12,9 +12,12 @@ export function parsePublicStatus(payload: unknown, now = Date.now()) {
   const result = publicStatusResponseSchema.safeParse(payload);
   if (!result.success) return null;
   const { aggregates, membership_drive: drive } = result.data;
-  const open = drive.is_open && !!drive.opens_at && !!drive.closes_at &&
-    Date.parse(drive.opens_at) <= now && now <= Date.parse(drive.closes_at);
+  const opensAt = Date.parse(drive.opens_at ?? '');
+  const closesAt = Date.parse(drive.closes_at ?? '');
+  const open = drive.is_open && opensAt <= now && now <= closesAt;
+  const refreshAt = opensAt > now ? opensAt : open ? closesAt + 1 : null;
   return {
+    refreshAt,
     open,
     message: open ? drive.message : 'Membership enrollment is closed.',
     metrics: [

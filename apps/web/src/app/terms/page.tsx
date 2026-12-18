@@ -1,10 +1,12 @@
+import { publicMetadata } from '@/lib/site-metadata';
 import React from 'react';
 import Link from 'next/link';
 
-export const metadata = {
-  title: 'Terms of Use — CSI GCET SB',
-  description: 'Terms of use and institutional code of conduct for the Computer Society of India GCET Student Branch platform.',
-};
+export const metadata = publicMetadata(
+  '/terms',
+  'Terms of Use — CSI GCET SB',
+  'Terms of use and institutional code of conduct for the Computer Society of India GCET Student Branch platform.',
+);
 
 export default function TermsPage() {
   return (

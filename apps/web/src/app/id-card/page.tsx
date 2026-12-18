@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import QRCode from 'qrcode';
+import Image from 'next/image';
 import { SingleIdCardResponseSchema } from '@csi/shared';
 import { MemberPage } from '@/components/member/member-page';
 import { Badge } from '@/components/ui/badge';
@@ -19,7 +19,9 @@ async function loadCard(signal: AbortSignal) {
   const { qr_token, ...profile } = data;
   const qr =
     membershipState(profile.status, profile.valid_until) === 'active'
-      ? await QRCode.toDataURL(qr_token, { scale: 8, margin: 4, errorCorrectionLevel: 'M' })
+      ? await (
+          await import('qrcode')
+        ).default.toDataURL(qr_token, { scale: 8, margin: 4, errorCorrectionLevel: 'M' })
       : null;
   return { profile, qr, refreshAt };
 }
@@ -68,12 +70,13 @@ function Pass({
         </p>
       </div>
       {now < refreshAt && (
-        <img
+        <Image
+          unoptimized
           src={qr}
           alt="Rotating membership QR code for attendance"
-          width="336"
-          height="336"
-          className="mx-auto aspect-square w-full max-w-[336px]"
+          width={336}
+          height={336}
+          className="mx-auto h-auto aspect-square w-full max-w-[336px]"
         />
       )}
       <p className="text-sm text-text-muted">

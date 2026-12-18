@@ -13,19 +13,19 @@ const robotoMono = Roboto_Mono({
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ['latin'],
-  weight: ['500', '600', '700'],
   display: 'swap',
   variable: '--font-space-grotesk',
 });
 
 const dmSans = DM_Sans({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
   display: 'swap',
   variable: '--font-dm-sans',
 });
 
 export const metadata: Metadata = {
+  // Only explicitly public routes opt in to indexing. Never publish credential URLs.
+  robots: { index: false, follow: false },
   title: 'CSI GCET SB — Computer Society of India GCET Student Branch',
   description: 'Official web platform of Computer Society of India Student Branch at GCET.',
 };

@@ -1,10 +1,12 @@
+import { publicMetadata } from '@/lib/site-metadata';
 import React from 'react';
 import Link from 'next/link';
 
-export const metadata = {
-  title: 'Data Protection & Privacy — CSI GCET SB',
-  description: 'Data protection and student privacy governance of the Computer Society of India GCET Student Branch.',
-};
+export const metadata = publicMetadata(
+  '/privacy',
+  'Data Protection & Privacy — CSI GCET SB',
+  'Data protection and student privacy governance of the Computer Society of India GCET Student Branch.',
+);
 
 export default function PrivacyPage() {
   return (

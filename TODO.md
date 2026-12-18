@@ -3,7 +3,7 @@
 **Planning baseline · 18 December 2026**
 Branch `feat/frontend-updates` at `d0f4561` · local main `df899ba` · 5 frontend commits · 50 reachable commits · 27 page routes · 18 API module directories
 
-**Next work** — Phases 0–7 are committed. Phase 8 covers cleanup, performance and tooling. Confirm production email delivery before release.
+**Next work** — Phases 0–8 are committed. Phase 9 adds regression coverage. Confirm production email delivery before release.
 
 Use this file to track each phase. Check an item only after verifying it. Add the commit, test results and any limitations to the [evidence log](#evidence-log). For failed checks, record the route, user role, reproduction steps and expected behavior. Keep credentials, tokens and personal data out of evidence.
 
@@ -143,7 +143,8 @@ Use this file to track each phase. Check an item only after verifying it. Add th
 | 4 | `cb98ac5` | Authentication, single-use email links and recovery |
 | 5 | `6360d1f` | Member records, attendance scanner, offline sync and public verification |
 | 6 | `4735eba` | Administration, term rollover and committee workspace workflows |
-| 7 | This revision | Keyboard navigation, page landmarks, contrast and responsive review |
+| 7 | `027c5d3` | Keyboard navigation, page landmarks, contrast and responsive review |
+| 8 | This revision | Landing cleanup, request freshness, metadata, bundles and Next.js lint rules |
 
 ## Phase 3 — Homepage and public pages · P1
 
@@ -244,15 +245,53 @@ Use this file to track each phase. Check an item only after verifying it. Add th
 
 ## Phase 8 — Cleanup, performance and tooling · P2
 
-- [ ] Check imports and behavior before removing landing `thread.tsx`, `hero-illustration.tsx`, `hero-headline.tsx`, `auth-action.tsx` and `timeline.tsx`. Migrate useful signed-in actions first.
-- [ ] Preserve used HeroLattice, Counter and FAQ behavior. Remove unused imports, styles, duplicates and dependencies only after repository-wide reference checks.
-- [ ] Record production route bundle sizes before migration and compare afterward. Investigate increases, unnecessary client boundaries and duplicate event requests.
-- [ ] Preserve server rendering for static content. Review cache freshness around drive deadlines. Verify image sizes, font loading, layout stability, hydration and animation cost.
-- [ ] Verify page metadata, canonical URLs, organization structured data, social previews and private-page indexing behavior. Remove obsolete academic-year references.
-- [ ] Replace deprecated `next lint` with the ESLint CLI. Ensure Next.js rules run and root and workspace checks agree.
+- [x] Check imports and behavior before removing landing `thread.tsx`, `hero-illustration.tsx`, `hero-headline.tsx`, `auth-action.tsx` and `timeline.tsx`. Migrate useful signed-in actions first.
+- [x] Preserve used HeroLattice, Counter and FAQ behavior. Remove unused imports, styles, duplicates and dependencies only after repository-wide reference checks.
+- [x] Record production route bundle sizes before migration and compare afterward. Investigate increases, unnecessary client boundaries and duplicate event requests.
+- [x] Preserve server rendering for static content. Review cache freshness around drive deadlines. Verify image sizes, font loading, layout stability, hydration and animation cost.
+- [x] Verify page metadata, canonical URLs, organization structured data, social previews and private-page indexing behavior. Remove obsolete academic-year references.
+- [x] Replace deprecated `next lint` with the ESLint CLI. Ensure Next.js rules run and root and workspace checks agree.
 - [x] Add checks for readable text below 12px and decorative shadows or blur. Test positive and negative examples, retain accessible focus styling and wire checks into CI.
 
 **Exit criterion** — No unintended legacy styles, unused implementations or unexplained performance regressions remain.
+
+### Phase 8 production bundle comparison
+
+Next.js 15.5.28 production builds on the same machine, before and after Phase 8. Sizes are rounded by Next.js. First load includes shared code and excludes deferred chunks.
+
+| Route | Route JS before | Route JS after | First load before | First load after |
+| --- | ---: | ---: | ---: | ---: |
+| `/` | 3.32 kB | 3.82 kB | 110 kB | 110 kB |
+| `/about` | 162 B | 162 B | 106 kB | 106 kB |
+| `/admin/attendance` | 3.75 kB | 3.75 kB | 139 kB | 139 kB |
+| `/admin/drives` | 2.55 kB | 2.55 kB | 137 kB | 137 kB |
+| `/admin/members` | 2.91 kB | 2.91 kB | 138 kB | 138 kB |
+| `/admin/terms` | 5.43 kB | 5.43 kB | 140 kB | 140 kB |
+| `/admin/venues` | 4.5 kB | 4.5 kB | 139 kB | 139 kB |
+| `/dashboard` | 5.87 kB | 5.87 kB | 136 kB | 136 kB |
+| `/events` | 4.01 kB | 4.01 kB | 114 kB | 114 kB |
+| `/events/[slug]` | 4.62 kB | 4.73 kB | 138 kB | 139 kB |
+| `/forgot-password` | 1.48 kB | 1.48 kB | 117 kB | 117 kB |
+| `/health` | 1.08 kB | 1.08 kB | 136 kB | 136 kB |
+| `/id-card` | 14.3 kB | 5.51 kB | 144 kB | 141 kB |
+| `/login` | 3.42 kB | 3.42 kB | 119 kB | 119 kB |
+| `/passport` | 6.63 kB | 6.63 kB | 137 kB | 137 kB |
+| `/privacy` | 173 B | 173 B | 106 kB | 107 kB |
+| `/register` | 4.09 kB | 4.09 kB | 143 kB | 143 kB |
+| `/reset-password` | 3.13 kB | 3.13 kB | 142 kB | 142 kB |
+| `/scanner` | 9 kB | 9 kB | 139 kB | 139 kB |
+| `/team` | 173 B | 173 B | 106 kB | 107 kB |
+| `/terms` | 173 B | 173 B | 106 kB | 107 kB |
+| `/verify` | 3.61 kB | 3.62 kB | 134 kB | 134 kB |
+| `/verify-email` | 2.87 kB | 2.87 kB | 118 kB | 119 kB |
+| `/verify/[code]` | 133 B | 133 B | 135 kB | 135 kB |
+| `/verify/passport/[code]` | 133 B | 133 B | 135 kB | 135 kB |
+| `/workspaces` | 1.49 kB | 1.49 kB | 136 kB | 136 kB |
+| `/workspaces/[code]` | 6.46 kB | 6.46 kB | 141 kB | 141 kB |
+
+- The home route adds a timer and shared status for enrollment changes. It keeps the activity cards, counter, FAQ and lattice server-rendered. The ID card loads QR generation only for an active membership.
+- Event details now cancel abandoned requests and skip cached registration data. The verification form moved behind a server metadata entry point. The other small first-load differences come from shared chunks and rounding. The static team and policy entry points stayed at 173 bytes each.
+- The public site origin comes from `PUBLIC_APP_URL` at build time and runtime. Set both to the deployed HTTPS origin. The local test build uses localhost. Event previews use the slug to avoid a second request to the personalized event endpoint.
 
 ## Phase 9 — Regression coverage · P1–P2
 
@@ -357,4 +396,7 @@ Commit each phase separately as soon as its implementation and checks are comple
 | 2026-12-18 · Phase 7 | Responsive results | Tested 27 routes at 320, 360, 390, 768, 1024, 1280, 1440 and 1920px. Fixed crowded admin navigation at 1920px, event category contrast flagged at 360px, footer heading order and missing auth skips. Rechecked after fonts and layout settled. No page overflow, clipped actions or heading overlaps detected. Drive dialog fit all seven planned widths at 400px height. |
 | 2026-12-18 · Phase 7 | Keyboard and zoom | Checked skip targets, login and password visibility, invalid verification input and linked alert, compact menu focus exit and Escape, drive dialog containment and restoration, and keyboard scrolling of the membership table. Checked 83 tab stops at 320px with reduced motion across events, dashboard, registration, login and ID. At 200% Chromium zoom checked events, dashboard, ID, verification, login and registration. |
 | 2026-12-18 · Phase 7 | Regression checks | Passed web build, lint, typecheck, color, contrast, content, whitespace and 505 unit tests (333 API, 56 web, 116 shared). Added [landmark tests](tests/unit/web/landmarks.spec.ts). Actual screen-reader speech, physical devices and other browser engines remain unverified. This review does not certify WCAG conformance. |
+| 2026-12-18 · Phase 8 | Production build and checks | Passed typecheck, both lint commands, color, content, contrast, whitespace and 508 unit tests (333 API, 59 web, 116 shared). Both ESLint entry points enabled the same 21 Next rules and rejected an inline synchronous script fixture. Build warning resolved. |
+| 2026-12-18 · Phase 8 | Production Chromium with fixture APIs | Verified canonical, organization and social URLs, noindex on sensitive pages, guest and dashboard actions, QR rendering and FAQ state. The enrollment deadline fetched only status. Calendar and event detail each made one request per direct visit. Login uses a separate upcoming-event preview. Valid-looking missing event slugs still receive generic public metadata before the client learns of a 404. |
+| 2026-12-18 · Phase 8 | Layout stability | Kept the route Suspense boundary after a trial without it reproduced React 418. Final 30-load check across home, login, verification, terms and events saw no page errors or blank main content. The maximum sampled layout shift score was 0.021 in this run. Aligning event loading and error widths reduced the missing-event sample from 0.227 to 0.039. Checked three font resources on home and no ongoing home animation. These are local measurements. |
 | Pending | Integration and device checks | Deployed email delivery, complete browser matrix, repository E2E suite and release gates remain pending. |

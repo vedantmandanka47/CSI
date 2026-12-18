@@ -1,7 +1,3 @@
-'use client';
-
-import React from 'react';
-
 export function HeroLattice() {
   return (
     <div

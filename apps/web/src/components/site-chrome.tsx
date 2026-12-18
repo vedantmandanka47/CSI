@@ -13,6 +13,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
     (route) => pathname === route || pathname.startsWith(`${route}/`),
   );
 
+  // Keep streamed route content isolated from hydration of the shared chrome.
   const content = <React.Suspense fallback={null}>{children}</React.Suspense>;
 
   const skipLink = (
@@ -37,7 +38,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen flex-col">
       {skipLink}
       <Navbar />
-      <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 scroll-mt-20">
+      <main id="main-content" tabIndex={-1} className="min-h-[calc(100svh-4rem)] min-w-0 flex-1 scroll-mt-20">
         {content}
       </main>
       <Footer />

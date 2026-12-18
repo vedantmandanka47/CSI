@@ -39,6 +39,7 @@
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
+    "@next/eslint-plugin-next": "15.5.28",
     "concurrently": "9.1.2",
     "eslint": "9.39.5",
     "eslint-config-prettier": "10.1.1",

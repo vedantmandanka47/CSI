@@ -1,11 +1,13 @@
+import { publicMetadata } from '@/lib/site-metadata';
 import { CommitteeGrid } from '@/components/landing/committee-grid';
 import { Card } from '@/components/ui/card';
 import { SectionHeader } from '@/components/ui/section-header';
 
-export const metadata = {
-  title: 'Team and committees | CSI GCET SB',
-  description: 'Meet the student committees and faculty advisors behind CSI GCET events.',
-};
+export const metadata = publicMetadata(
+  '/team',
+  'Team and committees | CSI GCET SB',
+  'Meet the student committees and faculty advisors behind CSI GCET events.',
+);
 
 const faculty = [
   ['Student Branch Counselor', 'Guides the chapter, works with CSI Region III and reviews workshop plans and event certifications.'],

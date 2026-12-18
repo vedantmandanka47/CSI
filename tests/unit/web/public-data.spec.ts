@@ -47,6 +47,16 @@ describe('public status', () => {
     },
   );
 
+  it('refreshes scheduled and open drives at the next status change', () => {
+    const payload = { aggregates, membership_drive: drive };
+    const start = Date.parse(before);
+    const end = Date.parse(after);
+    expect(parsePublicStatus({ ...payload, membership_drive: { ...drive, is_open: false } }, start - 1)?.refreshAt).toBe(start);
+    expect(parsePublicStatus(payload, start)?.refreshAt).toBe(end + 1);
+    expect(parsePublicStatus(payload, end)?.open).toBe(true);
+    expect(parsePublicStatus(payload, end + 1)?.refreshAt).toBeNull();
+  });
+
   it('distinguishes unavailable data from an empty schedule', () => {
     expect(parsePublicStatus(null)).toBeNull();
     expect(parsePublicStatus({ aggregates })).toBeNull();

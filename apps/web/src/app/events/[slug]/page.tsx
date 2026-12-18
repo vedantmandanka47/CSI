@@ -46,25 +46,31 @@ export default function EventDetailPage() {
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const fetchEvent = useCallback(async () => {
+  const fetchEvent = useCallback(async (signal?: AbortSignal) => {
     if (!slug) return;
     setIsLoading(true);
     setFailed(false);
     setMissing(false);
 
     try {
-      const res = await apiClient.get<{ data: PublicEventDetail }>(`/events/${slug}`);
-      setEvent(res.data);
+      const res = await apiClient.get<{ data: PublicEventDetail }>(`/events/${encodeURIComponent(slug)}`, {
+        signal,
+        cache: 'no-store',
+      });
+      if (!signal?.aborted) setEvent(res.data);
     } catch (err: unknown) {
+      if (signal?.aborted) return;
       setMissing(err instanceof ApiError && err.status === 404);
       setFailed(true);
     } finally {
-      setIsLoading(false);
+      if (!signal?.aborted) setIsLoading(false);
     }
   }, [slug]);
 
   useEffect(() => {
-    void fetchEvent();
+    const controller = new AbortController();
+    void fetchEvent(controller.signal);
+    return () => controller.abort();
   }, [fetchEvent]);
 
   // Handle member registration
@@ -153,7 +159,7 @@ export default function EventDetailPage() {
 
   if (isLoading || checkingSession) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-16 text-center space-y-4">
+      <div role="status" className="mx-auto max-w-6xl px-4 py-16 text-center space-y-4">
         <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" aria-hidden="true" />
         <p className="text-sm text-text-muted">Loading event details...</p>
       </div>
@@ -162,7 +168,7 @@ export default function EventDetailPage() {
 
   if (failed || !event) {
     return (
-      <div className="mx-auto max-w-3xl space-y-4 px-4 py-16 text-center">
+      <div className="mx-auto max-w-6xl space-y-4 px-4 py-16 text-center">
         <h1 className="font-display text-2xl font-bold">{missing ? 'Event not found' : 'Event unavailable'}</h1>
         <p role="alert" className="text-sm text-text-muted">
           {missing ? 'Check the link or look for another event.' : 'We couldn’t load the event details. Please try again.'}

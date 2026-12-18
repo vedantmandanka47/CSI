@@ -51,56 +51,6 @@ body:has(dialog[open]) {
     padding: 24px;
     transition: border-color 150ms ease;
   }
-
-  .card-interactive:hover {
-    border-color: var(--color-border-strong);
-  }
-
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    border-radius: var(--radius-md);
-    border: 1.5px solid var(--color-control);
-    background-color: var(--color-surface);
-    color: var(--color-text);
-    font-weight: 600;
-    transition:
-      transform 150ms ease,
-      background-color 150ms ease,
-      border-color 150ms ease;
-  }
-
-  .btn:hover:not(:disabled) {
-    background-color: var(--color-surface-raised);
-  }
-
-  .btn:active:not(:disabled) {
-    transform: scale(0.99);
-  }
-
-  .btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  .btn--primary {
-    background-color: var(--color-primary);
-    color: var(--color-on-primary);
-    border-color: transparent;
-  }
-
-  .btn--primary:hover:not(:disabled) {
-    filter: brightness(0.95);
-    background-color: var(--color-primary);
-  }
-
-  .btn--accent {
-    background-color: var(--color-accent);
-    color: var(--color-on-accent);
-    border-color: transparent;
-  }
 }
 
 @keyframes auth-enter {
@@ -122,9 +72,5 @@ body:has(dialog[open]) {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-
-  .btn:active:not(:disabled) {
-    transform: none !important;
   }
 }

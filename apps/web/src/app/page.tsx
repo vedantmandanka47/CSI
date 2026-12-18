@@ -1,9 +1,10 @@
+import { publicMetadata, siteOrigin } from '@/lib/site-metadata';
 import React from 'react';
 import Link from 'next/link';
-import type { Metadata } from 'next';
-import { AuthAwareAction } from '@/components/landing/auth-action';
-import { landingContent } from '@/content/landing';
+import { AccountActions } from '@/components/auth/account-actions';
+import { activities } from '@/content/landing';
 import { HeroLattice } from '@/components/landing/hero-lattice';
+import { DriveProvider, DriveLabel, DriveDetails } from '@/components/landing/drive-status';
 import { Counter } from '@/components/landing/counter';
 import { FaqSection } from '@/components/landing/faq-section';
 import { Card } from '@/components/ui/card';
@@ -15,11 +16,11 @@ import { parsePublicStatus, parseUpcomingEvents } from '@/lib/public-data';
 
 const activityIcons = { workshops: Code2, sprints: Trophy, keynotes: Mic2, credentials: Award };
 
-export const metadata: Metadata = {
-  title: 'CSI GCET SB — Computer Society of India GCET Student Branch',
-  description:
-    'Official web platform of Computer Society of India Student Branch at G H Patel College of Engineering & Technology, Vallabh Vidyanagar.',
-};
+export const metadata = publicMetadata(
+  '/',
+  'CSI GCET SB — Computer Society of India GCET Student Branch',
+  'Official web platform of Computer Society of India Student Branch at G H Patel College of Engineering & Technology, Vallabh Vidyanagar.',
+);
 
 async function getPublicData(path: string): Promise<unknown> {
   const apiUrl = process.env.API_INTERNAL_URL || 'http://localhost:4000';
@@ -47,8 +48,8 @@ export default async function HomePage() {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: 'Computer Society of India - GCET Student Branch',
-    url: 'https://csi.gcet.ac.in',
-    logo: 'https://csi.gcet.ac.in/brand/csi-logo.png',
+    url: siteOrigin,
+    logo: new URL('/brand/csi-logo.png', siteOrigin).href,
     address: {
       '@type': 'PostalAddress',
       addressLocality: 'Vallabh Vidyanagar',
@@ -59,7 +60,7 @@ export default async function HomePage() {
   };
 
   return (
-    <>
+    <DriveProvider initial={status}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -75,19 +76,7 @@ export default async function HomePage() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
               <div className="lg:col-span-7 space-y-6 text-left">
-                {/* Small Mono Status Line */}
-                <div className="inline-flex items-center gap-2 font-mono text-xs font-medium uppercase tracking-wider text-text-muted">
-                  <span
-                    className={`h-2 w-2 rounded-full ${
-                      status?.open ? 'bg-success' : 'bg-primary'
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <span>
-                    {status ? (status.open ? 'Membership enrollment open' : 'Membership enrollment closed')
-                      : 'Membership status unavailable'}
-                  </span>
-                </div>
+                <DriveLabel />
 
                 {/* Student-Voice Headline */}
                 <h1 className="font-display text-4xl font-bold tracking-tight text-text sm:text-5xl lg:text-6xl leading-[1.08]">
@@ -101,7 +90,7 @@ export default async function HomePage() {
                   and peer engineering sessions across CE and IT.
                 </p>
 
-                <AuthAwareAction />
+                <AccountActions />
               </div>
 
               {/* Right Column: Live Next Event Card */}
@@ -148,8 +137,8 @@ export default async function HomePage() {
           <section id="activities" className="space-y-7 py-12 sm:py-16">
             <SectionHeader title="What members can do" />
             <div className="grid gap-5 sm:grid-cols-2">
-              {landingContent.activities.items.map((activity) => {
-                const Icon = activityIcons[activity.id as keyof typeof activityIcons] ?? Code2;
+              {activities.map((activity) => {
+                const Icon = activityIcons[activity.id];
                 return (
                   <Card key={activity.id} className="space-y-3">
                     <h3 className="flex items-center gap-3 font-display text-lg font-bold">
@@ -182,12 +171,11 @@ export default async function HomePage() {
 
         <section id="join" className="bg-auth-navy text-surface">
           <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-14 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-            <SectionHeader inverted title="Branch membership"
-              description={status?.message ?? 'Membership status is unavailable. Check back soon for enrollment dates.'} />
-            <AuthAwareAction inverted />
+            <DriveDetails />
+            <AccountActions inverted />
           </div>
         </section>
       </div>
-    </>
+    </DriveProvider>
   );
 }

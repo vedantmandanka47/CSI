@@ -1,11 +1,13 @@
+import { publicMetadata } from '@/lib/site-metadata';
 import { ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { SectionHeader } from '@/components/ui/section-header';
 
-export const metadata = {
-  title: 'About the student branch | CSI GCET SB',
-  description: 'How GCET students learn engineering skills, run events and document their projects through the Computer Society of India.',
-};
+export const metadata = publicMetadata(
+  '/about',
+  'About the student branch | CSI GCET SB',
+  'How GCET students learn engineering skills, run events and document their projects through the Computer Society of India.',
+);
 
 const goals = [
   ['Learn from practitioners', 'Ask alumni and engineers how they design, test and maintain software in their day-to-day work.'],
