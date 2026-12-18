@@ -72,7 +72,7 @@ export const GuestRegisterSchema = z.object({
   college: z.string().trim().min(2, 'College name must be at least 2 characters').max(150),
   phone: z.string().trim().regex(/^[0-9+ -]{8,20}$/, 'Invalid phone number format'),
   consent_data_processing: z.literal(true, {
-    errorMap: () => ({ message: 'Consent to data processing is required' }),
+    error: 'Consent to data processing is required',
   }),
 });
 

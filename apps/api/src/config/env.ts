@@ -208,7 +208,7 @@ function loadAndValidateEnv(): Env {
   const parseResult = EnvSchema.safeParse(rawEnv);
   if (!parseResult.success) {
     console.error('❌ Invalid or missing environment variables:');
-    for (const error of parseResult.error.errors) {
+    for (const error of parseResult.error.issues) {
       console.error(`   - ${error.path.join('.')}: ${error.message}`);
     }
     throw new Error('Application environment validation failed');

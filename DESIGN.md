@@ -1,7 +1,7 @@
 ---
-version: "2.0"
+version: "2.1"
 name: "CSI GCET SB — Tech Student Community System"
-description: "Crisp, flat, hand-designed technical community system for the Computer Society of India (CSI) GCET Student Branch. Built on a deep slate + royal blue + terracotta palette with Space Grotesk & DM Sans typography, 1.5px solid borders, and strict WCAG 2.2 AA accessibility."
+description: "Crisp, flat, hand-designed technical community system for the Computer Society of India (CSI) GCET Student Branch. Built on a deep slate + royal blue + terracotta palette with Space Grotesk & DM Sans typography, 1.5px solid borders, and a WCAG 2.2 AA accessibility target."
 colors:
   primary: "#2563eb"
   background: "#eef2f7"
@@ -23,7 +23,7 @@ colors:
 typography:
   h1:
     fontFamily: "'Space Grotesk', system-ui, sans-serif"
-    fontSize: "4rem"
+    fontSize: "2.25rem"
     fontWeight: "700"
     lineHeight: "1.08"
   body-md:
@@ -42,6 +42,7 @@ rounded:
   sm: "4px"
   md: "8px"
   lg: "12px"
+  xl: "16px"
   pill: "9999px"
 spacing:
   base: "4px"
@@ -53,13 +54,13 @@ components:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
     rounded: "{rounded.md}"
-    height: "48px"
+    minHeight: "44px"
   button-secondary:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.text}"
     border: "1.5px solid {colors.control}"
     rounded: "{rounded.md}"
-    height: "48px"
+    minHeight: "44px"
   card:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.on-surface}"
@@ -76,10 +77,9 @@ components:
 
 ## Overview
 
-This is the authoritative design specification for the **Computer Society of India (CSI) – GCET Student Branch** web platform. It defines a **crisp, flat, student-built technical community aesthetic**—prioritizing clarity, strong typography, 1.5px solid borders, and strict **WCAG 2.2 AA** accessibility over decorative templates, gradient blobs, or glassmorphism.
+The CSI GCET Student Branch site uses a cool slate canvas, white surfaces, royal blue controls and restrained terracotta accents. Flat borders separate cards and form controls. The accessibility target is WCAG 2.2 AA.
 
-- **Structural Base:** Flat `#eef2f7` canvas with crisp `#ffffff` surfaces, `1.5px` solid borders, and a split-screen layout for authentication routes (`/login`, `/register`, `/forgot-password`, `/verify-email`, `/reset-password`).
-- **Core Purpose:** End-to-end student branch operations (membership registration, events & ticketing, attendance verification, digital ID & passport, committee workspaces, term rollover, audit logs). Every widget and line of copy must serve a real user task—zero corporate filler or decorative badges.
+The home page renders the lattice, statistics, activities and FAQ on the server. Use the API for counts, event availability and enrollment windows. Show real zero counts, distinguish empty results from unavailable services, and refresh enrollment status at the next opening or closing boundary. During session checks, reserve space for account actions. Signed-in users can open the dashboard. Guests can register or sign in.
 
 ---
 
@@ -113,39 +113,30 @@ All colors MUST be referenced via CSS variables in `apps/web/src/styles/tokens.c
 
 ## Typography
 
-- **Display / Headings:** `'Space Grotesk', system-ui, sans-serif` (tight tracking `tracking-tight`, left-aligned)
-- **Body:** `'DM Sans', system-ui, sans-serif` (`1rem`, line-height `1.6`)
-- **Monospace:** `'Roboto Mono', ui-monospace, monospace` (terminal snippets, codes, IDs)
-- **Minimum Size:** Never render readable text smaller than `0.75rem` (`12px`).
+- Use Space Grotesk for headings, DM Sans for body copy and Roboto Mono for codes, identifiers and short technical labels. Load the Latin fonts with `next/font` and `display: swap`.
+- The home headline scales from 36px to 60px. Shared page titles scale from 30px to 36px. Body copy defaults to 16px with 1.6 line height. Keep readable labels at 12px or larger.
+- Allow headings, action groups and long identifiers to wrap. Avoid fixed heights on text containers.
 
----
+## Layout, spacing and borders
 
-## Layout, Spacing & Borders
+Use a 4px spacing grid. Shared cards use 24px padding, a 12px radius and a 1.5px border. Interactive cards strengthen the border on hover and use the primary color when a child receives focus. Keep the keyboard outline visible against both light surfaces and the dark authentication panel.
 
-- **4px Base Grid:** Use multiples `4px`, `8px`, `16px`, `24px`, `32px`, `48px`.
-- **Responsive Breakpoints:** Collapse multi-column grids and navigation cleanly below `768px` (`md:`). Test at `360px`, `768px`, and `1440px` with zero horizontal overflow.
-- **Surfaces & Depth:** Prefer crisp `1.5px` solid borders (`border-[1.5px] border-border`) and flat `#ffffff` surfaces over drop shadows or glassmorphism blur. On dark branded panels (such as auth split-screen left panels), use a subtle `32px` grid (`--color-auth-navy-subtle`) and a small monospace terminal detail.
+The sticky header is 64px tall. Guest links expand at 768px and signed-in links at 1280px. The compact menu reports its expanded state, closes when focus leaves the header and returns focus to its trigger on Escape. Authentication routes use a slim mobile header and a split layout at 1024px. A skip link targets the single focusable main landmark in both layouts.
 
----
+Test at 320, 360, 390, 768, 1024, 1280, 1440 and 1920 CSS pixels. Keep page content within the viewport. Use a named, keyboard-scrollable `TableRegion` for wide tables. Dialogs scroll internally and stay within 90% of the dynamic viewport height.
 
-## Components & Interactions
+## Components and interactions
 
-- **Navigation Bar:** Flat `--color-surface` bar with `1.5px` bottom border, CSI GCET logo on the left, plain-language links, and `shrink-0` auth controls. Hidden on `(auth)` routes (`/login`, `/register`, `/forgot-password`, `/verify-email`, `/reset-password`), which show only a small logo + `"Back to home"` link.
-- **Buttons:**
-  - **Primary (`.btn--primary` / `AuthButton`):** `--color-primary` background, `--color-on-primary` (`#ffffff`) text, `8px` radius, `48px` (`h-12`) on auth forms, crisp press state (`active:scale-[0.99]`), inline spinner when loading, disabled `opacity-50`.
-  - **Secondary (`.btn`):** `--color-surface` background with `1.5px` `--color-control` border and `--color-text`.
-  - Every interactive control MUST show a visible `:focus-visible` outline or ring.
-- **Cards (`.card`):** Flat `--color-surface` background, `1.5px solid var(--color-border)`, `12px–16px` radius, `24px` padding. Interactive cards highlight border to `--color-border-strong` on hover.
-- **Forms & Inputs (`AuthInput`, `PasswordInput`):**
-  - `48px` (`h-12`) height, `1.5px` solid border (`--color-auth-border`), `6px–8px` radius (no pill inputs), `--color-surface` background.
-  - Top-aligned `<label htmlFor="...">` with a subtle primary dot for required fields (or `"optional"` in muted text for optional fields).
-  - Password fields include an accessible show/hide eye toggle; registration uses an inline live checklist + strength bar.
-  - Inline errors include an `AlertCircle` icon alongside text (`role="alert"`).
+- Use `Button` for actions and `ButtonLink` for navigation. Small, medium and large buttons have minimum heights of 36, 44 and 48px. Auth submit buttons fill their column and use the large size. Primary buttons use white text on blue. Secondary buttons use a white surface and the control border. Ghost actions use muted text.
+- Use `Input`, `Select`, `Textarea` and `PasswordInput` with a visible label. Standard single-line fields are 48px tall with an 8px radius. Mark required fields with a dot and the native required attribute. Connect hints and errors with `aria-describedby` and announce validation errors with `role="alert"`.
+- Provide a named password visibility toggle. Registration and reset forms announce the checklist as the user types. Explain statuses with text alongside color.
+- Show a labeled loading state, an empty state for successful queries without results and a retry action for recoverable failures. Prevent duplicate submissions while a mutation is pending. Native modal dialogs contain keyboard focus and return it on dismissal.
+- Gate navigation and administrative actions by the current session. The API enforces access. Keep credential results, account forms, diagnostics and protected pages out of search indexes.
 
----
+## Motion and copy
 
-## Motion & Copy
+Honor reduced motion for transitions, loading indicators and press effects. Keep the home headline and counters static. Write direct action labels and use plain language for errors and recovery instructions.
 
-- **Reduced Motion:** Always honor `@media (prefers-reduced-motion: reduce)` (`motion-reduce:transition-none`, `motion-reduce:animate-none`).
-- **Voice & Copy:** Direct, friendly, student-community voice. Avoid corporate filler ("Account Proofing", "Member Portal", "Welcome to our platform"), decorative eyebrow capsules above `<h1>`, and emoji icons.
-- **Verification:** Always run `npm run check:colors`, `npm run check:contrast`, `npm run check:content`, `npm run typecheck`, `npm run lint`, and `npm run build`.
+## Verification
+
+Run the release checks in [TODO.md](TODO.md) sequentially. Review the [browser references](tests/browser/README.md) before accepting visual changes. Automated checks complement manual keyboard, screen-reader and device testing.

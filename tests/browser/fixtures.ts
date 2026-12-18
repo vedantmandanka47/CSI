@@ -79,6 +79,18 @@ export const test = base.extend<{ api: State }>({
             return api.role === 'guest' ? fail(401, 'Signed out') : reply(user);
           case 'POST /auth/signup': {
             const body = req.postDataJSON();
+            if (body.email === 'bad') {
+              return reply(
+                {
+                  error: {
+                    code: 'VALIDATION_ERROR',
+                    message: 'Invalid signup',
+                    fields: { email: 'Enter a valid email address' },
+                  },
+                },
+                400,
+              );
+            }
             return body.email === email &&
               body.full_name === 'Test Student' &&
               body.password === password

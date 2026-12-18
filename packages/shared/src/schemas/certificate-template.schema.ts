@@ -134,17 +134,17 @@ export const CertificateTemplateConfigSchema = z.object({
 
 export const CertificateDataSchema = z.object({
   recipient_name: z
-    .string({ required_error: 'Recipient name is required' })
+    .string({ error: 'Recipient name is required' })
     .min(1, 'Recipient name is required')
     .max(150),
   recipient_id: z.string().max(100).optional(),
   event_title: z
-    .string({ required_error: 'Event title is required' })
+    .string({ error: 'Event title is required' })
     .min(1, 'Event title is required')
     .max(200),
   event_category: z.string().max(50).optional(),
   issue_date: z
-    .string({ required_error: 'Issue date is required' })
+    .string({ error: 'Issue date is required' })
     .min(1, 'Issue date is required')
     .max(50),
   achievement: z.string().max(200).optional(),

@@ -74,15 +74,15 @@ describe('M16 Shared Schemas (Tasks, Checklists & Assets)', () => {
 
     it('should validate TaskResponse and TaskListResponse', () => {
       const validTask = {
-        id: '11111111-1111-1111-1111-111111111111',
-        committeeId: '22222222-2222-2222-2222-222222222222',
+        id: '11111111-1111-4111-8111-111111111111',
+        committeeId: '22222222-2222-4222-8222-222222222222',
         title: 'Test Task',
         description: 'Description here',
         status: TaskStatus.IN_PROGRESS,
         priority: TaskPriority.HIGH,
         dueDate: '2026-11-15T00:00:00.000Z',
         assignedToId: null,
-        createdById: '33333333-3333-3333-3333-333333333333',
+        createdById: '33333333-3333-4333-8333-333333333333',
         createdAt: '2026-11-01T00:00:00.000Z',
         updatedAt: '2026-11-01T00:00:00.000Z',
       };
@@ -135,36 +135,36 @@ describe('M16 Shared Schemas (Tasks, Checklists & Assets)', () => {
       expect(SignOffChecklistRunSchema.safeParse(signOff).success).toBe(true);
 
       const runInput = {
-        checklistId: '55555555-5555-5555-5555-555555555555',
+        checklistId: '55555555-5555-4555-8555-555555555555',
       };
       expect(CreateChecklistRunSchema.safeParse(runInput).success).toBe(true);
     });
 
     it('should validate ChecklistResponseSchema and ChecklistRunResponseSchema', () => {
       const validChecklist = {
-        id: '55555555-5555-5555-5555-555555555555',
-        committeeId: '66666666-6666-6666-6666-666666666666',
+        id: '55555555-5555-4555-8555-555555555555',
+        committeeId: '66666666-6666-4666-8666-666666666666',
         title: 'Event Run Protocol',
         description: null,
         isTemplate: true,
         items: [],
         totalItems: 0,
         completedItems: 0,
-        createdById: '88888888-8888-8888-8888-888888888888',
+        createdById: '88888888-8888-4888-8888-888888888888',
         createdAt: '2026-11-01T09:00:00.000Z',
         updatedAt: '2026-11-01T09:00:00.000Z',
       };
       expect(ChecklistResponseSchema.safeParse(validChecklist).success).toBe(true);
 
       const run = {
-        id: '44444444-4444-4444-4444-444444444444',
-        checklistId: '55555555-5555-5555-5555-555555555555',
-        committeeId: '66666666-6666-6666-6666-666666666666',
+        id: '44444444-4444-4444-8444-444444444444',
+        checklistId: '55555555-5555-4555-8555-555555555555',
+        committeeId: '66666666-6666-4666-8666-666666666666',
         status: ChecklistRunStatus.SIGNED_OFF,
-        signedOffById: '77777777-7777-7777-7777-777777777777',
+        signedOffById: '77777777-7777-4777-8777-777777777777',
         signedOffAt: '2026-11-01T12:00:00.000Z',
         signOffNotes: 'Auditorium confirmed ready',
-        createdById: '88888888-8888-8888-8888-888888888888',
+        createdById: '88888888-8888-4888-8888-888888888888',
         createdAt: '2026-11-01T09:00:00.000Z',
         updatedAt: '2026-11-01T12:00:00.000Z',
       };
@@ -206,8 +206,8 @@ describe('M16 Shared Schemas (Tasks, Checklists & Assets)', () => {
 
     it('should validate AssetResponseSchema and AssetListResponseSchema', () => {
       const asset = {
-        id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
-        committeeId: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+        id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        committeeId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
         title: 'Workshop Social Graphic',
         category: AssetCategory.POSTER,
         fileName: 'graphic.png',
@@ -216,9 +216,9 @@ describe('M16 Shared Schemas (Tasks, Checklists & Assets)', () => {
         fileHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
         status: AssetStatus.APPROVED,
         reviewNotes: 'Approved for distribution',
-        reviewedById: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+        reviewedById: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
         reviewedAt: '2026-11-01T10:00:00.000Z',
-        uploadedById: 'dddddddd-dddd-dddd-dddd-dddddddddddd',
+        uploadedById: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
         createdAt: '2026-11-01T09:00:00.000Z',
         updatedAt: '2026-11-01T10:00:00.000Z',
       };

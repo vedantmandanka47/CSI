@@ -3,7 +3,7 @@
 **Planning baseline · 18 December 2026**
 Branch `feat/frontend-updates` at `d0f4561` · local main `df899ba` · 5 frontend commits · 50 reachable commits · 27 page routes · 18 API module directories
 
-**Next work** — Phases 0–9 are committed. Phase 10 covers release verification. Confirm production email delivery before release.
+**Release decision — Hold deployment.** Local verification is complete. Production email delivery, branch review of Terms and Privacy, and real-device checks remain open. See [release evidence](#release-evidence).
 
 Use this file to track each phase. Check an item only after verifying it. Add the commit, test results and any limitations to the [evidence log](#evidence-log). For failed checks, record the route, user role, reproduction steps and expected behavior. Keep credentials, tokens and personal data out of evidence.
 
@@ -145,7 +145,8 @@ Use this file to track each phase. Check an item only after verifying it. Add th
 | 6 | `4735eba` | Administration, term rollover and committee workspace workflows |
 | 7 | `027c5d3` | Keyboard navigation, page landmarks, contrast and responsive review |
 | 8 | `1d99355` | Landing cleanup, request freshness, metadata, bundles and Next.js lint rules |
-| 9 | This revision | Interactive component tests, isolated Playwright journeys, visual references and browser CI |
+| 9 | `8d3a55d` | Interactive component tests, isolated Playwright journeys, visual references and browser CI |
+| 10 | This revision | Release verification, dependency updates, validation feedback and design documentation |
 
 ## Phase 3 — Homepage and public pages · P1
 
@@ -338,15 +339,35 @@ npm.cmd run test:e2e --prefix apps/api
 npm.cmd run test:browser
 ```
 
-- [ ] Verify all 27 routes, including all five auth URLs, and record role and viewport coverage.
-- [ ] Confirm all design checks, workspace lint, typecheck, unit tests, API integration tests, browser tests and production builds pass.
+- [x] Verify all 27 routes, including all five auth URLs, and record role and viewport coverage.
+- [x] Confirm all design checks, workspace lint, typecheck, unit tests, API integration tests, browser tests and production builds pass.
 - [x] Investigate React hydration error 418. Serving the production React chunk immediately reproduced mismatches inside the shared main element on login, verification, terms and events. Added a Suspense boundary around route children. Two 100-load Chromium runs passed after the change, including checks for blank main content in the second run.
-- [ ] Inspect dependency findings and review unresolved risks. Check browser console errors, broken navigation and failed requests.
-- [ ] Repeat typography, decorative shadow and blur scans. Verify no fabricated statistics, events or membership statuses remain.
+- [x] Inspect dependency findings and review unresolved risks. Check browser console errors, broken navigation and failed requests.
+- [x] Repeat typography, decorative shadow and blur scans. Verify no fabricated statistics, events or membership statuses remain.
 - [ ] Confirm there are no unresolved P0 or P1 issues. Document any outstanding lower-priority work.
-- [ ] Review the final Git diff, synchronize DESIGN.md with the implementation and add verification evidence below.
+- [x] Review the final Git diff, synchronize DESIGN.md with the implementation and add verification evidence below.
 
 **Definition of done** — The existing CSI journeys work with real data, accessible controls and responsive layouts. Each release claim is supported by recorded checks. Preserve pre-existing work throughout. Publishing, deployment and remote Git operations are separate actions.
+
+### Release evidence
+
+The local checks used Node 24.20.0, npm 11.19.0 and the production Next.js build. Chromium checked 27 page routes at 320, 360, 390, 768, 1024, 1280, 1440 and 1920 CSS pixels. Dynamic segments used sample records. The test used an isolated Nest API and PostgreSQL with fixtures for member records, credential results and scanner sessions. It checked response status, page errors, layout, local navigation targets, headings and main landmarks. The mobile pass also ran axe. No unexpected request failures, page errors, page overflow or axe violations were observed in these states.
+
+| Session | Routes |
+| --- | --- |
+| Guest (10) | `/`, `/about`, `/team`, `/privacy`, `/terms`, `/events`, `/events/[slug]`, `/verify`, `/verify/[code]`, `/verify/passport/[code]` |
+| Signed out (5) | `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email` |
+| Member (3) | `/dashboard`, `/id-card`, `/passport` |
+| Administrator (9) | `/scanner`, `/workspaces`, `/workspaces/[code]`, `/health`, `/admin/attendance`, `/admin/drives`, `/admin/members`, `/admin/terms`, `/admin/venues` |
+
+The separate Playwright suite checks committee access and restricted member actions. The review found no remaining hardcoded demo counts, schedules or enrollment status in the public UI. The shared API client now normalizes both supported validation error formats so fields display the whole message.
+
+#### Open release checks
+
+- **P0** — Both local environments use localhost. Confirm the deployed HTTPS origin and actual SMTP delivery for verification and password reset with an approved mailbox, including failure and retry. In-process delivery has no durable queue.
+- **P1** — The guest event flow accepts registrations while the current Terms describe member-based allocation. The branch needs to confirm the intended wording and the Privacy statements on access and data sharing. No review date was inferred.
+- **P1** — Test QR rotation, focus, low light and native sharing on physical devices. Screen-reader speech and other browser engines have not been validated.
+- **P2** — The production dependency audit is clean. The full npm audit reports 27 moderate development dependency findings through glob and minimatch in Jest, Nest CLI and TypeScript ESLint. Review those toolchains separately. Avoid forced Jest downgrades. Hosted CI has not been run from this local checkout.
 
 ## Phase commits
 
@@ -404,4 +425,8 @@ Commit each phase separately as soon as its implementation and checks are comple
 | 2026-12-18 · Phase 9 | Unit and component checks | Passed 512 tests (333 API, 63 web, 116 shared). [Interactive tests](tests/unit/web/interactions.spec.ts) exercise password rules, field errors, visibility, loading, disabled submissions, retry, empty results and permission changes. Lint, browser typecheck, design checks and production build passed. Workspace typecheck passed after the build completed. Running both concurrently initially caused missing generated route type errors. |
 | 2026-12-18 · Phase 9 | [Playwright](tests/browser/README.md) | All 13 Chromium cases passed via `npm run test:browser` using synthetic guest, member, committee and admin sessions and a loopback fixture server. Tested account flows, events, member records, verification, permissions, keyboard navigation and calendar outage recovery. Reviewed [mobile](tests/browser/references/calendar-360.png) and [desktop](tests/browser/references/calendar-1440.png) calendar screenshots. Updates are disabled by default. |
 | 2026-12-18 · Phase 9 | Browser CI | Added an independent Windows job matching the reference platform. Failed runs retain fixture-only traces and screenshot differences for five days. Workflow YAML parsed locally. Both additional runs with CI mode enabled passed all 26 executions. Hosted execution and real API integration remain release checks. |
-| Pending | Integration and device checks | Deployed email delivery, complete browser matrix, repository E2E suite and release gates remain pending. |
+| 2026-12-18 · Phase 10 | Final unit run | All 513 tests passed (333 API, 64 web, 116 shared). The rate limiter suite failed to start once during concurrent checks. It passed in isolation and in the subsequent full run. Final route review included a second workspace code and found no unmatched internal page links. |
+| 2026-12-18 · Phase 10 | API integration | 161 tests in 11 suites passed against a fresh PostgreSQL 18 cluster with temporary storage and separate application and migration roles. The existing PostgreSQL listener occupied port 5432. A disposable source copy changed only the required local test port to 35976 and retained the database name, host and live database checks. The checked-in guard remains unchanged. |
+| 2026-12-18 · Phase 10 | Dependency review | Updated Next.js and its ESLint plugin to 15.5.31, cross-spawn to 7.1.2, semver to 7.8.6 and Zod to 4.6.7. Migrated validation options and updated synthetic IDs to conform to stricter UUID validation. Checked [the Zod advisory](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5). Updated Vitest to 5.1.2 and aligned the JSX and module configuration. Production npm audit returned zero findings. Full audit returned no high or critical findings. The lockfile passed a dry run of npm ci. |
+| 2026-12-18 · Phase 10 | Browser and build | All 13 Playwright cases passed including both reference screenshots and the new field-error assertion. Monorepo build, production web rebuild, lint, both typechecks, color, content and contrast checks passed. The source scan found no 10px or 11px readable text utilities, decorative shadows or backdrop blur. Updated DESIGN.md against the implemented controls, focus, fonts, breakpoints and layouts. |
+| Pending | Release approval | See [open release checks](#open-release-checks). No deployment or remote Git operation was performed. |

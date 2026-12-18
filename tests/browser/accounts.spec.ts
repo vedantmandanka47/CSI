@@ -18,6 +18,10 @@ test('guest home, signup validation and email verification', async ({ page, api 
   await expect(page.getByRole('main').getByRole('alert')).toContainText('Passwords do not match');
   expect(api.calls).not.toContain('POST /auth/signup');
   await page.locator('#confirmPassword').fill(password);
+  await page.locator('#email').fill('bad');
+  await submit.click();
+  await expect(page.locator('#email')).toHaveAccessibleDescription('Enter a valid email address');
+  await page.locator('#email').fill(email);
   await submit.click();
   await expect(page.getByText('Check your GCET inbox')).toBeVisible();
   expect(api.calls).toContain('POST /auth/signup');
