@@ -33,6 +33,8 @@ export default tseslint.config(
       '**/dist/**',
       '**/.next/**',
       '**/coverage/**',
+      'test-results/**',
+      'playwright-report/**',
       '**/storage/**',
       '**/build/**',
       '**/next-env.d.ts',

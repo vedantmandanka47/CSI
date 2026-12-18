@@ -3,7 +3,7 @@
 **Planning baseline · 18 December 2026**
 Branch `feat/frontend-updates` at `d0f4561` · local main `df899ba` · 5 frontend commits · 50 reachable commits · 27 page routes · 18 API module directories
 
-**Next work** — Phases 0–8 are committed. Phase 9 adds regression coverage. Confirm production email delivery before release.
+**Next work** — Phases 0–9 are committed. Phase 10 covers release verification. Confirm production email delivery before release.
 
 Use this file to track each phase. Check an item only after verifying it. Add the commit, test results and any limitations to the [evidence log](#evidence-log). For failed checks, record the route, user role, reproduction steps and expected behavior. Keep credentials, tokens and personal data out of evidence.
 
@@ -144,7 +144,8 @@ Use this file to track each phase. Check an item only after verifying it. Add th
 | 5 | `6360d1f` | Member records, attendance scanner, offline sync and public verification |
 | 6 | `4735eba` | Administration, term rollover and committee workspace workflows |
 | 7 | `027c5d3` | Keyboard navigation, page landmarks, contrast and responsive review |
-| 8 | This revision | Landing cleanup, request freshness, metadata, bundles and Next.js lint rules |
+| 8 | `1d99355` | Landing cleanup, request freshness, metadata, bundles and Next.js lint rules |
+| 9 | This revision | Interactive component tests, isolated Playwright journeys, visual references and browser CI |
 
 ## Phase 3 — Homepage and public pages · P1
 
@@ -298,16 +299,16 @@ Next.js 15.5.28 production builds on the same machine, before and after Phase 8.
 Add regression tests alongside the corresponding changes. Complete the cross-route suite here.
 
 - [x] Confirm existing web tests cover the API client (3) and offline queue (2).
-- [ ] Add unit or component tests for validation, password checklist and toggle, drive states, event parsing and availability, genuine zeros, unavailable data, login destinations and permission-aware actions.
-- [ ] Add component tests for loading, empty, retry, error and disabled states.
-- [ ] Add a tracked Playwright suite under `tests/browser` and expose a root `npm run test:browser` script. Keep browser tests separate from API end-to-end tests.
-- [ ] Use deterministic fixtures, isolated accounts and a controlled frontend instance. Include guest, member, committee and administrator contexts.
-- [ ] Cover home, registration, verification, sign-in, sign-out and password recovery.
-- [ ] Cover event discovery, filtering, registration, waitlist and cancellation.
-- [ ] Cover dashboard, ID, public certificate and passport verification, workspace access and admin restrictions.
-- [ ] Cover keyboard navigation, mobile menus, API outage, recovery and responsive overflow.
-- [ ] Capture mobile and desktop reference screenshots after design review. Inspect visual changes before updating snapshots.
-- [ ] Add browser checks to CI and retain actionable failure traces without sensitive data.
+- [x] Add unit or component tests for validation, password checklist and toggle, drive states, event parsing and availability, genuine zeros, unavailable data, login destinations and permission-aware actions.
+- [x] Add component tests for loading, empty, retry, error and disabled states.
+- [x] Add a tracked Playwright suite under `tests/browser` and expose a root `npm run test:browser` script. Keep browser tests separate from API end-to-end tests.
+- [x] Use deterministic fixtures, isolated accounts and a controlled frontend instance. Include guest, member, committee and administrator contexts.
+- [x] Cover home, registration, verification, sign-in, sign-out and password recovery.
+- [x] Cover event discovery, filtering, registration, waitlist and cancellation.
+- [x] Cover dashboard, ID, public certificate and passport verification, workspace access and admin restrictions.
+- [x] Cover keyboard navigation, mobile menus, API outage, recovery and responsive overflow.
+- [x] Capture mobile and desktop reference screenshots after design review. Inspect visual changes before updating snapshots.
+- [x] Add browser checks to CI and retain actionable failure traces without sensitive data.
 
 **Exit criterion** — Critical journeys have repeatable coverage. Existing web, shared and API tests still pass.
 
@@ -321,6 +322,7 @@ npm.cmd run check:contrast
 npm.cmd run check:content
 npm.cmd run build:shared
 npm.cmd run typecheck
+npm.cmd run typecheck:browser
 npm.cmd run lint
 npm.cmd run test
 npm.cmd run build
@@ -329,7 +331,7 @@ git diff --check
 git diff --cached --check
 ```
 
-Run the following once the test database is isolated and the Phase 9 browser script exists.
+Use an isolated test database for API E2E. Follow the [browser test setup](tests/browser/README.md) for Chromium. Run the production build and typecheck sequentially because Next.js regenerates route types.
 
 ```powershell
 npm.cmd run test:e2e --prefix apps/api
@@ -399,4 +401,7 @@ Commit each phase separately as soon as its implementation and checks are comple
 | 2026-12-18 · Phase 8 | Production build and checks | Passed typecheck, both lint commands, color, content, contrast, whitespace and 508 unit tests (333 API, 59 web, 116 shared). Both ESLint entry points enabled the same 21 Next rules and rejected an inline synchronous script fixture. Build warning resolved. |
 | 2026-12-18 · Phase 8 | Production Chromium with fixture APIs | Verified canonical, organization and social URLs, noindex on sensitive pages, guest and dashboard actions, QR rendering and FAQ state. The enrollment deadline fetched only status. Calendar and event detail each made one request per direct visit. Login uses a separate upcoming-event preview. Valid-looking missing event slugs still receive generic public metadata before the client learns of a 404. |
 | 2026-12-18 · Phase 8 | Layout stability | Kept the route Suspense boundary after a trial without it reproduced React 418. Final 30-load check across home, login, verification, terms and events saw no page errors or blank main content. The maximum sampled layout shift score was 0.021 in this run. Aligning event loading and error widths reduced the missing-event sample from 0.227 to 0.039. Checked three font resources on home and no ongoing home animation. These are local measurements. |
+| 2026-12-18 · Phase 9 | Unit and component checks | Passed 512 tests (333 API, 63 web, 116 shared). [Interactive tests](tests/unit/web/interactions.spec.ts) exercise password rules, field errors, visibility, loading, disabled submissions, retry, empty results and permission changes. Lint, browser typecheck, design checks and production build passed. Workspace typecheck passed after the build completed. Running both concurrently initially caused missing generated route type errors. |
+| 2026-12-18 · Phase 9 | [Playwright](tests/browser/README.md) | All 13 Chromium cases passed via `npm run test:browser` using synthetic guest, member, committee and admin sessions and a loopback fixture server. Tested account flows, events, member records, verification, permissions, keyboard navigation and calendar outage recovery. Reviewed [mobile](tests/browser/references/calendar-360.png) and [desktop](tests/browser/references/calendar-1440.png) calendar screenshots. Updates are disabled by default. |
+| 2026-12-18 · Phase 9 | Browser CI | Added an independent Windows job matching the reference platform. Failed runs retain fixture-only traces and screenshot differences for five days. Workflow YAML parsed locally. Both additional runs with CI mode enabled passed all 26 executions. Hosted execution and real API integration remain release checks. |
 | Pending | Integration and device checks | Deployed email delivery, complete browser matrix, repository E2E suite and release gates remain pending. |

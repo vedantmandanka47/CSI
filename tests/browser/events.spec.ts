@@ -1,0 +1,57 @@
+import { test, expect, email } from './fixtures';
+
+test('calendar recovers, filters and allows a guest to register with consent', async ({
+  page,
+  api,
+}) => {
+  api.outage = true;
+  await page.goto('/events');
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('Calendar unavailable');
+  api.outage = false;
+  await page.getByRole('button', { name: 'Retry' }).click();
+  const event = page.getByRole('link', { name: /Register.*Robotics lab/ });
+  await expect(event).toBeVisible();
+  await page.getByRole('button', { name: 'Hackathons' }).click();
+  await expect(page.getByText('No events found')).toBeVisible();
+  await page.getByRole('button', { name: 'Workshops' }).click();
+  await expect(event).toBeVisible();
+  await page.getByRole('searchbox').fill('absent');
+  await expect(page.getByText('No events found')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear all filters' }).click();
+  await event.click();
+  const submit = page.getByRole('button', { name: 'Register as Guest' });
+  await expect(submit).toBeDisabled();
+  await page.locator('#guest-name').fill('Test Guest');
+  await page.locator('#guest-email').fill(email);
+  await page.locator('#guest-college').fill('GCET');
+  await page.locator('#guest-phone').fill('9876543210');
+  await page.locator('#guest-consent').check();
+  await submit.click();
+  await expect(page.getByText('Guest registration saved')).toBeVisible();
+  await expect(submit).toHaveCount(0);
+});
+
+for (const full of [false, true]) {
+  test(
+    full ? 'member joins and leaves waitlist' : 'member registers and cancels',
+    async ({ page, api }) => {
+      api.role = 'member';
+      api.full = full;
+      await page.goto('/events/robotics-lab');
+      const join = page.getByRole('button', {
+        name: full ? 'Join Member Waitlist' : 'Register as Member',
+      });
+      await join.click();
+      const cancel = page.getByRole('button', {
+        name: full ? 'Cancel Waitlist Position' : 'Cancel Registration',
+      });
+      await expect(cancel).toBeVisible();
+      expect(api.registration).toBe(full ? 'waitlisted' : 'registered');
+      page.once('dialog', (dialog) => dialog.accept());
+      await cancel.click();
+      await expect(join).toBeVisible();
+      expect(api.registration).toBeNull();
+      expect(api.calls.filter((c) => c === 'GET /events/robotics-lab')).toHaveLength(3);
+    },
+  );
+}

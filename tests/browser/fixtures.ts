@@ -1,0 +1,209 @@
+import { test as base, expect } from '@playwright/test';
+import { event, id, list, status } from './data';
+
+export { expect };
+export const email = 'student@example.test';
+export const password = 'ExampleOnly1!';
+export const code = '0123456789ABCDEF';
+type Role = 'guest' | 'member' | 'committee' | 'admin';
+type State = {
+  role: Role;
+  full: boolean;
+  outage: boolean;
+  registration: 'registered' | 'waitlisted' | null;
+  calls: string[];
+};
+
+export const test = base.extend<{ api: State }>({
+  api: [
+    async ({ page, baseURL }, use) => {
+      const api: State = {
+        role: 'guest',
+        full: false,
+        outage: false,
+        registration: null,
+        calls: [],
+      };
+      const errors: string[] = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      const profile = {
+        id,
+        name: 'Test Student',
+        email,
+        enrollment_no: '123456',
+        branch: 'CSE',
+        year: 3,
+        status: 'active',
+        valid_until: '2036-01-01T00:00:00Z',
+        roles: ['member'],
+      };
+      const committee = {
+        id,
+        code: 'tech',
+        name: 'Technology',
+        description: 'Technical committee',
+      };
+      await page.context().route('**/*', async (route) => {
+        const req = route.request();
+        const url = new URL(req.url());
+        if (url.origin !== baseURL) return route.abort();
+        if (!url.pathname.startsWith('/api/')) return route.continue();
+        const path = url.pathname.slice(4);
+        const method = req.method();
+        const key = method + ' ' + path;
+        api.calls.push(key);
+        const reply = (json: unknown, status = 200) => route.fulfill({ json, status });
+        const fail = (status: number, message: string) =>
+          reply({ error: { code: 'FIXTURE', message } }, status);
+        const user = {
+          ...profile,
+          full_name: profile.name,
+          roles: [api.role],
+          permissions: api.role === 'admin' ? ['roster.manage', 'drive.toggle'] : [],
+        };
+        const detail = {
+          ...event,
+          is_full: api.full,
+          registered_count: api.full ? 40 : 5,
+          remaining_capacity: api.full ? 0 : 35,
+          user_registration_status: api.registration,
+        };
+        if (method === 'POST' && req.headers()['x-csrf-token'] !== 'fixture')
+          return fail(403, 'Missing CSRF token');
+        switch (key) {
+          case 'GET /public/status':
+            return reply(status);
+          case 'GET /auth/csrf':
+            return reply({ csrfToken: 'fixture' });
+          case 'GET /auth/me':
+            return api.role === 'guest' ? fail(401, 'Signed out') : reply(user);
+          case 'POST /auth/signup': {
+            const body = req.postDataJSON();
+            return body.email === email &&
+              body.full_name === 'Test Student' &&
+              body.password === password
+              ? reply({ verificationRequired: true }, 201)
+              : fail(400, 'Invalid signup');
+          }
+          case 'POST /auth/forgot-password':
+            return req.postDataJSON().email === email
+              ? reply({ message: 'Accepted' })
+              : fail(400, 'Invalid email');
+          case 'POST /auth/verify-email':
+            return req.postDataJSON().token === 'fixture-verification'
+              ? reply({ message: 'Verified' })
+              : fail(400, 'Invalid verification token');
+          case 'POST /auth/reset-password': {
+            const body = req.postDataJSON();
+            return body.token === 'fixture-reset' && body.new_password === password
+              ? reply({ message: 'Updated' })
+              : fail(400, 'Invalid reset');
+          }
+          case 'POST /auth/login':
+            if (req.postDataJSON().email !== email || req.postDataJSON().password !== password)
+              return fail(401, 'Invalid credentials');
+            api.role = 'member';
+            return reply({ user: { ...user, roles: ['member'] } });
+          case 'POST /auth/logout':
+            api.role = 'guest';
+            return reply({});
+          case 'GET /events': {
+            if (api.outage) return fail(503, 'Calendar unavailable');
+            const term = url.searchParams.get('q')?.toLowerCase() ?? '';
+            const category = url.searchParams.get('category');
+            const found =
+              event.title.toLowerCase().includes(term) &&
+              (!category || category === event.category) &&
+              url.searchParams.get('status') !== 'past';
+            return reply(list(found ? [detail] : []));
+          }
+          case 'GET /events/robotics-lab':
+            return reply({ data: detail });
+          case 'POST /events/' + id + '/register':
+            if (api.role === 'guest') return fail(401, 'Sign in');
+            api.registration = api.full ? 'waitlisted' : 'registered';
+            return reply({ data: { status: api.registration, message: 'Registration saved' } });
+          case 'POST /events/' + id + '/guests':
+            if (!req.postDataJSON().consent_data_processing) return fail(400, 'Consent required');
+            return reply({ data: { status: 'registered', message: 'Guest registration saved' } });
+          case 'POST /events/' + id + '/cancel':
+            api.registration = null;
+            return reply({ message: 'Cancelled' });
+          case 'GET /me/dashboard':
+            return reply({
+              data: {
+                profile,
+                statistics: {
+                  total_registered_events: 0,
+                  attended_events_count: 0,
+                  attendance_percentage: 0,
+                  certificates_count: 0,
+                },
+                upcoming_events: [],
+                past_registrations: [],
+                recent_activity: [],
+              },
+            });
+          case 'GET /me/id-card':
+            return reply({
+              data: {
+                ...profile,
+                issued_at: '2026-01-01T00:00:00Z',
+                qr_token: 'csi_pass.' + 'a'.repeat(222) + '.' + 'x'.repeat(86),
+              },
+            });
+          case 'GET /verify/' + code:
+            return reply({ status: 'valid', isAuthentic: true, recipientName: 'Test Student' });
+          case 'GET /passports/verify/' + code:
+            return reply({
+              status: 'valid',
+              isAuthentic: true,
+              credentialType: 'passport',
+              studentName: 'Test Student',
+            });
+          case 'GET /me/workspaces':
+            return reply({
+              isExecutive: false,
+              workspaces: api.role === 'committee' ? [committee] : [],
+            });
+          case 'GET /workspaces/tech':
+            return api.role !== 'committee'
+              ? fail(403, 'Committee access required')
+              : reply({
+                  committee,
+                  currentUserAccess: {
+                    roleName: 'Volunteer',
+                    roleCode: 'committee',
+                    isExecutive: false,
+                    capabilities: {},
+                  },
+                  metrics: {
+                    totalMembers: 1,
+                    coreHeads: 0,
+                    subcoreExecutives: 0,
+                    committeeVolunteers: 1,
+                  },
+                  members: [],
+                  activeSessions: [],
+                  recentEvents: [],
+                });
+          case 'GET /workspaces/tech/tasks':
+            return reply({ tasks: [], total: 0 });
+          case 'GET /admin/members/applications':
+            return api.role !== 'admin'
+              ? fail(403, 'Restricted')
+              : reply({
+                  data: [{ id, name: profile.name, email, status: 'pending' }],
+                  meta: { total: 1, total_pages: 1 },
+                });
+          default:
+            errors.push('Unexpected API request: ' + key);
+            return fail(404, 'Unexpected request');
+        }
+      });
+      await use(api);
+      expect(errors).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
