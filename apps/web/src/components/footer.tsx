@@ -41,7 +41,7 @@ export function Footer() {
 
           {/* Core Navigation */}
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-text">Navigation</h3>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-text">Navigation</h2>
             <ul className="mt-3 space-y-2 text-xs">
               <li>
                 <Link href="/" className="text-text-muted transition-colors hover:text-text">
@@ -68,7 +68,7 @@ export function Footer() {
 
           {/* Membership Portal */}
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-text">Membership</h3>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-text">Membership</h2>
             <ul className="mt-3 space-y-2 text-xs">
               <li>
                 <Link href="/register" className="text-text-muted transition-colors hover:text-text">
@@ -95,7 +95,7 @@ export function Footer() {
 
           {/* Platform & Governance */}
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-text">Governance</h3>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-text">Governance</h2>
             <ul className="mt-3 space-y-2 text-xs">
               <li>
                 <Link href="/privacy" className="text-text-muted transition-colors hover:text-text">

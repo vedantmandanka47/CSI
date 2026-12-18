@@ -3,7 +3,7 @@
 **Planning baseline · 18 December 2026**
 Branch `feat/frontend-updates` at `d0f4561` · local main `df899ba` · 5 frontend commits · 50 reachable commits · 27 page routes · 18 API module directories
 
-**Next work** — Phases 0–6 are committed. Phase 7 covers accessibility and responsive review. Confirm production email delivery before release.
+**Next work** — Phases 0–7 are committed. Phase 8 covers cleanup, performance and tooling. Confirm production email delivery before release.
 
 Use this file to track each phase. Check an item only after verifying it. Add the commit, test results and any limitations to the [evidence log](#evidence-log). For failed checks, record the route, user role, reproduction steps and expected behavior. Keep credentials, tokens and personal data out of evidence.
 
@@ -130,7 +130,7 @@ Use this file to track each phase. Check an item only after verifying it. Add th
 - Shared fields, busy buttons, native modal dialogs, table regions, pagination, filter toolbars, notices, retry, empty states, skeletons and headings live in the UI component directory. Existing auth imports still work.
 - Event filters reset pagination and cancel obsolete requests. The membership screen uses the shared toolbar and pagination controls. Seven admin dialogs use native modal focus management.
 - Signed-in navigation switches to a compact menu below 1280px for role-specific links. Guest navigation retains its 768px breakpoint. SiteChrome owns the main landmark.
-- Tailwind opacity utilities use CSS color mixing with token values. The permanent light theme is declared on the document. Contrast checks cover 31 token combinations. Rendered pages still need the Phase 7 review.
+- Tailwind opacity utilities use CSS color mixing with token values. The permanent light theme is declared on the document. Contrast checks cover 31 token combinations. See the Phase 7 log for rendered checks and limitations.
 
 ### Commits
 
@@ -142,7 +142,8 @@ Use this file to track each phase. Check an item only after verifying it. Add th
 | 3 | `ed7e6de` | Public pages, event registration and hydration |
 | 4 | `cb98ac5` | Authentication, single-use email links and recovery |
 | 5 | `6360d1f` | Member records, attendance scanner, offline sync and public verification |
-| 6 | This revision | Administration, term rollover and committee workspace workflows |
+| 6 | `4735eba` | Administration, term rollover and committee workspace workflows |
+| 7 | This revision | Keyboard navigation, page landmarks, contrast and responsive review |
 
 ## Phase 3 — Homepage and public pages · P1
 
@@ -232,12 +233,12 @@ Use this file to track each phase. Check an item only after verifying it. Add th
 
 ## Phase 7 — Accessibility and responsive review · P1
 
-- [ ] Check a working skip link, one main landmark, heading order, accessible control names and image alternatives.
-- [ ] Walk primary journeys with keyboard only. Verify visible focus around sticky headers, mobile menu behavior, Escape dismissal, dialog focus containment and restoration.
-- [ ] Verify field error associations and live announcements for asynchronous actions. Check status indicators without color.
-- [ ] Inspect rendered text, controls and focus contrast. Verify reduced motion and zoom at 200% and narrow-screen reflow.
-- [ ] Test all routes at 360px, 768px and 1440px. Add 320px, 390px, 1024px and 1920px checks for navigation, forms, cards, tables, dialogs and QR views.
-- [ ] Check for page-level overflow, clipped actions, overlapping headings, inaccessible table columns and off-screen dialogs. Document failures by viewport.
+- [x] Check a working skip link, one main landmark, heading order, accessible control names and image alternatives.
+- [x] Walk primary journeys with keyboard only. Verify visible focus around sticky headers, mobile menu behavior, Escape dismissal, dialog focus containment and restoration.
+- [x] Verify field error associations and live announcements for asynchronous actions. Check status indicators without color.
+- [x] Inspect rendered text, controls and focus contrast. Verify reduced motion and zoom at 200% and narrow-screen reflow.
+- [x] Test all routes at 360px, 768px and 1440px. Add 320px, 390px, 1024px and 1920px checks for navigation, forms, cards, tables, dialogs and QR views.
+- [x] Check for page-level overflow, clipped actions, overlapping headings, inaccessible table columns and off-screen dialogs. Document failures by viewport.
 
 **Exit criterion** — Primary journeys meet the WCAG 2.2 AA review target in manual and automated checks. Record any remaining exceptions.
 
@@ -352,4 +353,8 @@ Commit each phase separately as soon as its implementation and checks are comple
 | 2026-12-18 · Phase 6 | Workspace validation | Passed API and web builds, lint, typecheck, color, contrast, content and whitespace checks. All 333 API, 50 web and 116 shared tests passed, including [scheduling and workspace permissions](tests/unit/web/operations.spec.ts). |
 | 2026-12-18 · Phase 6 | Chromium with temporary PostgreSQL and local storage | Checked attendance creation, rotating code and closure, drive toggles, member search and approval, health, booking conflicts and changed slots. Verified rollover preview, invalid and repeated confirmation rejection, archive snapshot and current term. Checked tasks, checklist completion and sign-off, asset upload, approval, download (160,000 bytes through a local proxy) and deletion. Sampled 320, 768 and 1440px. |
 | 2026-12-18 · Phase 6 | Access and recovery | Verified unknown committees and expired tenure with the API. The service archives academic terms and restricts historical workspace access through tenure. Chromium fixtures covered signed-out and unauthorized routes, attendance-only controls, keyboard submission, duplicate prevention, failed saves and retry. |
+| 2026-12-18 · Phase 7 | Chromium and axe-core 4.14.1 | All 27 routes scanned at 360 and 1440px with WCAG A/AA and best-practice rules. No violations reported after fixes. Used signed-out auth pages, signed-in admin navigation, temporary database records and fixture member, QR and verification data. Scans cover sampled states only. |
+| 2026-12-18 · Phase 7 | Responsive results | Tested 27 routes at 320, 360, 390, 768, 1024, 1280, 1440 and 1920px. Fixed crowded admin navigation at 1920px, event category contrast flagged at 360px, footer heading order and missing auth skips. Rechecked after fonts and layout settled. No page overflow, clipped actions or heading overlaps detected. Drive dialog fit all seven planned widths at 400px height. |
+| 2026-12-18 · Phase 7 | Keyboard and zoom | Checked skip targets, login and password visibility, invalid verification input and linked alert, compact menu focus exit and Escape, drive dialog containment and restoration, and keyboard scrolling of the membership table. Checked 83 tab stops at 320px with reduced motion across events, dashboard, registration, login and ID. At 200% Chromium zoom checked events, dashboard, ID, verification, login and registration. |
+| 2026-12-18 · Phase 7 | Regression checks | Passed web build, lint, typecheck, color, contrast, content, whitespace and 505 unit tests (333 API, 56 web, 116 shared). Added [landmark tests](tests/unit/web/landmarks.spec.ts). Actual screen-reader speech, physical devices and other browser engines remain unverified. This review does not certify WCAG conformance. |
 | Pending | Integration and device checks | Deployed email delivery, complete browser matrix, repository E2E suite and release gates remain pending. |

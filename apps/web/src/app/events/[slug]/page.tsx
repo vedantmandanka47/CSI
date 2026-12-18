@@ -194,7 +194,7 @@ export default function EventDetailPage() {
       <div className="rounded-xl border-[1.5px] border-border bg-surface p-6 sm:p-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-semibold capitalize text-primary">
+            <span className="rounded-md border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-semibold capitalize text-primary-hover">
               {event.category.replace('_', ' ')}
             </span>
             {canRegister && event.is_full ? (

@@ -24,7 +24,7 @@ export function AuthLayout({
     <div className="min-h-screen bg-auth-canvas font-auth-sans text-text lg:grid lg:grid-cols-12">
       {/* Mobile Slim Branded Header */}
       <header className="flex items-center justify-between bg-auth-navy px-5 py-3.5 text-white lg:hidden">
-        <Link href="/" className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-auth-accent rounded-sm">
+        <Link href="/" className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-sm">
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white p-0.5">
             <Image
               src="/brand/csi-logo.png"
@@ -39,7 +39,7 @@ export function AuthLayout({
         </Link>
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-white/80 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-auth-accent rounded-sm px-1.5 py-1"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-white/80 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-sm px-1.5 py-1"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Back to home</span>
@@ -78,9 +78,9 @@ export function AuthLayout({
 
         <div className="relative z-10 my-auto py-10 space-y-6">
           <div className="space-y-3">
-            <h2 className="font-auth-display text-4xl xl:text-5xl font-bold tracking-tight leading-[1.08] text-white">
+            <p className="font-auth-display text-4xl xl:text-5xl font-bold tracking-tight leading-[1.08] text-white">
               {headline}
-            </h2>
+            </p>
             {subheadline && (
               <p className="max-w-md text-sm leading-relaxed text-white/75">{subheadline}</p>
             )}
@@ -95,7 +95,7 @@ export function AuthLayout({
 
       {/* Right Form Column (Directly on Off-White Canvas, No Card/Shadow) */}
       <div className="lg:col-span-7 flex flex-col justify-between px-5 py-8 sm:px-10 lg:px-16 xl:px-24">
-        <div className="hidden lg:flex items-center justify-end">
+        <nav aria-label="Account navigation" className="hidden lg:flex items-center justify-end">
           <Link
             href="/"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-text-muted hover:text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-auth-accent rounded-sm px-2 py-1"
@@ -103,15 +103,15 @@ export function AuthLayout({
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back to home</span>
           </Link>
-        </div>
+        </nav>
 
-        <div className="mx-auto w-full max-w-lg my-auto py-4 motion-safe:animate-[auth-enter_200ms_ease-out]">
+        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-lg my-auto py-4 motion-safe:animate-[auth-enter_200ms_ease-out]">
           {children}
-        </div>
+        </main>
 
-        <div className="pt-6 text-xs text-text-muted">
+        <footer className="pt-6 text-xs text-text-muted">
           G H Patel College of Engineering &amp; Technology &bull; Vallabh Vidyanagar
-        </div>
+        </footer>
       </div>
     </div>
   );

@@ -15,17 +15,31 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
 
   const content = <React.Suspense fallback={null}>{children}</React.Suspense>;
 
+  const skipLink = (
+    <a
+      href="#main-content"
+      className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:p-3"
+    >
+      Skip to main content
+    </a>
+  );
+
   if (isAuthRoute) {
-    return <main className="min-h-screen">{content}</main>;
+    return (
+      <>
+        {skipLink}
+        {content}
+      </>
+    );
   }
 
   return (
     <div className="flex min-h-screen flex-col">
-      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:p-3">
-        Skip to main content
-      </a>
+      {skipLink}
       <Navbar />
-      <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 scroll-mt-20">{content}</main>
+      <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 scroll-mt-20">
+        {content}
+      </main>
       <Footer />
     </div>
   );
