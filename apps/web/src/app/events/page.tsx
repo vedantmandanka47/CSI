@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { Suspense, useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { PublicEventSummary } from '@csi/shared';
 import { apiClient } from '@/lib/api-client';
-import { EventCard } from '@/components/events/event-card';
+import { EventCard } from '@/components/ui/event-card';
 import { EventFilters } from '@/components/events/event-filters';
 import { CardSkeletons, EmptyState, RetryPanel } from '@/components/ui/feedback';
 import { SectionHeader } from '@/components/ui/section-header';
@@ -11,22 +12,35 @@ import { Pagination } from '@/components/ui/data-view';
 import { Button } from '@/components/ui/button';
 
 export default function EventsPage() {
+  return (
+    <Suspense fallback={<CardSkeletons label="Loading events" />}>
+      <Calendar />
+    </Suspense>
+  );
+}
+
+function Calendar() {
+  const filters = useSearchParams();
   const [events, setEvents] = useState<PublicEventSummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [retry, setRetry] = useState(0);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('');
-  const [selectedStatus, setSelectedStatus] = useState<'upcoming' | 'past' | 'all'>('upcoming');
+  const searchQuery = filters.get('q') ?? '';
+  const selectedCategory = filters.get('category') ?? '';
+  const status = filters.get('status');
+  const selectedStatus = status === 'past' || status === 'all' ? status : 'upcoming';
+  const requestedPage = Number(filters.get('page'));
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
 
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('status') === 'past') {
-      setSelectedStatus('past');
-    }
-  }, []);
+  function updateFilter(name: string, value: string) {
+    const next = new URLSearchParams(window.location.search);
+    if (name !== 'page') next.delete('page');
+    if (value) next.set(name, value);
+    else next.delete(name);
+    window.history.replaceState(null, '', next.size ? `/events?${next}` : '/events');
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -47,7 +61,7 @@ export default function EventsPage() {
         }
         setEvents(res.data);
         setTotalPages(res.meta.total_pages);
-        if (page > 1 && page > res.meta.total_pages) setPage(Math.max(1, res.meta.total_pages));
+        if (page > 1 && page > res.meta.total_pages) updateFilter('page', String(Math.max(1, res.meta.total_pages)));
       } catch (err) {
         if (!signal.aborted) setError(err instanceof Error ? err.message : 'Failed to load events.');
       } finally {
@@ -61,10 +75,7 @@ export default function EventsPage() {
   }, [page, searchQuery, selectedCategory, selectedStatus, retry]);
 
   function clearFilters() {
-    setPage(1);
-    setSearchQuery('');
-    setSelectedCategory('');
-    setSelectedStatus('upcoming');
+    window.history.replaceState(null, '', '/events');
   }
 
   return (
@@ -72,11 +83,11 @@ export default function EventsPage() {
       <SectionHeader as="h1" title="Event calendar" />
       <EventFilters
         searchQuery={searchQuery}
-        onSearchChange={(value) => { setPage(1); setSearchQuery(value); }}
+        onSearchChange={(value) => updateFilter('q', value)}
         selectedCategory={selectedCategory}
-        onCategoryChange={(value) => { setPage(1); setSelectedCategory(value); }}
+        onCategoryChange={(value) => updateFilter('category', value)}
         selectedStatus={selectedStatus}
-        onStatusChange={(value) => { setPage(1); setSelectedStatus(value); }}
+        onStatusChange={(value) => updateFilter('status', value)}
       />
       {error ? (
         <RetryPanel message={error} onRetry={() => setRetry((n) => n + 1)} />
@@ -90,7 +101,7 @@ export default function EventsPage() {
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {events.map((event) => <EventCard key={event.id} event={event} />)}
           </div>
-          <Pagination page={page} totalPages={totalPages} onChange={setPage} disabled={isLoading} />
+          <Pagination page={page} totalPages={totalPages} onChange={(n) => updateFilter('page', String(n))} disabled={isLoading} />
         </div>
       ) : (
         <EmptyState title="No events found">

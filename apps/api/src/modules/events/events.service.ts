@@ -32,6 +32,39 @@ interface LockedEventRow {
   ends_at?: Date;
 }
 
+function registrationOpen(
+  event: { state: string; endsAt: Date; registrationOpensAt: Date | null; registrationClosesAt: Date | null },
+  now: Date,
+) {
+  return (event.state === EventState.REGISTRATION_OPEN || event.state === EventState.PUBLISHED)
+    && event.endsAt > now
+    && (!event.registrationOpensAt || event.registrationOpensAt <= now)
+    && (!event.registrationClosesAt || event.registrationClosesAt >= now);
+}
+
+function assertRegistrationOpen(event: LockedEventRow, now: Date) {
+  if (event.state === EventState.CANCELLED || event.state === EventState.DRAFT) {
+    throw new BadRequestException({
+      code: ErrorCode.EVENT_NOT_LIVE,
+      message: 'Registrations are not accepted for this event.',
+    });
+  }
+
+  if (!event.ends_at || !registrationOpen({
+    state: event.state,
+    endsAt: event.ends_at,
+    registrationOpensAt: event.registration_opens_at,
+    registrationClosesAt: event.registration_closes_at,
+  }, now)) {
+    throw new BadRequestException({
+      code: ErrorCode.REGISTRATION_CLOSED,
+      message: event.registration_opens_at && event.registration_opens_at > now
+        ? 'Registration for this event has not opened yet.'
+        : 'Registration for this event is closed.',
+    });
+  }
+}
+
 interface WaitlistMemberRow {
   id: string;
   user_id: string;
@@ -133,11 +166,7 @@ export class EventsService {
       const remainingCapacity = Math.max(0, event.capacity - registeredCount);
       const isFull = remainingCapacity === 0;
 
-      const isRegistrationOpen =
-        event.state === EventState.REGISTRATION_OPEN ||
-        (event.state === EventState.PUBLISHED &&
-          (!event.registrationOpensAt || event.registrationOpensAt <= now) &&
-          (!event.registrationClosesAt || event.registrationClosesAt >= now));
+      const isRegistrationOpen = registrationOpen(event, now);
 
       return {
         id: event.id,
@@ -212,11 +241,7 @@ export class EventsService {
     const remainingCapacity = Math.max(0, event.capacity - registeredCount);
     const isFull = remainingCapacity === 0;
 
-    const isRegistrationOpen =
-      event.state === EventState.REGISTRATION_OPEN ||
-      (event.state === EventState.PUBLISHED &&
-        (!event.registrationOpensAt || event.registrationOpensAt <= now) &&
-        (!event.registrationClosesAt || event.registrationClosesAt >= now));
+    const isRegistrationOpen = registrationOpen(event, now);
 
     let userRegistrationStatus: RegistrationStatus | null = null;
     if (currentUserId) {
@@ -286,26 +311,7 @@ export class EventsService {
       const event = lockedRows[0]!;
       const now = new Date();
 
-      if (event.state === EventState.CANCELLED || event.state === EventState.DRAFT) {
-        throw new BadRequestException({
-          code: ErrorCode.EVENT_NOT_LIVE,
-          message: 'Registrations are not accepted for this event.',
-        });
-      }
-
-      // Check registration window if defined
-      if (event.registration_opens_at && new Date(event.registration_opens_at) > now) {
-        throw new BadRequestException({
-          code: ErrorCode.REGISTRATION_CLOSED,
-          message: 'Registration for this event has not opened yet.',
-        });
-      }
-      if (event.registration_closes_at && new Date(event.registration_closes_at) < now) {
-        throw new BadRequestException({
-          code: ErrorCode.REGISTRATION_CLOSED,
-          message: 'Registration for this event is closed.',
-        });
-      }
+      assertRegistrationOpen(event, now);
 
       // 2. Check existing user registration
       const existing = await tx.registration.findUnique({
@@ -404,7 +410,7 @@ export class EventsService {
     return this.prisma.$transaction(async (tx) => {
       // 1. Lock event row
       const lockedRows = (await tx.$queryRaw`
-        SELECT id, capacity, state, registration_opens_at, registration_closes_at
+        SELECT id, capacity, state, registration_opens_at, registration_closes_at, ends_at
         FROM events
         WHERE id = ${eventId}::uuid
         FOR UPDATE;
@@ -420,12 +426,7 @@ export class EventsService {
       const event = lockedRows[0]!;
       const now = new Date();
 
-      if (event.state === EventState.CANCELLED || event.state === EventState.DRAFT) {
-        throw new BadRequestException({
-          code: ErrorCode.EVENT_NOT_LIVE,
-          message: 'Registrations are not accepted for this event.',
-        });
-      }
+      assertRegistrationOpen(event, now);
 
       // Check existing guest registration by email
       const existing = await tx.eventGuest.findUnique({

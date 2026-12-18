@@ -1,3 +1,7 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { EventCard } from '@/components/ui/event-card';
+import { formatEventDateTime } from '@/lib/utils';
 import { describe, expect, it } from 'vitest';
 import {
   loginDestination,
@@ -84,4 +88,19 @@ describe('post-login navigation', () => {
       expect(loginDestination('?redirect=' + path)).toBe('/');
     },
   );
+});
+
+describe('Calendar presentation', () => {
+  it('shows both local dates for an event crossing midnight in India', () => {
+    const when = formatEventDateTime('2030-02-01T18:00:00Z', '2030-02-01T19:00:00Z');
+    expect(when).toMatch(/0?1 Feb,? 2030.*0?2 Feb,? 2030.*IST/);
+  });
+
+  it('preserves links and avoids offering a closed waitlist', () => {
+    const card = renderToStaticMarkup(createElement(EventCard, { event: { ...event, is_registration_open: false } }));
+    expect(card).toContain('Registration closed');
+    expect(card).not.toContain('Join waitlist');
+    expect(card).toContain('/events/lab-1');
+    expect(card).toContain('/api/events/' + event.id + '/ics');
+  });
 });

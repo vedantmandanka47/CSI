@@ -24,7 +24,10 @@ export function formatEventDateTime(startsAtStr: string, endsAtStr: string): str
     hour12: true,
   });
 
-  return `${dateFormatter.format(start)} • ${timeFormatter.format(start)} – ${timeFormatter.format(end)} IST`;
+  const firstDay = dateFormatter.format(start);
+  const lastDay = dateFormatter.format(end);
+  const endLabel = firstDay === lastDay ? '' : lastDay + ' ';
+  return `${firstDay} · ${timeFormatter.format(start)} – ${endLabel}${timeFormatter.format(end)} IST`;
 }
 
 export function formatEventDateShort(dateStr: string): { month: string; day: string } {

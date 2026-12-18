@@ -109,6 +109,7 @@ export class EventsController {
   /**
    * Authenticated member event registration
    */
+  @RequirePermission(PermissionCode.EVENT_REGISTER)
   @Post(':id/register')
   @HttpCode(HttpStatus.OK)
   async registerMember(
@@ -152,6 +153,7 @@ export class EventsController {
   /**
    * Cancel event registration
    */
+  @RequirePermission(PermissionCode.EVENT_REGISTER)
   @Post(':id/cancel')
   @HttpCode(HttpStatus.OK)
   async cancelRegistration(

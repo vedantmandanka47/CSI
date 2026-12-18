@@ -1,6 +1,4 @@
-'use client';
-
-import React from 'react';
+import { Card } from '@/components/ui/card';
 
 interface MetricItem {
   label: string;
@@ -17,10 +15,7 @@ export function Counter({ metrics }: CounterProps) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
       {metrics.map((item) => (
-        <div
-          key={item.label}
-          className="rounded-lg border-[1.5px] border-border bg-surface p-5 text-center"
-        >
+        <Card key={item.label} className="text-center">
           <div className="font-display text-3xl font-bold tracking-tight text-text">
             {item.value}
             {item.suffix}
@@ -31,7 +26,7 @@ export function Counter({ metrics }: CounterProps) {
           {item.description && (
             <div className="mt-1 text-xs text-text-muted">{item.description}</div>
           )}
-        </div>
+        </Card>
       ))}
     </div>
   );

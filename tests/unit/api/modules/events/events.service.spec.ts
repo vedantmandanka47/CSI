@@ -156,6 +156,25 @@ describe('EventsService', () => {
     });
   });
 
+  it.each([
+    { state: EventState.COMPLETED },
+    { ends_at: new Date(Date.now() - 1000) },
+    { registration_closes_at: new Date(Date.now() - 1000) },
+    { registration_opens_at: new Date(Date.now() + 60000) },
+  ])('rejects both member and guest submissions outside the event window %o', async (changes) => {
+    mockPrisma.$queryRaw.mockResolvedValue([{
+      id: sampleEvent.id, state: EventState.REGISTRATION_OPEN, ends_at: sampleEvent.endsAt,
+      registration_opens_at: null, registration_closes_at: null, ...changes,
+    }]);
+    await expect(service.registerMember(sampleEvent.id, 'member')).rejects.toThrow(BadRequestException);
+    await expect(service.registerGuest(sampleEvent.id, {
+      name: 'Guest Student', email: 'guest@example.org', college: 'GCET',
+      phone: '1234567890', consent_data_processing: true,
+    })).rejects.toThrow(BadRequestException);
+    expect(mockPrisma.registration.create).not.toHaveBeenCalled();
+    expect(mockPrisma.eventGuest.create).not.toHaveBeenCalled();
+  });
+
   describe('registerMember', () => {
     it('registers member when capacity is available under row lock', async () => {
       mockPrisma.$queryRaw.mockResolvedValueOnce([
@@ -163,6 +182,7 @@ describe('EventsService', () => {
           id: sampleEvent.id,
           capacity: 2,
           state: EventState.PUBLISHED,
+          ends_at: sampleEvent.endsAt,
           registration_opens_at: null,
           registration_closes_at: null,
         },
@@ -192,6 +212,7 @@ describe('EventsService', () => {
           id: sampleEvent.id,
           capacity: 2,
           state: EventState.PUBLISHED,
+          ends_at: sampleEvent.endsAt,
           registration_opens_at: null,
           registration_closes_at: null,
         },
@@ -221,6 +242,7 @@ describe('EventsService', () => {
           id: sampleEvent.id,
           capacity: 2,
           state: EventState.PUBLISHED,
+          ends_at: sampleEvent.endsAt,
           registration_opens_at: null,
           registration_closes_at: null,
         },

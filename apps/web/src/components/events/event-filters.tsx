@@ -14,7 +14,7 @@ interface EventFiltersProps {
 }
 
 const CATEGORIES = [
-  { id: '', label: 'All Disciplines' },
+  { id: '', label: 'All categories' },
   { id: 'workshop', label: 'Workshops' },
   { id: 'hackathon', label: 'Hackathons' },
   { id: 'seminar', label: 'Seminars' },
@@ -46,7 +46,7 @@ export function EventFilters({
                 : 'text-text-muted hover:text-text'
             }`}
           >
-            Upcoming Events
+            Upcoming
           </button>
           <button
             type="button"
@@ -58,7 +58,7 @@ export function EventFilters({
                 : 'text-text-muted hover:text-text'
             }`}
           >
-            Past Events
+            Past
           </button>
           <button
             type="button"
@@ -70,7 +70,7 @@ export function EventFilters({
                 : 'text-text-muted hover:text-text'
             }`}
           >
-            All Archive
+            All events
           </button>
         </div>
 
@@ -79,11 +79,12 @@ export function EventFilters({
           <div className="relative min-w-0 flex-1 sm:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-muted" aria-hidden="true" />
             <input
-              type="text"
-              aria-label="Search events by topic or speaker"
+              type="search"
+              maxLength={100}
+              aria-label="Search event titles and descriptions"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Search by topic or speaker..."
+              placeholder="Search events"
               className="w-full rounded-lg border-[1.5px] border-control bg-surface pl-9 pr-3 py-1.5 text-xs text-text placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
@@ -102,7 +103,7 @@ export function EventFilters({
 
       {/* Bottom row: Category Pills */}
       <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border text-xs">
-        <span className="text-text-muted text-xs font-medium mr-1">Filter track:</span>
+        <span className="text-text-muted text-xs font-medium mr-1">Category</span>
         {CATEGORIES.map((cat) => {
           const isActive = selectedCategory === cat.id;
           return (

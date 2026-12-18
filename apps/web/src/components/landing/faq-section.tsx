@@ -3,7 +3,7 @@ import { faqItems } from '@/content/faq';
 
 export function FaqSection() {
   return (
-    <div className="mx-auto max-w-3xl space-y-3">
+    <div className="w-full min-w-0 space-y-3">
       {faqItems.map((item) => (
         <details
           key={item.id}
@@ -11,7 +11,7 @@ export function FaqSection() {
         >
           <summary className="flex cursor-pointer items-center justify-between text-sm font-semibold text-text select-none">
             <span>{item.question}</span>
-            <span className="ml-4 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-border text-xs text-text-muted transition-transform group-open:rotate-180">
+            <span aria-hidden="true" className="ml-4 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-border text-xs text-text-muted transition-transform group-open:rotate-180">
               ↓
             </span>
           </summary>

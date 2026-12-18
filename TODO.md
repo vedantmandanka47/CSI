@@ -3,7 +3,7 @@
 **Planning baseline · 18 December 2026**
 Branch `feat/frontend-updates` at `d0f4561` · local main `df899ba` · 5 frontend commits · 50 reachable commits · 27 page routes · 18 API module directories
 
-**Next work** — Phases 0–2 are implemented locally. Phase 3 covers the homepage and public pages. Resolve the authentication release blocker below before production.
+**Next work** — Phases 0–3 are committed. Phase 4 covers authentication.
 
 Use this file to track each phase. Check an item only after verifying it. Add the commit, test results and any limitations to the [evidence log](#evidence-log). For failed checks, record the route, user role, reproduction steps and expected behavior. Keep credentials, tokens and personal data out of evidence.
 
@@ -131,32 +131,46 @@ Use this file to track each phase. Check an item only after verifying it. Add th
 - Signed-in navigation switches to a compact menu below 1280px for role-specific links. Guest navigation retains its 768px breakpoint. SiteChrome owns the main landmark.
 - Tailwind opacity utilities use CSS color mixing with token values. The permanent light theme is declared on the document. Contrast checks cover 31 token combinations. Rendered pages still need the Phase 7 review.
 
+### Commits
+
+| Phase | Commit | Changes |
+| --- | --- | --- |
+| 0 | `db3de3e` | Baseline, auth migration, site chrome and required controls |
+| 1 | `d805ac4` | Live data, certificate counts, event previews and login return paths |
+| 2 | `fd7b1a2` | Shared design system rollout, admin dialogs, responsive navigation and regression checks |
+
 ## Phase 3 — Homepage and public pages · P1
 
 ### Home `/`
 
-- [ ] Retain the new hero direction. Check hierarchy, lattice placement, spacing, session-aware actions and real next-event content at mobile and desktop widths.
-- [ ] Rebuild About and verified statistics with shared headings and cards. Explain member benefits using the existing activities.
-- [ ] Replace the static flagship block with upcoming events from the existing list API. Avoid duplicating the featured event. Preserve calendar and archive navigation.
-- [ ] Add a committee preview from approved team information. Link to the full team page.
-- [ ] Keep accessible FAQ disclosures and useful section anchors. Remove redundant copy and repeated actions.
-- [ ] Use a full-width dark branded section for the closing membership action. Respect session and drive state.
+- [x] Retain the new hero direction. Check hierarchy, lattice placement, spacing, session-aware actions and real next-event content at mobile and desktop widths.
+- [x] Rebuild About and verified statistics with shared headings and cards. Explain member benefits using the existing activities.
+- [x] Replace the static flagship block with upcoming events from the existing list API. Avoid duplicating the featured event. Preserve calendar and archive navigation.
+- [x] Add a committee preview from approved team information. Link to the full team page.
+- [x] Keep accessible FAQ disclosures and useful section anchors. Remove redundant copy and repeated actions.
+- [x] Use a full-width dark branded section for the closing membership action. Respect session and drive state.
 
 ### Events
 
-- [ ] `/events` — Consolidate both EventCard implementations. Preserve category, date, venue, capacity, status, details, individual ICS download and feed subscription.
-- [ ] Preserve search, filters, upcoming and past views, pagination and predictable back navigation. Verify mobile controls and loading, empty and retry states.
-- [ ] `/events/[slug]` — Improve schedule, venue and action hierarchy. Verify anonymous, guest and member paths, cancellation and calendar downloads.
-- [ ] Exercise open, registered, full, waitlisted, closed and cancelled states. Verify invalid slugs, failed submissions and inline feedback.
+- [x] `/events` — Consolidate both EventCard implementations. Preserve category, date, venue, capacity, status, details, individual ICS download and feed subscription.
+- [x] Preserve search, filters, upcoming and past views, pagination and predictable back navigation. Verify mobile controls and loading, empty and retry states.
+- [x] `/events/[slug]` — Improve schedule, venue and action hierarchy. Verify anonymous, guest and member paths, cancellation and calendar downloads.
+- [x] Exercise open, registered, full, waitlisted, closed and cancelled states. Verify invalid slugs, failed submissions and inline feedback.
 
 ### People, information and recovery
 
-- [ ] `/team` — Migrate faculty advisory, executive and working-group sections. Use PersonCard only for verified people. Use role cards for unnamed positions and avoid invented portraits.
-- [ ] `/about` — Preserve accurate CSI and GCET information, simplify repetitive copy and link to events, team and membership.
-- [ ] `/privacy` and `/terms` — Improve line lengths and document typography. Check footer links and flag unsupported claims for content review.
-- [ ] Review global error and not-found views. Provide clear recovery actions and test direct links to missing content.
+- [x] `/team` — Migrate faculty advisory, executive and working-group sections. Use PersonCard only for verified people. Use role cards for unnamed positions and avoid invented portraits.
+- [x] `/about` — Preserve accurate CSI and GCET information, simplify repetitive copy and link to events, team and membership.
+- [x] `/privacy` and `/terms` — Improve line lengths and document typography. Check footer links and flag unsupported claims for content review.
+- [x] Review global error and not-found views. Provide clear recovery actions and test direct links to missing content.
 
 **Exit criterion** — Public pages use consistent shared UI and continue to provide useful navigation when live data is unavailable.
+
+### Follow-up checks before release
+
+- [ ] Confirm the Terms wording on member eligibility against the guest registration flow. Have the branch validate the Privacy statements on data sharing and authorized access before publishing a review date.
+- [x] Run registration, cancellation and calendar export against an isolated live database. Verified service calls using a fresh PostgreSQL 18 instance with repository migrations.
+- [x] Confirm the event calendar and authentication pages hydrate reliably in the production build. See Phase 10.
 
 ## Phase 4 — Authentication · P1
 
@@ -275,7 +289,7 @@ npm.cmd run test:browser
 
 - [ ] Verify all 27 routes, including all five auth URLs, and record role and viewport coverage.
 - [ ] Confirm all design checks, workspace lint, typecheck, unit tests, API integration tests, browser tests and production builds pass.
-- [ ] Investigate intermittent React hydration error 418 during production Chromium navigation with fixture APIs. Observed on events and admin terms. Final interaction checks passed, but an additional alternating-route run reported the error once. Two diagnostic runs of 16 loads each then passed. Capture a component stack before attributing a cause.
+- [x] Investigate React hydration error 418. Serving the production React chunk immediately reproduced mismatches inside the shared main element on login, verification, terms and events. Added a Suspense boundary around route children. Two 100-load Chromium runs passed after the change, including checks for blank main content in the second run.
 - [ ] Inspect dependency findings and review unresolved risks. Check browser console errors, broken navigation and failed requests.
 - [ ] Repeat typography, decorative shadow and blur scans. Verify no fabricated statistics, events or membership statuses remain.
 - [ ] Confirm there are no unresolved P0 or P1 issues. Document any outstanding lower-priority work.
@@ -283,7 +297,11 @@ npm.cmd run test:browser
 
 **Definition of done** — The existing CSI journeys work with real data, accessible controls and responsive layouts. Each release claim is supported by recorded checks. Preserve pre-existing work throughout. Publishing, deployment and remote Git operations are separate actions.
 
-## Suggested commit sequence
+## Phase commits
+
+Commit each phase separately as soon as its implementation and checks are complete. Include its tests and evidence in the same commit. Record any remaining release checks before starting the next phase.
+
+### Suggested subjects
 
 1. `docs: record frontend audit and implementation backlog`
 2. `feat(web): consolidate existing auth and design system changes`
@@ -313,4 +331,7 @@ npm.cmd run test:browser
 | 2026-12-18 · Phase 2 | Workspace lint and typecheck, web production build, design scans, whitespace and 39 web tests | Passed. 105 files checked for colors and 70 for content. No remaining 10px or 11px utilities, decorative shadow classes or backdrop blur. [Design rules](tests/unit/web/design-rules.spec.ts) run in the existing web test job. |
 | 2026-12-18 · Phase 2 | Chromium with fixtures at 320, 360, 768, 1024, 1280, 1440, 1536 and 1920px | Home, login, registration, event list, admin terms and members fit without page-level overflow or visible text below 12px in tested states. Corrected an admin navigation overflow of 377px at 768px. |
 | 2026-12-18 · Phase 2 | Interaction checks | Verified event retry, empty state, pagination, password visibility and upper length limit, 48px input, focus outline, admin menu Escape, dialog Escape and focus restoration. Repeated Phase 1 auth and public-data smoke checks passed. |
+| 2026-12-18 · Phase 3 | Public website and event workflows | Workspace unit tests passed including 41 web tests and 20 focused event API tests. Lint, workspace typecheck, design checks, web build and tracked whitespace checks passed. |
+| 2026-12-18 · Phase 3 | Chromium with API fixtures | Checked eight public views at 320, 360, 768 and 1440px. Verified home outage and empty schedules, FAQ keyboard controls, calendar downloads, back navigation, retry, guest registration, member registration, waitlist, cancellation, missing and closed events. See the Phase 10 hydration follow-up. |
+| 2026-12-18 · Phase 3 | Isolated PostgreSQL | Verified member registration, guest waitlisting, cancellation, promotion and event ICS generation. |
 | Pending | Integration and device checks | Live database, real email delivery, complete browser matrix, full test suite and release gates remain pending. |

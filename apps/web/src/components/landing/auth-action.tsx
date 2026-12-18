@@ -5,7 +5,7 @@ import { ArrowRight } from 'lucide-react';
 import { useAuth } from '@/components/auth-context';
 import { ButtonLink } from '@/components/ui/button';
 
-export function AuthAwareAction() {
+export function AuthAwareAction({ inverted = false }: { inverted?: boolean }) {
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
@@ -16,12 +16,12 @@ export function AuthAwareAction() {
 
   return (
     <div className="flex flex-wrap items-center gap-5">
-      <ButtonLink href={isAuthenticated ? '/dashboard' : '/register'} size="lg">
+      <ButtonLink href={isAuthenticated ? '/dashboard' : '/register'} size="lg" variant={inverted ? 'secondary' : 'primary'}>
         {isAuthenticated ? 'Open dashboard' : 'Create an account'}
         <ArrowRight className="h-4 w-4" aria-hidden="true" />
       </ButtonLink>
       {!isAuthenticated && (
-        <Link href="/login" className="text-sm font-semibold underline underline-offset-4 hover:text-primary">
+        <Link href="/login" className="text-sm font-semibold underline underline-offset-4 hover:decoration-2">
           Sign in
         </Link>
       )}

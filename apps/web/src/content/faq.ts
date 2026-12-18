@@ -17,28 +17,28 @@ export const faqItems: FaqItem[] = [
     id: 'how-to-verify',
     question: 'How is membership verified against the college records?',
     answer:
-      'Registration uses roster-first identity verification. You will be prompted for your official enrollment number, which is matched in real-time against the branch’s annual verified roster for the current academic year.',
+      'Enter your enrollment number when creating an account so the branch can check it against the college roster. Account creation and membership approval are separate steps.',
     category: 'Verification',
   },
   {
     id: 'id-card-and-qr',
     question: 'How does the digital member ID card and attendance QR pass work?',
     answer:
-      'Authenticated members receive a cryptographic, Ed25519-signed digital ID card containing a rotating QR code. This code is scanned at workshop desks to securely record your attendance without manual sign-in sheets.',
+      'Open your digital ID and show the QR code at the attendance desk. Keep the page open while the volunteer scans it.',
     category: 'Credentials',
   },
   {
     id: 'certificates',
     question: 'When and how are participation certificates issued?',
     answer:
-      'Certificates are issued only to verified participants who have an official attendance record recorded by the desk scanners. Digital certificates carry a tamper-evident public verification code and can be verified by third parties.',
+      'For events that offer certificates, the organizing team checks attendance before issuing them. Use the code on a certificate to verify it online.',
     category: 'Certificates',
   },
   {
     id: 'password-reset',
     question: 'What should I do if I forget my password or credentials?',
     answer:
-      'Use the self-service Password Recovery page. A secure single-use reset token will be issued. Resetting your credentials invalidates all existing active sessions to protect account integrity.',
+      'Choose “Forgot password?” on the sign-in page and enter the email address you used to create your account.',
     category: 'Security',
   },
 ];

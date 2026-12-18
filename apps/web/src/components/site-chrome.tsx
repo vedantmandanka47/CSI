@@ -13,8 +13,10 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
     (route) => pathname === route || pathname.startsWith(`${route}/`),
   );
 
+  const content = <React.Suspense fallback={null}>{children}</React.Suspense>;
+
   if (isAuthRoute) {
-    return <main className="min-h-screen">{children}</main>;
+    return <main className="min-h-screen">{content}</main>;
   }
 
   return (
@@ -23,7 +25,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
         Skip to main content
       </a>
       <Navbar />
-      <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 scroll-mt-20">{children}</main>
+      <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 scroll-mt-20">{content}</main>
       <Footer />
     </div>
   );
