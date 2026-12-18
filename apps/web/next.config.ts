@@ -44,6 +44,12 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: '/scanner',
+        headers: [
+          { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' },
+        ],
+      },
+      {
         // Token routes send no-referrer (SEC-02, SEC-22)
         source: '/:route(verify-email|reset-password)',
         headers: [

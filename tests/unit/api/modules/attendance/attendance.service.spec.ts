@@ -101,6 +101,19 @@ describe('AttendanceService (M9)', () => {
     service = module.get<AttendanceService>(AttendanceService);
   });
 
+  it('lists open sessions with event labels and excludes session secrets', async () => {
+    mockPrisma.attendanceSession.findMany.mockResolvedValue([
+      { ...sampleSession, event: { title: 'Workshop' } },
+    ]);
+    expect(await service.listOpenSessions()).toEqual([{
+      id: sampleSession.id, name: sampleSession.name,
+      starts_at: sampleSession.startsAt.toISOString(), event_title: 'Workshop',
+    }]);
+    expect(mockPrisma.attendanceSession.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { isOpen: true } }),
+    );
+  });
+
   describe('createSession', () => {
     it('creates attendance session and logs audit entry', async () => {
       mockPrisma.event.findUnique.mockResolvedValue({ id: 'event-1', title: 'Tech Talk' });

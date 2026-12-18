@@ -22,7 +22,7 @@ function getCsrfTokenFromCookie(): string | null {
   return match ? decodeURIComponent(match[2] ?? '') : null;
 }
 
-async function ensureCsrfToken(): Promise<string | null> {
+export async function ensureCsrfToken(): Promise<string | null> {
   let token = getCsrfTokenFromCookie();
   if (token) return token;
 

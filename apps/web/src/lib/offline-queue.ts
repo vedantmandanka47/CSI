@@ -1,11 +1,13 @@
 import {
   AttendanceSyncOperationInput,
   BatchSyncAttendanceResponse,
+  BatchSyncAttendanceResponseSchema,
   AttendanceStatus,
 } from '@csi/shared';
 import { apiClient } from './api-client';
 
 export interface QueuedAttendanceOperation extends AttendanceSyncOperationInput {
+  operator_id: string;
   queue_status: 'pending' | 'synced' | 'conflict' | 'rejected';
   reconcile_message?: string;
   reconcile_record_id?: string;
@@ -44,173 +46,133 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
-/**
- * Enqueue an attendance operation in IndexedDB.
- */
-export async function enqueueOfflineOperation(
-  data: Omit<AttendanceSyncOperationInput, 'client_uuid' | 'client_marked_at'>,
-): Promise<QueuedAttendanceOperation> {
+// Read and mutate inside a single transaction. Only report success after commit.
+async function withQueue<T>(
+  operator: string,
+  mode: IDBTransactionMode,
+  apply: (items: QueuedAttendanceOperation[], store: IDBObjectStore) => T,
+): Promise<T> {
   const db = await openDb();
-  const clientUuid = crypto.randomUUID();
-  const nowIso = new Date().toISOString();
-
-  const item: QueuedAttendanceOperation = {
-    ...data,
-    client_uuid: clientUuid,
-    client_marked_at: nowIso,
-    created_at_local: nowIso,
-    queue_status: 'pending',
-  };
-
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    const store = tx.objectStore(STORE_NAME);
-    const req = store.add(item);
-
-    req.onsuccess = () => resolve(item);
-    req.onerror = () => reject(req.error);
-  });
-}
-
-/**
- * Retrieve all pending operations awaiting synchronization.
- */
-export async function getPendingOperations(): Promise<QueuedAttendanceOperation[]> {
-  const db = await openDb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readonly');
-    const store = tx.objectStore(STORE_NAME);
-    const req = store.getAll();
-
-    req.onsuccess = () => {
-      const all = req.result as QueuedAttendanceOperation[];
-      resolve(all.filter((item) => item.queue_status === 'pending'));
-    };
-    req.onerror = () => reject(req.error);
-  });
-}
-
-/**
- * Retrieve all operations in the local queue regardless of status.
- */
-export async function getAllQueuedOperations(): Promise<QueuedAttendanceOperation[]> {
-  const db = await openDb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readonly');
-    const store = tx.objectStore(STORE_NAME);
-    const req = store.getAll();
-
-    req.onsuccess = () => {
-      const all = (req.result as QueuedAttendanceOperation[]).sort(
-        (a, b) => new Date(b.created_at_local).getTime() - new Date(a.created_at_local).getTime(),
-      );
-      resolve(all);
-    };
-    req.onerror = () => reject(req.error);
-  });
-}
-
-/**
- * Synchronize all pending operations with the backend API.
- */
-export async function syncPendingOperations(): Promise<BatchSyncAttendanceResponse | null> {
-  const pending = await getPendingOperations();
-  if (pending.length === 0) {
-    return null;
-  }
-
-  const payload: { operations: AttendanceSyncOperationInput[] } = {
-    operations: pending.map((op) => ({
-      client_uuid: op.client_uuid,
-      session_id: op.session_id,
-      method: op.method,
-      payload: op.payload,
-      member_id: op.member_id,
-      client_marked_at: op.client_marked_at,
-      notes: op.notes,
-    })),
-  };
-
-  const response = await apiClient.post<BatchSyncAttendanceResponse>('/attendance/sync', payload);
-
-  // Update local IndexedDB records with reconciliation result
-  const db = await openDb();
-  const tx = db.transaction(STORE_NAME, 'readwrite');
-  const store = tx.objectStore(STORE_NAME);
-  const nowIso = new Date().toISOString();
-
-  for (const res of response.results) {
-    const getReq = store.get(res.client_uuid);
-    getReq.onsuccess = () => {
-      const existing = getReq.result as QueuedAttendanceOperation | undefined;
-      if (existing) {
-        let queueStatus: 'synced' | 'conflict' | 'rejected' = 'synced';
-        if (res.status === AttendanceStatus.FLAGGED_CONFLICT) queueStatus = 'conflict';
-        else if (res.status === AttendanceStatus.REJECTED) queueStatus = 'rejected';
-
-        existing.queue_status = queueStatus;
-        existing.reconcile_message = res.message;
-        existing.reconcile_record_id = res.record_id;
-        existing.synced_at = nowIso;
-        store.put(existing);
-      }
-    };
-  }
-
-  return response;
-}
-
-/**
- * Remove resolved records from local IndexedDB (synced records only).
- */
-export async function clearSyncedOperations(): Promise<void> {
-  const db = await openDb();
-  const tx = db.transaction(STORE_NAME, 'readwrite');
-  const store = tx.objectStore(STORE_NAME);
-  const req = store.getAll();
-
-  return new Promise((resolve, reject) => {
-    req.onsuccess = () => {
-      const all = req.result as QueuedAttendanceOperation[];
-      for (const item of all) {
-        if (item.queue_status === 'synced') {
-          store.delete(item.client_uuid);
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, mode);
+      const store = tx.objectStore(STORE_NAME);
+      const request = store.getAll();
+      let result: T;
+      request.onsuccess = () => {
+        const items = request.result as QueuedAttendanceOperation[];
+        try {
+          result = apply(
+            items.filter((item) => item.operator_id === operator),
+            store,
+          );
+        } catch (error) {
+          tx.abort();
+          reject(error);
         }
-      }
-      resolve();
+      };
+      tx.oncomplete = () => resolve(result);
+      tx.onabort = () => reject(tx.error || new Error('Attendance storage unavailable'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export function enqueueOfflineOperation(operator: string, op: AttendanceSyncOperationInput) {
+  return withQueue(operator, 'readwrite', (items, store) => {
+    const duplicate = items.some(
+      (item) =>
+        item.queue_status === 'pending' &&
+        item.session_id === op.session_id &&
+        (item.client_uuid === op.client_uuid ||
+          (op.member_id ? op.member_id === item.member_id : item.payload === op.payload)),
+    );
+    if (duplicate) return false;
+    const item: QueuedAttendanceOperation = {
+      ...op,
+      operator_id: operator,
+      created_at_local: new Date().toISOString(),
+      queue_status: 'pending',
     };
-    req.onerror = () => reject(req.error);
+    store.add(item);
+    return true;
   });
 }
 
-/**
- * Get queue statistics counts.
- */
-export async function getQueueStats(): Promise<{
-  pending: number;
-  synced: number;
-  conflict: number;
-  rejected: number;
-  total: number;
-}> {
-  const all = await getAllQueuedOperations();
-  let pending = 0;
-  let synced = 0;
-  let conflict = 0;
-  let rejected = 0;
+export function getAllQueuedOperations(operator: string) {
+  return withQueue(operator, 'readonly', (items) =>
+    items.sort((a, b) => b.created_at_local.localeCompare(a.created_at_local)),
+  );
+}
 
-  for (const item of all) {
-    if (item.queue_status === 'pending') pending++;
-    else if (item.queue_status === 'synced') synced++;
-    else if (item.queue_status === 'conflict') conflict++;
-    else if (item.queue_status === 'rejected') rejected++;
-  }
+export function clearSyncedOperations(operator: string) {
+  return withQueue(operator, 'readwrite', (items, store) => {
+    for (const item of items) if (item.queue_status === 'synced') store.delete(item.client_uuid);
+  });
+}
 
-  return {
-    pending,
-    synced,
-    conflict,
-    rejected,
-    total: all.length,
+async function reconcile(operator: string) {
+  const pending = (await getAllQueuedOperations(operator))
+    .filter((item) => item.queue_status === 'pending')
+    .reverse();
+  if (!pending.length) return null;
+  const summary: BatchSyncAttendanceResponse = {
+    synced_count: 0,
+    rejected_count: 0,
+    conflict_count: 0,
+    results: [],
   };
+  while (pending.length) {
+    const operations = pending
+      .splice(0, 100)
+      .map(({ client_uuid, session_id, member_id, method, payload, client_marked_at, notes }) => ({
+        client_uuid,
+        session_id,
+        member_id,
+        method,
+        payload,
+        client_marked_at,
+        notes,
+      }));
+    const response = await apiClient.post<{ data: unknown }>('/attendance/sync', { operations });
+    const data = BatchSyncAttendanceResponseSchema.parse(response.data);
+    const byId = new Map(data.results.map((result) => [result.client_uuid, result]));
+    if (byId.size !== operations.length || operations.some((op) => !byId.has(op.client_uuid)))
+      throw new Error('Incomplete sync response');
+    await withQueue(operator, 'readwrite', (items, store) => {
+      for (const item of items) {
+        const result = byId.get(item.client_uuid);
+        if (!result || item.queue_status !== 'pending') continue;
+        item.queue_status =
+          result.status === AttendanceStatus.VERIFIED
+            ? 'synced'
+            : result.status === AttendanceStatus.FLAGGED_CONFLICT
+              ? 'conflict'
+              : 'rejected';
+        item.reconcile_message = result.message;
+        item.reconcile_record_id = result.record_id;
+        item.synced_at = new Date().toISOString();
+        // Resolved scans no longer need a credential on the device.
+        item.payload = '';
+        delete item.member_id;
+        delete item.notes;
+        store.put(item);
+      }
+    });
+    summary.synced_count += data.synced_count;
+    summary.rejected_count += data.rejected_count;
+    summary.conflict_count += data.conflict_count;
+    summary.results.push(...data.results);
+  }
+  return summary;
+}
+
+const running = new Map<string, Promise<BatchSyncAttendanceResponse | null>>();
+export function syncPendingOperations(operator: string) {
+  const existing = running.get(operator);
+  if (existing) return existing;
+  const job = reconcile(operator).finally(() => running.delete(operator));
+  running.set(operator, job);
+  return job;
 }

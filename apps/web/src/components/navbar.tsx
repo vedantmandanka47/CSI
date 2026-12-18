@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/components/auth-context';
-import { RoleCode } from '@csi/shared';
+import { PermissionCode, RoleCode } from '@csi/shared';
 
 export function Navbar() {
   const pathname = usePathname();
@@ -33,12 +33,16 @@ export function Navbar() {
       user.roles.includes(RoleCode.COMMITTEE) ||
       user.roles.includes(RoleCode.ADMIN));
 
+  // A new document is needed when crossing the scanner's camera policy boundary.
+  const linkComponent = (href: string) =>
+    href === '/scanner' || pathname === '/scanner' ? 'a' : Link;
+
   const navLinks = [
     { href: '/', label: 'Home' },
     { href: '/events', label: 'Events' },
     ...(isAuthenticated ? [{ href: '/dashboard', label: 'Dashboard' }, { href: '/passport', label: 'Passport' }] : []),
     ...(isVolunteerOrExecutive ? [{ href: '/workspaces', label: 'Workspaces' }] : []),
-    ...(isVolunteerOrExecutive ? [{ href: '/scanner', label: 'Scanner' }] : []),
+    ...(user?.permissions.includes(PermissionCode.ATTENDANCE_TAKE) ? [{ href: '/scanner', label: 'Scanner' }] : []),
     ...(isVolunteerOrExecutive ? [{ href: '/admin/venues', label: 'Venues' }] : []),
     { href: '/team', label: 'Team' },
     { href: '/about', label: 'About' },
@@ -81,8 +85,9 @@ export function Navbar() {
         <nav aria-label="Primary navigation" className={`hidden items-center gap-0.5 ${desktop}`}>
           {navLinks.map((link) => {
             const isActive = pathname === link.href;
+            const NavLink = linkComponent(link.href);
             return (
-              <Link
+              <NavLink
                 key={link.href}
                 href={link.href}
                 aria-current={isActive ? 'page' : undefined}
@@ -93,7 +98,7 @@ export function Navbar() {
                 }`}
               >
                 {link.label}
-              </Link>
+              </NavLink>
             );
           })}
         </nav>
@@ -185,8 +190,9 @@ export function Navbar() {
           <nav aria-label="Main menu" className="flex flex-col gap-1">
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
+              const NavLink = linkComponent(link.href);
               return (
-                <Link
+                <NavLink
                   key={link.href}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
@@ -197,7 +203,7 @@ export function Navbar() {
                   }`}
                 >
                   {link.label}
-                </Link>
+                </NavLink>
               );
             })}
 

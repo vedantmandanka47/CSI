@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import {
+  CertificateStatus,
+  RegistrationStatus,
   MemberDashboardData,
   ErrorCode,
   DashboardActivityItem,
@@ -43,7 +45,7 @@ export class DashboardService {
 
     // 1. Fetch member event registrations
     const registrations = await this.prisma.registration.findMany({
-      where: { userId },
+      where: { userId, status: { not: RegistrationStatus.CANCELLED } },
       include: {
         event: {
           include: { venue: true },
@@ -56,6 +58,7 @@ export class DashboardService {
     const attendanceRecords = await this.prisma.attendanceRecord.findMany({
       where: {
         subjectId: userId,
+        subjectType: 'member',
         status: 'verified',
       },
       include: {
@@ -65,6 +68,12 @@ export class DashboardService {
       orderBy: { verifiedAt: 'desc' },
     });
 
+    const certificates = await this.prisma.certificate.count({
+      where: {
+        OR: [{ recipientId: userId }, { recipientEmail: user.email.toLowerCase() }],
+        status: CertificateStatus.GENERATED,
+      },
+    });
     const attendedEventIds = new Set(attendanceRecords.map((ar) => ar.eventId));
     const now = new Date();
 
@@ -74,7 +83,8 @@ export class DashboardService {
 
     // Categorize registrations
     for (const reg of registrations) {
-      const isPast = new Date(reg.event.startsAt) <= now;
+      const isPast = reg.event.endsAt <= now;
+      const waitlisted = reg.status === RegistrationStatus.WAITLISTED;
 
       if (!isPast) {
         upcomingEvents.push({
@@ -88,7 +98,7 @@ export class DashboardService {
           venue_name: reg.event.venue?.name ?? null,
           status: reg.status,
         });
-      } else {
+      } else if (!waitlisted) {
         const wasAttended = attendedEventIds.has(reg.eventId) || reg.status === 'attended';
         pastRegistrations.push({
           registration_id: reg.id,
@@ -105,8 +115,8 @@ export class DashboardService {
       activityItems.push({
         id: `reg-${reg.id}`,
         type: 'registration',
-        title: `Registered for ${reg.event.title}`,
-        description: `Confirmed seat in ${reg.event.category.toUpperCase()} category`,
+        title: `${waitlisted ? 'Waitlisted' : 'Registered'} for ${reg.event.title}`,
+        description: waitlisted ? 'Awaiting a seat' : 'Registration confirmed',
         timestamp: reg.registeredAt.toISOString(),
       });
     }
@@ -137,8 +147,12 @@ export class DashboardService {
     // Calculate verified statistics
     const totalRegistered = registrations.length;
     const totalAttended = attendedEventIds.size;
+    // Walk-in attendance counts toward activity but has no matching registration.
+    const attendedRegistrations = registrations.filter((reg) =>
+      attendedEventIds.has(reg.eventId) || reg.status === RegistrationStatus.ATTENDED,
+    ).length;
     const attendancePercentage =
-      totalRegistered > 0 ? Math.round((totalAttended / totalRegistered) * 100) : 0;
+      totalRegistered > 0 ? Math.round((attendedRegistrations / totalRegistered) * 100) : 0;
 
     return {
       profile: {
@@ -156,9 +170,9 @@ export class DashboardService {
         total_registered_events: totalRegistered,
         attended_events_count: totalAttended,
         attendance_percentage: attendancePercentage,
-        certificates_count: 0,
+        certificates_count: certificates,
       },
-      upcoming_events: upcomingEvents,
+      upcoming_events: upcomingEvents.reverse(),
       past_registrations: pastRegistrations,
       recent_activity: activityItems.slice(0, 10),
     };

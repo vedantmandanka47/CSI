@@ -13,6 +13,7 @@
   "dependencies": {
     "@csi/shared": "*",
     "clsx": "2.1.1",
+    "jsqr": "1.4.0",
     "lucide-react": "0.479.0",
     "motion": "12.4.10",
     "next": "15.5.28",
@@ -29,6 +30,7 @@
     "@types/react": "19.0.10",
     "@types/react-dom": "19.0.4",
     "autoprefixer": "10.4.20",
+    "fake-indexeddb": "6.2.4",
     "postcss": "8.5.32",
     "tailwindcss": "3.4.17",
     "typescript": "5.8.2"

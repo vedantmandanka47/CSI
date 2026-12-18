@@ -3,7 +3,7 @@
 **Planning baseline · 18 December 2026**
 Branch `feat/frontend-updates` at `d0f4561` · local main `df899ba` · 5 frontend commits · 50 reachable commits · 27 page routes · 18 API module directories
 
-**Next work** — Phases 0–4 are committed. Phase 5 covers member and verification journeys. Confirm production email delivery before release.
+**Next work** — Phases 0–5 are committed. Phase 6 covers administration and workspaces. Confirm production email delivery before release.
 
 Use this file to track each phase. Check an item only after verifying it. Add the commit, test results and any limitations to the [evidence log](#evidence-log). For failed checks, record the route, user role, reproduction steps and expected behavior. Keep credentials, tokens and personal data out of evidence.
 
@@ -140,7 +140,8 @@ Use this file to track each phase. Check an item only after verifying it. Add th
 | 1 | `d805ac4` | Live data, certificate counts, event previews and login return paths |
 | 2 | `fd7b1a2` | Shared design system rollout, admin dialogs, responsive navigation and regression checks |
 | 3 | `ed7e6de` | Public pages, event registration and hydration |
-| 4 | This revision | Authentication, single-use email links and recovery |
+| 4 | `cb98ac5` | Authentication, single-use email links and recovery |
+| 5 | This revision | Member records, attendance scanner, offline sync and public verification |
 
 ## Phase 3 — Homepage and public pages · P1
 
@@ -191,14 +192,18 @@ Use this file to track each phase. Check an item only after verifying it. Add th
 
 ## Phase 5 — Member and verification journeys · P1
 
-- [ ] `/dashboard` — Standardize cards and headings. Check upcoming registrations, activity timeline, verification state, membership actions, ID and passport links and new accounts without activity.
-- [ ] `/id-card` — Improve identity hierarchy and text size. Preserve QR generation, contrast and quiet space. Test mobile presentation, inactive, expired and unavailable memberships.
-- [ ] `/passport` — Refine activity and certificate cards. Check downloads, sharing, empty records and visibility of personal details.
-- [ ] Review the camera permissions policy before hardware testing. The global policy currently disables camera access even on the scanner route.
-- [ ] `/scanner` — Test mobile camera layout, permission denial, unavailable camera, successful scans, failures and duplicates.
-- [ ] Verify offline queue persistence, reconnection, synchronization feedback and duplicate prevention.
-- [ ] `/verify` — Improve code entry, validation and navigation to the correct result.
-- [ ] `/verify/[code]` and `/verify/passport/[code]` — Distinguish valid, invalid, unavailable and revoked results where supported. Preserve verification logic and restrict visible details to the public response.
+- [x] `/dashboard` — Standardize cards and headings. Check upcoming registrations, activity timeline, verification state, membership actions, ID and passport links and new accounts without activity.
+- [x] `/id-card` — Improve identity hierarchy and text size. Preserve QR generation, contrast and quiet space. Test mobile presentation, inactive, expired and unavailable memberships.
+- [x] `/passport` — Refine activity and certificate cards. Check downloads, sharing, empty records and visibility of personal details.
+- [x] Allow same-origin camera access on the scanner document only. Check camera policy on entry and exit through the navigation.
+- [x] `/scanner` — Test mobile camera layout, permission denial, unavailable camera, successful scans, failures and duplicates.
+- [x] Verify offline queue persistence, reconnection, synchronization feedback and duplicate prevention.
+- [x] `/verify` — Improve code entry, validation and navigation to the correct result.
+- [x] `/verify/[code]` and `/verify/passport/[code]` — Distinguish valid, invalid, unavailable and revoked results where supported. Preserve verification logic and restrict visible details to the public response.
+
+- [ ] Test a physical phone camera against a second screen, including low light, focus, rotation and a refreshed QR code. Verify the native share sheet on a supported device.
+
+**Operational notes** — Use HTTPS for the scanner. Open the session while connected. QR passes expire after 60 seconds and the server can reject a delayed scan. Use a rotating code for extended outages and review rejected or conflicting entries after sync. Offline records created before operator tracking remain stored locally and are excluded from automatic sync because their owner is unknown.
 
 **Exit criterion** — Member workflows work across desktop and mobile. Check QR readability with a real device and record any hardware checks still pending.
 
@@ -340,4 +345,7 @@ Commit each phase separately as soon as its implementation and checks are comple
 | 2026-12-18 · Phase 4 | Isolated PostgreSQL and local SMTP inbox | Verified signup, resend, link consumption, replay rejection, login, password reset race and session revocation. No external mail was sent. |
 | 2026-12-18 · Phase 4 | Local validation | Workspace tests, lint, typecheck, production web build, color, contrast, content and whitespace checks passed. The focused API run covered 16 authentication and mail tests. |
 | 2026-12-18 · Phase 4 | Production Chromium with API fixtures | Checked all five layouts at 320 and 1440px, form dimensions, labels, password validation and keyboard toggle, registration with optional fields, reset recovery, verification resend, countdown, pending login and retry, duplicate submission prevention and event redirect. Verified no-referrer headers and both query and fragment link formats. |
+| 2026-12-18 · Phase 5 | Workspace validation | Passed 333 API, 44 web and 116 shared tests, workspace lint and typecheck, production web build, color, contrast, content and whitespace checks. |
+| 2026-12-18 · Phase 5 | Chromium with fixture APIs | Checked member pages and verification at 320, 768 and 1440px. Decoded a rendered 360px member ID through a simulated camera. Checked permission denial, unavailable hardware, duplicates, rotating and manual entry, IndexedDB persistence, reconnect and sync, PDF downloads and simulated file sharing. |
+| 2026-12-18 · Phase 5 | Temporary PostgreSQL 18 database | Regenerated the stale Prisma client from the existing schema. Checked dashboard, signed ID, session lookup, attendance, replay, duplicate and offline reconciliation, passport aggregation, PDF export and download, public result privacy and revocation. Used isolated storage and ephemeral test signing keys. |
 | Pending | Integration and device checks | Deployed email delivery, complete browser matrix, repository E2E suite and release gates remain pending. |

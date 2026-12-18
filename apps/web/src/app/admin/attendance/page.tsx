@@ -254,14 +254,14 @@ export default function AdminAttendancePage() {
         </div>
 
         <div className="flex items-center gap-3">
-          <Link
+          <a
             href="/scanner"
             className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
           >
             <QrCode className="h-4 w-4" />
             <span>Volunteer Scanner Station</span>
             <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+          </a>
         </div>
       </div>
 
