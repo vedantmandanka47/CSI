@@ -108,7 +108,10 @@ test.describe('Browser E2E Role Journeys (TASK-061)', () => {
   });
 
   test('2. Member signup journey submits registration form on /register', async ({ page }) => {
+    const session = page.waitForResponse((response) => response.url().endsWith('/api/auth/me'));
     await page.goto('/register');
+    await session;
+    await expect(page.locator('#fullName')).toHaveCount(1);
 
     await page.locator('#fullName').fill('Playwright Signup Student');
     await page.locator('#email').fill(SIGNUP_EMAIL);
@@ -137,11 +140,11 @@ test.describe('Browser E2E Role Journeys (TASK-061)', () => {
     ).toBeVisible({ timeout: 15_000 });
 
     await page.goto('/id-card');
-    await expect(page.getByText(/ACTIVE/i).first()).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText(/Playwright Member/i).first()).toBeVisible();
+    await expect(page.getByText('Active member', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'Playwright Member', exact: true })).toBeVisible();
 
     await page.goto('/passport');
-    await expect(page.getByRole('heading', { name: /passport|activity/i }).first()).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Activity passport', exact: true })).toBeVisible({
       timeout: 15_000,
     });
 
