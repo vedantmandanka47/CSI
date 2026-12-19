@@ -685,3 +685,14 @@ model RateLimitEntry {
   @@map("rate_limit_entries")
 }
 
+
+model AccessRevision {
+  version   Int      @id @default(autoincrement())
+  actorId   String   @map("actor_id") @db.Uuid
+  reason    String   @db.VarChar(300)
+  policy    Json
+  changes   Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("access_revisions")
+}

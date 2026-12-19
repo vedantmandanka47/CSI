@@ -1,0 +1,511 @@
+'use client';
+import { useState } from 'react';
+import {
+  appointmentRoles,
+  policyRoles,
+  editablePermissions,
+  accessBatchSchema,
+  type AccessChange,
+  type AccessPolicy,
+} from '@csi/shared';
+import { OperationsPage, useRecords } from '@/components/operations';
+import { Button, ButtonLink } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input, Select, Textarea } from '@/components/ui/field';
+import { Notice } from '@/components/ui/feedback';
+import { apiClient } from '@/lib/api-client';
+import { useAuth } from '@/components/auth-context';
+import { Transfer } from '../transfer';
+
+type Snapshot = {
+  version: number;
+  policy: AccessPolicy;
+  committees: { id: string; code: string; name: string; description: string }[];
+  people: {
+    id: string;
+    name: string;
+    email: string;
+    permissions: string[];
+    status: string;
+    roleAssignments: {
+      id: string;
+      role: { code: string };
+      committeeId: string | null;
+      termStart: string;
+      termEnd: string | null;
+    }[];
+  }[];
+  history: {
+    version: number;
+    reason: string;
+    actorId: string;
+    createdAt: string;
+    changes: unknown[];
+  }[];
+};
+const titles: Record<string, string> = {
+  core: 'Head',
+  subcore: 'Executive',
+  vp: 'Vice President',
+  faculty: 'Faculty Advisor',
+  admin: 'Retired Admin',
+};
+const title = (role: string) => titles[role] ?? role.charAt(0).toUpperCase() + role.slice(1);
+const sections = [
+  'Appointments',
+  'Permissions',
+  'Committees',
+  'Bulk changes',
+  'History',
+  'Handover',
+];
+export default function Settings() {
+  return (
+    <OperationsPage adminOnly title="President settings">
+      <Editor />
+    </OperationsPage>
+  );
+}
+function Editor() {
+  const { data, feedback, reload } = useRecords<Snapshot>('/admin/settings');
+  const { user } = useAuth();
+  const [section, setSection] = useState(sections[0]);
+  const [personId, pick] = useState('');
+  const [role, setRole] = useState('core');
+  const [teamId, setTeam] = useState('');
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [review, setReview] = useState<{
+    digest: string;
+    descriptions: string[];
+    batch: unknown;
+  }>();
+  if (!data) return feedback;
+  const { people, committees, policy, version, history } = data;
+  const person = people.find((p) => p.id === personId);
+  const team = committees.find((c) => c.id === teamId);
+  const options = people.map((p) => (
+    <option key={p.id} value={p.id}>
+      {p.name} · {p.email}
+    </option>
+  ));
+  const teams = committees.map((c) => (
+    <option key={c.id} value={c.id}>
+      {c.name}
+    </option>
+  ));
+  const scoped = ['core', 'subcore'].includes(role);
+  async function run(fn: () => Promise<void>) {
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      await fn();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to save. Please retry.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  function preview(changes: unknown) {
+    return run(async () => {
+      const result = accessBatchSchema.safeParse({ version, changes, reason });
+      if (!result.success)
+        throw Error(result.error.issues.map((i) => i.path.join('.') + ' · ' + i.message).join(' '));
+      const res = await apiClient.post<{ digest: string; descriptions: string[] }>(
+        '/admin/settings/preview',
+        result.data,
+      );
+      setReview({ ...res, batch: result.data });
+    });
+  }
+  function save() {
+    return run(async () => {
+      await apiClient.post('/admin/settings/apply', {
+        batch: review?.batch,
+        digest: review?.digest,
+      });
+      setReview(undefined);
+      setReason('');
+      setMessage('Changes saved.');
+      reload();
+    });
+  }
+  const submit = <Button type="submit">Preview changes</Button>;
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="text-sm text-text-muted">Revision {version}</span>
+        <ButtonLink variant="secondary" href="/admin/drives">
+          Drive windows
+        </ButtonLink>
+        <ButtonLink variant="secondary" href="/admin/terms">
+          Academic terms
+        </ButtonLink>
+        <ButtonLink variant="secondary" href="/admin/members">
+          Member records
+        </ButtonLink>
+      </div>
+      <div className="grid items-start gap-5 md:grid-cols-[13rem_minmax(0,1fr)]">
+        <nav aria-label="Settings sections" className="flex flex-wrap gap-2 md:flex-col">
+          {sections.map((s) => (
+            <Button
+              key={s}
+              disabled={busy}
+              aria-pressed={section === s}
+              variant={section === s ? 'primary' : 'secondary'}
+              onClick={() => {
+                setSection(s);
+                setReview(undefined);
+                setMessage('');
+                setError('');
+              }}
+            >
+              {s}
+            </Button>
+          ))}
+        </nav>
+        <Card className="min-w-0 space-y-5">
+          <h2 className="font-display text-xl font-bold">{section}</h2>
+          {error && <Notice error>{error}</Notice>}
+          {message && <Notice>{message}</Notice>}
+          {review ? (
+            <div className="space-y-4">
+              <h3 className="font-semibold">Review revision {version + 1}</h3>
+              <p className="break-words">{reason}</p>
+              <ul className="list-disc space-y-2 break-words pl-5">
+                {review.descriptions.map((s, i) => (
+                  <li key={i}>{s}</li>
+                ))}
+              </ul>
+              <div className="flex gap-3">
+                <Button disabled={busy} onClick={save}>
+                  Apply changes
+                </Button>
+                <Button disabled={busy} variant="secondary" onClick={() => setReview(undefined)}>
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <fieldset disabled={busy} className="min-w-0 space-y-5">
+              {section !== 'Handover' && (
+                <Input
+                  label="Reason for change"
+                  id="reason"
+                  required
+                  value={reason}
+                  maxLength={300}
+                  onChange={(e) => setReason(e.target.value)}
+                  hint="Use at least three characters. This is recorded in the revision history."
+                />
+              )}
+              {section === 'Appointments' && (
+                <>
+                  <Select
+                    id="person"
+                    label="Account"
+                    value={personId}
+                    onChange={(e) => pick(e.target.value)}
+                  >
+                    <option value="">Select an account</option>
+                    {options}
+                  </Select>
+                  {person && (
+                    <>
+                      <p className="break-words text-sm">
+                        {person.status} · {person.permissions.join(', ') || 'No permissions'}
+                      </p>
+                      {person.roleAssignments.map((a) => (
+                        <div
+                          key={a.id}
+                          className="flex flex-wrap items-center justify-between gap-2 border-b border-control pb-3"
+                        >
+                          <span>
+                            {title(a.role.code)}{' '}
+                            {committees.find((c) => c.id === a.committeeId)?.name}
+                            <br />
+                            <small>
+                              {new Date(a.termStart).toLocaleDateString()} –{' '}
+                              {a.termEnd ? new Date(a.termEnd).toLocaleDateString() : 'Open'}
+                            </small>
+                          </span>
+                          {!['president', 'member'].includes(a.role.code) && (
+                            <Button
+                              variant="secondary"
+                              onClick={() => preview([{ kind: 'end', id: a.id }])}
+                            >
+                              End appointment
+                            </Button>
+                          )}
+                        </div>
+                      ))}
+                      {person.status === 'active' && (
+                        <form
+                          className="space-y-4"
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            const f = new FormData(e.currentTarget);
+                            void preview([
+                              {
+                                kind: 'appoint',
+                                userId: person.id,
+                                role,
+                                ...(scoped ? { committeeId: f.get('team') } : {}),
+                                start: new Date(String(f.get('start'))).toISOString(),
+                                end: new Date(String(f.get('end'))).toISOString(),
+                              },
+                            ]);
+                          }}
+                        >
+                          <Select
+                            label="New appointment"
+                            id="role"
+                            value={role}
+                            onChange={(e) => setRole(e.target.value)}
+                          >
+                            {appointmentRoles.map((r) => (
+                              <option key={r} value={r}>
+                                {title(r)}
+                              </option>
+                            ))}
+                          </Select>
+                          {scoped && (
+                            <Select label="Committee" id="team" name="team" required>
+                              <option value="">Choose a committee</option>
+                              {teams}
+                            </Select>
+                          )}
+                          <div className="grid gap-3 sm:grid-cols-2">
+                            {['start', 'end'].map((d) => (
+                              <Input
+                                key={d}
+                                id={d}
+                                name={d}
+                                label={title(d) + ' (local time)'}
+                                type="datetime-local"
+                                required
+                              />
+                            ))}
+                          </div>
+                          {submit}
+                        </form>
+                      )}
+                    </>
+                  )}
+                </>
+              )}
+              {section === 'Permissions' && (
+                <>
+                  <p className="text-sm">
+                    Individual rules take priority. A denial wins across roles. Only the President
+                    can manage settings.
+                  </p>
+                  <form
+                    className="space-y-4"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void preview([
+                        { kind: 'rule', ...Object.fromEntries(new FormData(e.currentTarget)) },
+                      ]);
+                    }}
+                  >
+                    <Select id="subject" name="subject" label="Role or account">
+                      <optgroup label="Roles">
+                        {policyRoles.map((r) => (
+                          <option key={r} value={r}>
+                            {title(r)}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="Accounts">{options}</optgroup>
+                    </Select>
+                    <Select id="permission" name="permission" label="Page or action">
+                      {editablePermissions.map((p) => (
+                        <option key={p}>{p}</option>
+                      ))}
+                    </Select>
+                    <Select id="value" name="value" label="Decision">
+                      <option value="inherit">Use default</option>
+                      <option value="allow">Allow</option>
+                      <option value="deny">Deny</option>
+                    </Select>
+                    {submit}
+                  </form>
+                  <h3 className="font-semibold">Overrides</h3>
+                  {policy.rules.length === 0 && <p>No overrides.</p>}
+                  {policy.rules.map((r) => (
+                    <p key={r.subject + r.permission}>
+                      {people.find((p) => p.id === r.subject)?.name ?? title(r.subject)} ·{' '}
+                      {r.permission} · {r.allow ? 'Allowed' : 'Denied'}
+                    </p>
+                  ))}
+                </>
+              )}
+              {section === 'Committees' && (
+                <>
+                  <Select
+                    id="committee"
+                    label="Workspace"
+                    value={teamId}
+                    onChange={(e) => setTeam(e.target.value)}
+                  >
+                    <option value="">Create committee</option>
+                    {teams}
+                  </Select>
+                  <form
+                    key={teamId}
+                    className="space-y-4"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void preview([
+                        { kind: 'committee', ...Object.fromEntries(new FormData(e.currentTarget)) },
+                      ]);
+                    }}
+                  >
+                    <Input
+                      label="Code"
+                      id="code"
+                      name="code"
+                      readOnly={!!team}
+                      defaultValue={team?.code}
+                      required
+                      hint="Use a unique lowercase code. Existing codes stay fixed."
+                    />
+                    <Input label="Name" id="name" name="name" defaultValue={team?.name} required />
+                    <Textarea
+                      label="Description"
+                      id="description"
+                      name="description"
+                      defaultValue={team?.description}
+                    />
+                    {submit}
+                  </form>
+                  {team &&
+                    (['uploadsOff', 'hiddenCommittees'] as const).map((setting) => (
+                      <div className="flex items-center justify-between gap-2" key={setting}>
+                        <span>
+                          {setting === 'uploadsOff' ? 'File submissions' : 'Workspace access'}
+                        </span>
+                        <Button
+                          variant="secondary"
+                          onClick={() =>
+                            preview([
+                              {
+                                kind: 'toggle',
+                                id: team.id,
+                                setting,
+                                disabled: !policy[setting].includes(team.id),
+                              },
+                            ])
+                          }
+                        >
+                          {policy[setting].includes(team.id) ? 'Enable' : 'Disable'}
+                        </Button>
+                      </div>
+                    ))}
+                </>
+              )}
+              {section === 'Bulk changes' && (
+                <form
+                  className="space-y-4"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    try {
+                      void preview(JSON.parse(String(new FormData(e.currentTarget).get('batch'))));
+                    } catch {
+                      setError('Enter a valid JSON array.');
+                    }
+                  }}
+                >
+                  <p>Paste up to 100 actions. Every row must pass validation before saving.</p>
+                  <Textarea
+                    id="batch"
+                    name="batch"
+                    label="JSON actions"
+                    rows={8}
+                    required
+                    defaultValue={JSON.stringify(
+                      [
+                        {
+                          kind: 'rule',
+                          subject: 'subcore',
+                          permission: 'assets.upload',
+                          value: 'allow',
+                        } satisfies AccessChange,
+                      ],
+                      null,
+                      2,
+                    )}
+                  />
+                  {submit}
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      const url = URL.createObjectURL(
+                        new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
+                      );
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = 'csi-access-' + version + '.json';
+                      a.click();
+                      URL.revokeObjectURL(url);
+                    }}
+                  >
+                    Download current access records
+                  </Button>
+                </form>
+              )}
+              {section === 'History' && (
+                <>
+                  <p>
+                    Restore permissions and workspace switches as a new revision. Changes to people
+                    and appointments are separate.
+                  </p>
+                  <Button
+                    variant="secondary"
+                    onClick={() => preview([{ kind: 'restore', version: 0 }])}
+                  >
+                    Preview default settings
+                  </Button>
+                  {history.map((h) => (
+                    <details key={h.version} className="space-y-3 border-t border-control pt-3">
+                      <summary className="cursor-pointer break-words">
+                        #{h.version} · {h.reason}
+                      </summary>
+                      <p>
+                        {people.find((p) => p.id === h.actorId)?.name ?? 'Former officer'} ·{' '}
+                        {new Date(h.createdAt).toLocaleString()}
+                      </p>
+                      <pre className="overflow-auto text-xs">
+                        {JSON.stringify(h.changes, null, 2)}
+                      </pre>
+                      <Button
+                        variant="secondary"
+                        onClick={() => preview([{ kind: 'restore', version: h.version }])}
+                      >
+                        Preview restore
+                      </Button>
+                    </details>
+                  ))}
+                </>
+              )}
+              {section === 'Handover' && (
+                <Transfer
+                  people={people.filter(
+                    (p) =>
+                      p.id !== user?.id &&
+                      p.status === 'active' &&
+                      p.roleAssignments.some((a) => a.role.code === 'member'),
+                  )}
+                />
+              )}
+            </fieldset>
+          )}
+        </Card>
+      </div>
+    </>
+  );
+}

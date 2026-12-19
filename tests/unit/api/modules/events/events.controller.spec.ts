@@ -23,7 +23,7 @@ describe('EventsController Route Authorization (TASK-002 / B02 / F05)', () => {
     full_name: 'Member Name',
     status: UserStatus.ACTIVE,
     roles: [RoleCode.MEMBER],
-    permissions: [],
+    permissions: ['event.register'],
   };
 
   beforeEach(() => {

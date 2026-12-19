@@ -7,6 +7,7 @@ import { UserStatus } from '@csi/shared';
 describe('UsersService', () => {
   let service: UsersService;
   let mockPrisma: {
+    $executeRaw: jest.Mock;
     user: {
       count: jest.Mock;
       findMany: jest.Mock;
@@ -58,6 +59,7 @@ describe('UsersService', () => {
 
   beforeEach(async () => {
     mockPrisma = {
+      $executeRaw: jest.fn(),
       user: {
         count: jest.fn().mockResolvedValue(1),
         findMany: jest.fn().mockResolvedValue([sampleUser]),

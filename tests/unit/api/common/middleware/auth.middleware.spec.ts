@@ -6,6 +6,7 @@ import { RoleCode } from '@csi/shared';
 describe('AuthMiddleware (ARCH-05, AUD-SEC-04)', () => {
   let middleware: AuthMiddleware;
   let mockPrisma: {
+    accessRevision: { findFirst: jest.Mock };
     session: {
       findUnique: jest.Mock;
     };
@@ -16,6 +17,7 @@ describe('AuthMiddleware (ARCH-05, AUD-SEC-04)', () => {
 
   beforeEach(() => {
     mockPrisma = {
+      accessRevision: { findFirst: jest.fn() },
       session: {
         findUnique: jest.fn(),
       },

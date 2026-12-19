@@ -991,7 +991,6 @@ export class AttendanceService {
           RoleCode.CORE,
           RoleCode.PRESIDENT,
           RoleCode.VP,
-          RoleCode.ADMIN,
         ];
         isEligible = activeRoleCodes.some((code) => coreAllowed.includes(code));
       } else if (session.audience === AttendanceAudience.SUBCORE) {
@@ -1001,7 +1000,6 @@ export class AttendanceService {
           RoleCode.CORE,
           RoleCode.PRESIDENT,
           RoleCode.VP,
-          RoleCode.ADMIN,
         ];
         isEligible = activeRoleCodes.some((code) => subcoreAllowed.includes(code));
       } else if (session.audience === AttendanceAudience.VOLUNTEERS) {
@@ -1012,7 +1010,6 @@ export class AttendanceService {
           RoleCode.CORE,
           RoleCode.PRESIDENT,
           RoleCode.VP,
-          RoleCode.ADMIN,
         ];
         isEligible = activeRoleCodes.some((code) => volunteerAllowed.includes(code));
       }

@@ -24,7 +24,7 @@ export function OperationsPage({
   const { user, isLoading } = useAuth();
   const restricted =
     (permission && !user?.permissions.includes(permission)) ||
-    (adminOnly && !user?.roles.includes(RoleCode.ADMIN));
+    (adminOnly && !user?.roles.includes(RoleCode.PRESIDENT));
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6 lg:px-8">
       <SectionHeader

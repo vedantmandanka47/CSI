@@ -437,14 +437,12 @@ export class AssetsService {
       );
 
     const isLeadOrExecutive =
-      isExecutive ||
-      activeRoleCode === RoleCode.CORE ||
-      activeRoleCode === RoleCode.SUBCORE;
+      isExecutive || activeRoleCode === RoleCode.CORE;
 
     if (!isLeadOrExecutive) {
       throw new ForbiddenException({
         code: ErrorCode.ASSET_REVIEW_UNAUTHORIZED,
-        message: 'Only committee heads, sub-core executives, or branch leadership can review assets',
+        message: 'Only committee heads or branch leadership can review assets',
       });
     }
 

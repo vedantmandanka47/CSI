@@ -33,6 +33,7 @@ describe('AuthService (Phase 1 M3)', () => {
     clearSentEmails: jest.Mock;
   };
   let mockPrisma: {
+    accessRevision: { findFirst: jest.Mock };
     user: {
       findUnique: jest.Mock;
       findFirst: jest.Mock;
@@ -73,6 +74,7 @@ describe('AuthService (Phase 1 M3)', () => {
 
   beforeEach(async () => {
     mockPrisma = {
+      accessRevision: { findFirst: jest.fn() },
       user: {
         findUnique: jest.fn(),
         findFirst: jest.fn(),

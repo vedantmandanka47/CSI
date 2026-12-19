@@ -76,10 +76,10 @@ describe('Certificate Template Engine Subsystem (E2E) (M11)', () => {
     memberRoleId = memberRole.id;
 
     const adminRole = await prisma.role.upsert({
-      where: { code: RoleCode.ADMIN },
+      where: { code: RoleCode.PRESIDENT },
       update: {},
       create: {
-        code: RoleCode.ADMIN,
+        code: RoleCode.PRESIDENT,
         name: 'Admin',
         description: 'Administrator with full system privileges',
       },

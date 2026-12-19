@@ -1,0 +1,107 @@
+import { z } from 'zod';
+import { RoleCode } from './enums/role.enum.js';
+import { PermissionCode } from './enums/permission.enum.js';
+import { computeEffectivePermissions } from './permissions/permission-matrix.js';
+
+export const appointmentRoles = [
+  'vp',
+  'treasurer',
+  'faculty',
+  'mentor',
+  'core',
+  'subcore',
+] as const;
+export const policyRoles = ['member', 'committee', ...appointmentRoles] as const;
+export const editablePermissions = [
+  'self.dashboard',
+  'self.idcard',
+  'event.register',
+  'event.create',
+  'event.edit',
+  'attendance.take',
+  'assets.upload',
+  'venue.book',
+  'export.data',
+] as const;
+const uuid = z.string().uuid();
+const subject = z.union([uuid, z.enum(policyRoles)]);
+export const accessPolicySchema = z
+  .object({
+    rules: z
+      .array(
+        z.object({ subject, permission: z.enum(editablePermissions), allow: z.boolean() }).strict(),
+      )
+      .max(2000),
+    uploadsOff: z.array(uuid).max(200),
+    hiddenCommittees: z.array(uuid).max(200),
+  })
+  .strict();
+export type AccessPolicy = z.infer<typeof accessPolicySchema>;
+export const defaultAccess: AccessPolicy = { rules: [], uploadsOff: [], hiddenCommittees: [] };
+export const changeSchema = z.discriminatedUnion('kind', [
+  z
+    .object({
+      kind: z.literal('appoint'),
+      userId: uuid,
+      role: z.enum(appointmentRoles),
+      committeeId: uuid.optional(),
+      start: z.string().datetime(),
+      end: z.string().datetime(),
+    })
+    .strict(),
+  z.object({ kind: z.literal('end'), id: uuid }).strict(),
+  z
+    .object({
+      kind: z.literal('rule'),
+      subject,
+      permission: z.enum(editablePermissions),
+      value: z.enum(['allow', 'deny', 'inherit']),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal('committee'),
+      code: z
+        .string()
+        .trim()
+        .regex(/^[a-z][a-z0-9_-]{1,49}$/),
+      name: z.string().trim().min(2).max(100),
+      description: z.string().trim().max(500),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal('toggle'),
+      id: uuid,
+      setting: z.enum(['uploadsOff', 'hiddenCommittees']),
+      disabled: z.boolean(),
+    })
+    .strict(),
+  z.object({ kind: z.literal('restore'), version: z.number().int().nonnegative() }).strict(),
+]);
+export type AccessChange = z.infer<typeof changeSchema>;
+export const accessBatchSchema = z
+  .object({
+    version: z.number().int().nonnegative(),
+    reason: z.string().trim().min(3).max(300),
+    changes: z.array(changeSchema).min(1).max(100),
+  })
+  .strict();
+export const transferSchema = z
+  .object({ userId: uuid, end: z.string().datetime(), reason: z.string().trim().min(5).max(300) })
+  .strict();
+
+export function effectiveAccess(roles: RoleCode[], id: string, policy: AccessPolicy) {
+  const permissions = computeEffectivePermissions(roles);
+  if (!roles.length || roles.includes(RoleCode.PRESIDENT)) return [...permissions];
+  for (const permission of editablePermissions) {
+    const rules = policy.rules.filter((r) => r.permission === permission);
+    const personal = rules.find((r) => r.subject === id);
+    const inherited = rules.filter((r) => roles.includes(r.subject as RoleCode));
+    if (!personal && !inherited.length) continue;
+    const grant = personal?.allow ?? inherited.every((r) => r.allow);
+    if (grant) permissions.add(permission as PermissionCode);
+    else permissions.delete(permission as PermissionCode);
+  }
+  return [...permissions];
+}

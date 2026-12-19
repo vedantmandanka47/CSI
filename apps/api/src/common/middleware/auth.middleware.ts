@@ -2,8 +2,8 @@ import { Injectable, NestMiddleware, Logger } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { hashToken } from '../crypto/tokens.js';
-import { needsSecondFactor } from '../utils/account-access.js';
-import { RoleCode, computeEffectivePermissions } from '@csi/shared';
+import { currentPolicy, needsSecondFactor } from '../utils/account-access.js';
+import { RoleCode, effectiveAccess } from '@csi/shared';
 import { resolveAuthorizedPhotoUrl } from '../utils/photo-consent.util.js';
 import {
   buildActiveRoleAssignmentWhere,
@@ -50,11 +50,30 @@ export class AuthMiddleware implements NestMiddleware {
 
       const roles = user.applicant
         ? []
-        : (extractActiveRoleCodes(user.roleAssignments, now, {
-            fallbackToMember: true,
-          }) as RoleCode[]);
+        : (extractActiveRoleCodes(
+            user.roleAssignments.filter((a) => a.role.code !== RoleCode.ADMIN),
+            now,
+            {
+              fallbackToMember: true,
+            },
+          ) as RoleCode[]);
       if (needsSecondFactor(roles) && !session.secondFactorAt) return next();
-      const permissions = Array.from(computeEffectivePermissions(roles));
+      const policy = await currentPolicy(this.prisma);
+      const permissions = effectiveAccess(roles, user.id, policy);
+      if (
+        !roles.includes(RoleCode.PRESIDENT) &&
+        (policy.hiddenCommittees.length || policy.uploadsOff.length)
+      ) {
+        const { hiddenCommittees, uploadsOff } = policy;
+        const teams = await this.prisma.committee.findMany({
+          where: { id: { in: [...hiddenCommittees, ...uploadsOff] } },
+          select: { code: true, id: true },
+        });
+        Object.assign(req, {
+          workspaceBlocks: teams.filter((t) => hiddenCommittees.includes(t.id)).map((t) => t.code),
+          uploadBlocks: teams.filter((t) => uploadsOff.includes(t.id)).map((t) => t.code),
+        });
+      }
 
       const reqWithAuth = req as Request & { user?: unknown; sessionId?: string };
       reqWithAuth.user = {

@@ -83,9 +83,13 @@ describe('Permission Matrix (Appendix A)', () => {
   it('should grant PRESIDENT and VP branch administration permissions', () => {
     for (const role of [RoleCode.PRESIDENT, RoleCode.VP]) {
       expect(roleHasPermission(role, PermissionCode.ROSTER_MANAGE)).toBe(true);
-      expect(roleHasPermission(role, PermissionCode.DRIVE_TOGGLE)).toBe(true);
+      expect(roleHasPermission(role, PermissionCode.DRIVE_TOGGLE)).toBe(
+        role === RoleCode.PRESIDENT,
+      );
       expect(roleHasPermission(role, PermissionCode.AUDIT_VIEW)).toBe(true);
-      expect(roleHasPermission(role, PermissionCode.SETTINGS_EDIT)).toBe(false);
+      expect(roleHasPermission(role, PermissionCode.SETTINGS_EDIT)).toBe(
+        role === RoleCode.PRESIDENT,
+      );
     }
   });
 
@@ -99,15 +103,16 @@ describe('Permission Matrix (Appendix A)', () => {
     expect(roleHasPermission(RoleCode.FACULTY, PermissionCode.ATTENDANCE_TAKE)).toBe(false);
   });
 
-  it('should grant ADMIN all permissions including settings.edit', () => {
+  it('should grant only PRESIDENT all permissions including settings.edit', () => {
     for (const perm of ALL_PERMISSION_CODES) {
-      expect(roleHasPermission(RoleCode.ADMIN, perm)).toBe(true);
+      expect(roleHasPermission(RoleCode.PRESIDENT, perm)).toBe(true);
+      expect(roleHasPermission(RoleCode.ADMIN, perm)).toBe(false);
     }
   });
 
-  it('should grant ROLE_GRANT_ADMIN exclusively to ADMIN', () => {
-    expect(roleHasPermission(RoleCode.ADMIN, PermissionCode.ROLE_GRANT_ADMIN)).toBe(true);
-    expect(roleHasPermission(RoleCode.PRESIDENT, PermissionCode.ROLE_GRANT_ADMIN)).toBe(false);
+  it('should grant ROLE_GRANT_ADMIN exclusively to PRESIDENT', () => {
+    expect(roleHasPermission(RoleCode.ADMIN, PermissionCode.ROLE_GRANT_ADMIN)).toBe(false);
+    expect(roleHasPermission(RoleCode.PRESIDENT, PermissionCode.ROLE_GRANT_ADMIN)).toBe(true);
     expect(roleHasPermission(RoleCode.VP, PermissionCode.ROLE_GRANT_ADMIN)).toBe(false);
     expect(roleHasPermission(RoleCode.CORE, PermissionCode.ROLE_GRANT_ADMIN)).toBe(false);
     expect(roleHasPermission(RoleCode.SUBCORE, PermissionCode.ROLE_GRANT_ADMIN)).toBe(false);

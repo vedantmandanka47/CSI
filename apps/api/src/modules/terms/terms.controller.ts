@@ -34,7 +34,7 @@ export class TermsController {
    * List all academic terms
    */
   @Get('terms')
-  @RequirePermission(PermissionCode.ROSTER_MANAGE)
+  @RequirePermission(PermissionCode.SETTINGS_EDIT)
   async getTerms() {
     return this.termsService.getTerms();
   }
@@ -43,7 +43,7 @@ export class TermsController {
    * Create a new academic term
    */
   @Post('terms')
-  @RequirePermission(PermissionCode.ROSTER_MANAGE)
+  @RequirePermission(PermissionCode.SETTINGS_EDIT)
   async createTerm(
     @ReqUser() user: CurrentUser,
     @Body() body: unknown,
@@ -64,7 +64,7 @@ export class TermsController {
    * Get an academic term by ID
    */
   @Get('terms/:id')
-  @RequirePermission(PermissionCode.ROSTER_MANAGE)
+  @RequirePermission(PermissionCode.SETTINGS_EDIT)
   async getTermById(@Param('id', ParseUUIDPipe) id: string) {
     return this.termsService.getTermById(id);
   }
@@ -73,7 +73,7 @@ export class TermsController {
    * Update an academic term
    */
   @Patch('terms/:id')
-  @RequirePermission(PermissionCode.ROSTER_MANAGE)
+  @RequirePermission(PermissionCode.SETTINGS_EDIT)
   async updateTerm(
     @ReqUser() user: CurrentUser,
     @Param('id', ParseUUIDPipe) id: string,
@@ -95,7 +95,7 @@ export class TermsController {
    * Delete a draft academic term
    */
   @Delete('terms/:id')
-  @RequirePermission(PermissionCode.ROSTER_MANAGE)
+  @RequirePermission(PermissionCode.SETTINGS_EDIT)
   async deleteTerm(
     @ReqUser() user: CurrentUser,
     @Param('id', ParseUUIDPipe) id: string,
@@ -107,7 +107,7 @@ export class TermsController {
    * Get historical snapshot of an academic term
    */
   @Get('terms/:id/snapshot')
-  @RequirePermission(PermissionCode.ROSTER_MANAGE)
+  @RequirePermission(PermissionCode.SETTINGS_EDIT)
   async getTermSnapshot(@Param('id', ParseUUIDPipe) id: string) {
     return this.rolloverService.getTermSnapshot(id);
   }
@@ -117,7 +117,7 @@ export class TermsController {
    */
   @Post('rollover/preview')
   @HttpCode(HttpStatus.OK)
-  @RequirePermission(PermissionCode.ROSTER_MANAGE)
+  @RequirePermission(PermissionCode.SETTINGS_EDIT)
   async previewRollover(
     @ReqUser() user: CurrentUser,
     @Body() body: unknown,
@@ -138,7 +138,7 @@ export class TermsController {
    * Execute annual rollover transition
    */
   @Post('rollover/execute')
-  @RequirePermission(PermissionCode.ROSTER_MANAGE)
+  @RequirePermission(PermissionCode.SETTINGS_EDIT)
   async executeRollover(
     @ReqUser() user: CurrentUser,
     @Body() body: unknown,
@@ -159,7 +159,7 @@ export class TermsController {
    * Get history of executed rollovers
    */
   @Get('rollover/history')
-  @RequirePermission(PermissionCode.ROSTER_MANAGE)
+  @RequirePermission(PermissionCode.SETTINGS_EDIT)
   async getRolloverHistory() {
     return this.rolloverService.getRolloverHistory();
   }

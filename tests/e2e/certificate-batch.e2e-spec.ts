@@ -81,10 +81,10 @@ describe('Certificate Batch & Idempotency Subsystem (E2E) (M12)', () => {
     });
 
     const adminRole = await prisma.role.upsert({
-      where: { code: RoleCode.ADMIN },
+      where: { code: RoleCode.PRESIDENT },
       update: {},
       create: {
-        code: RoleCode.ADMIN,
+        code: RoleCode.PRESIDENT,
         name: 'Admin',
         description: 'Administrator with full system privileges',
       },

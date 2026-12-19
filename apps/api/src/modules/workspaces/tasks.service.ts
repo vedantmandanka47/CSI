@@ -48,7 +48,7 @@ export class TasksService {
       (ra) =>
         ra.termStart <= now &&
         (!ra.termEnd || ra.termEnd >= now) &&
-        ([RoleCode.PRESIDENT, RoleCode.VP, RoleCode.ADMIN] as string[]).includes(ra.role.code),
+        ([RoleCode.PRESIDENT, RoleCode.VP] as string[]).includes(ra.role.code),
     );
 
     if (hasExecutive) return;

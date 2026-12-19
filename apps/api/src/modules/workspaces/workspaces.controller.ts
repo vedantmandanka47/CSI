@@ -12,9 +12,10 @@ import {
   Res,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
-import { Authenticated, ReqUser } from '../../common/decorators/index.js';
+import { RequirePermission, Authenticated, ReqUser } from '../../common/decorators/index.js';
 import { buildContentDispositionHeader } from '../../common/utils/content-disposition.util.js';
 import {
+  PermissionCode,
   CurrentUser,
   RoleCode,
   CommitteeWorkspaceDetails,
@@ -59,9 +60,14 @@ export class WorkspacesController {
   // =========================================================================
 
   @Get('me/workspaces')
-  async getMyWorkspaces(@ReqUser() currentUser: CurrentUser): Promise<WorkspacesListResponse> {
+  async getMyWorkspaces(
+    @ReqUser() currentUser: CurrentUser,
+    @Req() req: Request & { workspaceBlocks?: string[] },
+  ): Promise<WorkspacesListResponse> {
     const roles = currentUser.roles as RoleCode[];
-    return this.workspacesService.getMyWorkspaces(currentUser.id, roles);
+    const result = await this.workspacesService.getMyWorkspaces(currentUser.id, roles);
+    const workspaces = result.workspaces.filter((w) => !req.workspaceBlocks?.includes(w.code));
+    return { ...result, workspaces, primaryWorkspace: workspaces[0] ?? null };
   }
 
   @Get('workspaces/:committeeCode')
@@ -72,12 +78,29 @@ export class WorkspacesController {
   ): Promise<CommitteeWorkspaceDetails> {
     const roles = currentUser.roles as RoleCode[];
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    return this.workspacesService.getWorkspaceDetails(
+    const details = await this.workspacesService.getWorkspaceDetails(
       currentUser.id,
       roles,
       committeeCode,
       ip,
     );
+    const can = (permission: PermissionCode) => currentUser.permissions.includes(permission);
+    return {
+      ...details,
+      currentUserAccess: {
+        ...details.currentUserAccess,
+        permissions: currentUser.permissions,
+        capabilities: {
+          canTakeAttendance: can(PermissionCode.ATTENDANCE_TAKE),
+          canManageAttendance: can(PermissionCode.ATTENDANCE_MANAGE),
+          canBookVenues: can(PermissionCode.VENUE_BOOK),
+          canCreateEvents: can(PermissionCode.EVENT_CREATE),
+          canGenerateCertificates: can(PermissionCode.CERT_GENERATE),
+          canManageRoster: can(PermissionCode.ROSTER_MANAGE),
+          canExportData: can(PermissionCode.EXPORT_DATA),
+        },
+      },
+    };
   }
 
   @Get('workspaces/:committeeCode/members')
@@ -86,11 +109,7 @@ export class WorkspacesController {
     @Param('committeeCode') committeeCode: string,
   ): Promise<{ members: CommitteeMemberItem[] }> {
     const roles = currentUser.roles as RoleCode[];
-    return this.workspacesService.getWorkspaceMembers(
-      currentUser.id,
-      roles,
-      committeeCode,
-    );
+    return this.workspacesService.getWorkspaceMembers(currentUser.id, roles, committeeCode);
   }
 
   @Get('workspaces/:committeeCode/events')
@@ -99,11 +118,7 @@ export class WorkspacesController {
     @Param('committeeCode') committeeCode: string,
   ): Promise<{ events: CommitteeWorkspaceEvent[]; activeSessions: CommitteeWorkspaceSession[] }> {
     const roles = currentUser.roles as RoleCode[];
-    return this.workspacesService.getWorkspaceEvents(
-      currentUser.id,
-      roles,
-      committeeCode,
-    );
+    return this.workspacesService.getWorkspaceEvents(currentUser.id, roles, committeeCode);
   }
 
   // =========================================================================
@@ -120,13 +135,7 @@ export class WorkspacesController {
     const input = CreateTaskSchema.parse(body);
     const roles = currentUser.roles as RoleCode[];
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    return this.tasksService.createTask(
-      currentUser.id,
-      roles,
-      committeeCode,
-      input,
-      ip,
-    );
+    return this.tasksService.createTask(currentUser.id, roles, committeeCode, input, ip);
   }
 
   @Get('workspaces/:committeeCode/tasks')
@@ -172,14 +181,7 @@ export class WorkspacesController {
     const input = UpdateTaskSchema.parse(body);
     const roles = currentUser.roles as RoleCode[];
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    return this.tasksService.updateTask(
-      currentUser.id,
-      roles,
-      committeeCode,
-      taskId,
-      input,
-      ip,
-    );
+    return this.tasksService.updateTask(currentUser.id, roles, committeeCode, taskId, input, ip);
   }
 
   @Delete('workspaces/:committeeCode/tasks/:taskId')
@@ -191,13 +193,7 @@ export class WorkspacesController {
   ): Promise<{ success: boolean; taskId: string }> {
     const roles = currentUser.roles as RoleCode[];
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    return this.tasksService.deleteTask(
-      currentUser.id,
-      roles,
-      committeeCode,
-      taskId,
-      ip,
-    );
+    return this.tasksService.deleteTask(currentUser.id, roles, committeeCode, taskId, ip);
   }
 
   // =========================================================================
@@ -214,13 +210,7 @@ export class WorkspacesController {
     const input = CreateChecklistSchema.parse(body);
     const roles = currentUser.roles as RoleCode[];
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    return this.checklistsService.createChecklist(
-      currentUser.id,
-      roles,
-      committeeCode,
-      input,
-      ip,
-    );
+    return this.checklistsService.createChecklist(currentUser.id, roles, committeeCode, input, ip);
   }
 
   @Get('workspaces/:committeeCode/checklists')
@@ -388,6 +378,7 @@ export class WorkspacesController {
   // M16 Media Asset Pipeline
   // =========================================================================
 
+  @RequirePermission(PermissionCode.ASSETS_UPLOAD)
   @Post('workspaces/:committeeCode/assets')
   async uploadAsset(
     @ReqUser() currentUser: CurrentUser,
@@ -398,13 +389,7 @@ export class WorkspacesController {
     const input = UploadAssetSchema.parse(body);
     const roles = currentUser.roles as RoleCode[];
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    return this.assetsService.uploadAsset(
-      currentUser.id,
-      roles,
-      committeeCode,
-      input,
-      ip,
-    );
+    return this.assetsService.uploadAsset(currentUser.id, roles, committeeCode, input, ip);
   }
 
   @Get('workspaces/:committeeCode/assets')
@@ -453,10 +438,7 @@ export class WorkspacesController {
     );
 
     res.setHeader('Content-Type', mimeType);
-    res.setHeader(
-      'Content-Disposition',
-      buildContentDispositionHeader(fileName, 'attachment'),
-    );
+    res.setHeader('Content-Disposition', buildContentDispositionHeader(fileName, 'attachment'));
     res.setHeader('Content-Length', buffer.length);
     res.send(buffer);
   }
@@ -472,14 +454,7 @@ export class WorkspacesController {
     const input = ReviewAssetSchema.parse(body);
     const roles = currentUser.roles as RoleCode[];
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    return this.assetsService.reviewAsset(
-      currentUser.id,
-      roles,
-      committeeCode,
-      assetId,
-      input,
-      ip,
-    );
+    return this.assetsService.reviewAsset(currentUser.id, roles, committeeCode, assetId, input, ip);
   }
 
   @Delete('workspaces/:committeeCode/assets/:assetId')
@@ -491,12 +466,6 @@ export class WorkspacesController {
   ): Promise<{ success: boolean; assetId: string }> {
     const roles = currentUser.roles as RoleCode[];
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    return this.assetsService.deleteAsset(
-      currentUser.id,
-      roles,
-      committeeCode,
-      assetId,
-      ip,
-    );
+    return this.assetsService.deleteAsset(currentUser.id, roles, committeeCode, assetId, ip);
   }
 }

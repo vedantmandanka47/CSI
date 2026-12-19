@@ -62,13 +62,36 @@ export class DenyByDefaultGuard implements CanActivate {
       });
     }
 
+    const team = request.params?.committeeCode?.trim().toLowerCase();
+    if (
+      team &&
+      (request.workspaceBlocks?.includes(team) ||
+        (requiredPermission === PermissionCode.ASSETS_UPLOAD &&
+          request.uploadBlocks?.includes(team)))
+    ) {
+      throw new ForbiddenException('Committee access is disabled.');
+    }
+    if (
+      requiredPermission &&
+      new Set<PermissionCode>([
+        PermissionCode.SETTINGS_EDIT,
+        PermissionCode.ROLE_GRANT_ADMIN,
+        PermissionCode.DRIVE_TOGGLE,
+      ]).has(requiredPermission) &&
+      !user.roles.includes(RoleCode.PRESIDENT)
+    ) {
+      throw new ForbiddenException('Only the current President can manage settings.');
+    }
     // If only authentication is required without specific permission checks
     if (isAuthenticatedOnly && !requiredPermission) {
       return true;
     }
 
     const roles: RoleCode[] = user.roles;
-    if (requiredPermission && !hasPermission(roles, requiredPermission)) {
+    if (
+      requiredPermission &&
+      !(user.permissions?.includes(requiredPermission) ?? hasPermission(roles, requiredPermission))
+    ) {
       throw new ForbiddenException({
         code: 'FORBIDDEN',
         message: `Missing required permission: ${requiredPermission}`,

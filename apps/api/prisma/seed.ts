@@ -9,8 +9,12 @@ async function main() {
   const roles = [
     {
       code: 'admin',
-      name: 'Administrator',
-      description: 'System Administrator with full management and configuration access',
+      name: 'Retired administrator',
+      description: 'Historical assignment only',
+    },
+    { code: 'mentor', name: 'Mentor', description: 'Read-only oversight for the incoming term' },
+    {
+      code: 'treasurer', name: 'Treasurer', description: 'Financial operations',
     },
     {
       code: 'president',

@@ -91,10 +91,10 @@ describe('Certificate Verification & Cryptographic Anti-Forgery Subsystem (E2E) 
     });
 
     const adminRole = await prisma.role.upsert({
-      where: { code: RoleCode.ADMIN },
+      where: { code: RoleCode.PRESIDENT },
       update: {},
       create: {
-        code: RoleCode.ADMIN,
+        code: RoleCode.PRESIDENT,
         name: 'Admin',
         description: 'Platform Administrator',
       },

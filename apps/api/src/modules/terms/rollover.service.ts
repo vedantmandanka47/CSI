@@ -17,7 +17,6 @@ import {
   TermStatus,
   UserStatus,
   RoleCode,
-  PermissionCode,
   CurrentUser,
   ErrorCode,
 } from '@csi/shared';
@@ -88,7 +87,9 @@ export class RolloverService {
 
     // 3. Identify Outgoing Appointments (active assignments strictly within outgoing term) (TASK-036 / F26)
     const rolesToExclude = await this.prisma.role.findMany({
-      where: { code: { in: [RoleCode.ADMIN, RoleCode.FACULTY] } },
+      where: {
+        code: { in: [RoleCode.PRESIDENT, RoleCode.FACULTY, RoleCode.MEMBER, RoleCode.MENTOR] },
+      },
       select: { id: true },
     });
     const excludedRoleIds = rolesToExclude.map((r) => r.id);
@@ -174,10 +175,7 @@ export class RolloverService {
           where: {
             status: { in: ['todo', 'in_progress', 'in_review'] },
             createdAt: { lte: fromTerm.endDate },
-            OR: [
-              { eventId: null },
-              { event: { startsAt: { lte: fromTerm.endDate } } },
-            ],
+            OR: [{ eventId: null }, { event: { startsAt: { lte: fromTerm.endDate } } }],
           },
           include: {
             committee: true,
@@ -190,10 +188,7 @@ export class RolloverService {
           where: {
             status: 'in_progress',
             createdAt: { lte: fromTerm.endDate },
-            OR: [
-              { eventId: null },
-              { event: { startsAt: { lte: fromTerm.endDate } } },
-            ],
+            OR: [{ eventId: null }, { event: { startsAt: { lte: fromTerm.endDate } } }],
           },
           include: {
             checklist: true,
@@ -207,10 +202,7 @@ export class RolloverService {
           where: {
             status: { in: ['draft', 'in_review'] },
             createdAt: { lte: fromTerm.endDate },
-            OR: [
-              { eventId: null },
-              { event: { startsAt: { lte: fromTerm.endDate } } },
-            ],
+            OR: [{ eventId: null }, { event: { startsAt: { lte: fromTerm.endDate } } }],
           },
           include: {
             committee: true,
@@ -222,13 +214,8 @@ export class RolloverService {
     const incomingValidation = [];
     const blockingReasons: string[] = [];
     const warnings: string[] = [];
-
-    const callerHasAdminAuthority = caller
-      ? Boolean(
-          caller.roles?.includes(RoleCode.ADMIN) ||
-            caller.permissions?.includes(PermissionCode.ROLE_GRANT_ADMIN),
-        )
-      : false;
+    if (caller && !caller.roles.includes(RoleCode.PRESIDENT))
+      blockingReasons.push('Only the current President can approve term changes.');
 
     const seenAppointments = new Set<string>();
 
@@ -255,15 +242,15 @@ export class RolloverService {
       if (!user) {
         isValid = false;
         errorMsg = `User "${appt.userId}" does not exist`;
-      } else if (user.status !== UserStatus.ACTIVE) {
+      } else if (user.applicant || user.status !== UserStatus.ACTIVE) {
         isValid = false;
         errorMsg = `User "${user.name}" is not active (status: ${user.status})`;
       } else if (!role) {
         isValid = false;
         errorMsg = `Role code "${appt.roleCode}" does not exist`;
-      } else if (appt.roleCode === RoleCode.ADMIN && !callerHasAdminAuthority) {
+      } else if (appt.roleCode === RoleCode.ADMIN || appt.roleCode === RoleCode.PRESIDENT) {
         isValid = false;
-        errorMsg = 'Privilege escalation blocked: only administrators can appoint the ADMIN role';
+        errorMsg = 'Use presidential handover. Standalone Admin appointments are retired.';
       } else if (appt.committeeCode && !committee) {
         isValid = false;
         errorMsg = `Committee "${appt.committeeCode}" does not exist`;
@@ -295,9 +282,7 @@ export class RolloverService {
     }
 
     if (openChecklistRuns.length > 0) {
-      warnings.push(
-        `${openChecklistRuns.length} pre-event checklist run(s) are incomplete`,
-      );
+      warnings.push(`${openChecklistRuns.length} pre-event checklist run(s) are incomplete`);
     }
 
     if (pendingAssets.length > 0) {
@@ -391,25 +376,16 @@ export class RolloverService {
       });
     }
 
-    // Role grant escalation guard (Finding B07 / F55):
-    // Appointing ADMIN requires system administrator authority.
-    const hasAdminAppointment = (params.incomingAppointments || []).some(
-      (appt) => appt.roleCode === RoleCode.ADMIN,
-    );
-
-    const hasAdminAuthority =
-      (typeof actorOrUser !== 'string' &&
-        (actorOrUser.roles?.includes(RoleCode.ADMIN) ||
-          actorOrUser.permissions?.includes(PermissionCode.ROLE_GRANT_ADMIN))) ||
-      actor.roleAssignments.some((ra) => ra.role.code === RoleCode.ADMIN);
-
-    if (hasAdminAppointment && !hasAdminAuthority) {
+    if (
+      params.incomingAppointments?.some(
+        (a) => a.roleCode === RoleCode.ADMIN || a.roleCode === RoleCode.PRESIDENT,
+      )
+    ) {
       throw new ForbiddenException({
         code: ErrorCode.ROLLOVER_UNAUTHORIZED_ROLE_GRANT,
-        message: 'Privilege escalation blocked: only system administrators can assign the ADMIN role',
+        message: 'Use presidential handover. Standalone Admin appointments are retired.',
       });
     }
-
     // 1. Resolve Target Term
     const toTerm = await this.prisma.academicTerm.findUnique({
       where: { id: params.toTermId },
@@ -489,7 +465,7 @@ export class RolloverService {
       const user = await this.prisma.user.findUnique({
         where: { id: appt.userId },
       });
-      if (!user || user.status !== UserStatus.ACTIVE) {
+      if (!user || user.applicant || user.status !== UserStatus.ACTIVE) {
         throw new BadRequestException({
           code: ErrorCode.ROLLOVER_APPOINTMENT_INVALID,
           message: `User "${appt.userId}" is invalid or not in active status`,
@@ -545,6 +521,15 @@ export class RolloverService {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(74281903);`;
       }
 
+      const incumbent = await tx.roleAssignment.findFirst({
+        where: {
+          userId: actorId,
+          role: { code: RoleCode.PRESIDENT },
+          termStart: { lte: new Date() },
+          OR: [{ termEnd: null }, { termEnd: { gt: new Date() } }],
+        },
+      });
+      if (!incumbent) throw new ForbiddenException('Presidency changed. Reopen the term.');
       // Re-verify term states under lock to prevent TOCTOU double-rollover races
       const lockedToTerm = await tx.academicTerm.findUnique({
         where: { id: toTerm.id },
@@ -582,9 +567,11 @@ export class RolloverService {
       // A. If an outgoing term exists, close it and capture historical snapshot (TASK-036 / F26)
       if (fromTerm) {
         // Close active role assignments belonging to the outgoing term (termStart <= fromTerm.endDate)
-        // Exclude system administrators and permanent faculty advisors from tenure termination
+        // Keep membership, oversight and the current presidency until explicit handover
         const rolesToExclude = await tx.role.findMany({
-          where: { code: { in: [RoleCode.ADMIN, RoleCode.FACULTY] } },
+          where: {
+            code: { in: [RoleCode.PRESIDENT, RoleCode.FACULTY, RoleCode.MEMBER, RoleCode.MENTOR] },
+          },
           select: { id: true },
         });
         const excludedRoleIds = rolesToExclude.map((r) => r.id);
@@ -627,6 +614,12 @@ export class RolloverService {
               where: {
                 enrollmentNo: { in: graduatingEnrollments },
                 status: UserStatus.ACTIVE,
+                roleAssignments: {
+                  none: {
+                    role: { code: { in: ['president', 'mentor'] } },
+                    OR: [{ termEnd: null }, { termEnd: { gt: now } }],
+                  },
+                },
               },
               data: {
                 status: UserStatus.GRADUATED,
@@ -643,10 +636,7 @@ export class RolloverService {
               where: {
                 status: { in: ['todo', 'in_progress', 'in_review'] },
                 createdAt: { lte: fromTerm.endDate },
-                OR: [
-                  { eventId: null },
-                  { event: { startsAt: { lte: fromTerm.endDate } } },
-                ],
+                OR: [{ eventId: null }, { event: { startsAt: { lte: fromTerm.endDate } } }],
               },
               select: { id: true },
             })

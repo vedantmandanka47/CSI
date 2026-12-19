@@ -10,7 +10,7 @@ import {
 import { randomInt } from 'node:crypto';
 import { generateBase32Secret, verifyTotp } from '../../common/crypto/totp.js';
 import { encryptAes256Gcm, decryptAes256Gcm } from '../../common/crypto/encryption.js';
-import { needsSecondFactor } from '../../common/utils/account-access.js';
+import { currentPolicy, needsSecondFactor } from '../../common/utils/account-access.js';
 import { env } from '../../config/env.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { EmailService } from '../../infra/email/email.service.js';
@@ -23,7 +23,7 @@ import {
   RoleCode,
   UserStatus,
   ErrorCode,
-  computeEffectivePermissions,
+  effectiveAccess,
 } from '@csi/shared';
 import {
   hashPassword,
@@ -351,13 +351,13 @@ export class AuthService {
       },
     });
 
-    const activeRoles = user.roleAssignments.map((ra) => ra.role.code as RoleCode);
+    const activeRoles = user.roleAssignments.filter(a=>a.role.code!==RoleCode.ADMIN).map((ra) => ra.role.code as RoleCode);
     const roles: RoleCode[] = user.applicant
       ? []
       : activeRoles.length > 0
         ? activeRoles
         : [RoleCode.MEMBER];
-    const permissions = Array.from(computeEffectivePermissions(roles));
+    const permissions = effectiveAccess(roles,user.id,await currentPolicy(this.prisma));
 
     const currentUser: CurrentUser = {
       id: user.id,
@@ -729,13 +729,13 @@ export class AuthService {
       });
     }
 
-    const activeRoles = user.roleAssignments.map((ra) => ra.role.code as RoleCode);
+    const activeRoles = user.roleAssignments.filter(a=>a.role.code!==RoleCode.ADMIN).map((ra) => ra.role.code as RoleCode);
     const roles: RoleCode[] = user.applicant
       ? []
       : activeRoles.length > 0
         ? activeRoles
         : [RoleCode.MEMBER];
-    const permissions = Array.from(computeEffectivePermissions(roles));
+    const permissions = effectiveAccess(roles,user.id,await currentPolicy(this.prisma));
 
     return {
       id: user.id,

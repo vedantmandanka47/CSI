@@ -5,7 +5,7 @@ export { expect };
 export const email = 'student@example.test';
 export const password = 'ExampleOnly1!';
 export const code = '0123456789ABCDEF';
-type Role = 'applicant' | 'guest' | 'member' | 'committee' | 'admin';
+type Role = 'applicant' | 'guest' | 'member' | 'committee' | 'president' | 'vp';
 type State = {
   role: Role;
   full: boolean;
@@ -60,7 +60,16 @@ export const test = base.extend<{ api: State }>({
           full_name: profile.name,
           applicant: api.role === 'applicant',
           roles: api.role === 'applicant' ? [] : [api.role],
-          permissions: api.role === 'admin' ? ['roster.manage', 'drive.toggle'] : [],
+          permissions:
+            api.role === 'applicant'
+              ? []
+              : [
+                  'self.dashboard',
+                  'self.idcard',
+                  ...(api.role === 'president'
+                    ? ['settings.edit', 'roster.manage', 'drive.toggle']
+                    : []),
+                ],
         };
         const detail = {
           ...event,
@@ -230,8 +239,22 @@ export const test = base.extend<{ api: State }>({
                 });
           case 'GET /workspaces/tech/tasks':
             return reply({ tasks: [], total: 0 });
+          case 'GET /admin/settings':
+            return reply({
+              version: api.calls.includes('POST /admin/settings/apply') ? 1 : 0,
+              people: [],
+              committees: [committee],
+              history: [],
+              policy: { rules: [], uploadsOff: [], hiddenCommittees: [] },
+            });
+          case 'POST /admin/settings/preview':
+            return reply({ digest: 'checked', descriptions: ['Technology · uploads disabled'] });
+          case 'POST /admin/settings/apply':
+            return req.postDataJSON().digest === 'checked'
+              ? reply({ version: 1 })
+              : fail(409, 'Missing preview');
           case 'GET /admin/members/applications':
-            return api.role !== 'admin'
+            return api.role !== 'president'
               ? fail(403, 'Restricted')
               : reply({
                   data: [{ id, name: profile.name, email, status: 'pending' }],

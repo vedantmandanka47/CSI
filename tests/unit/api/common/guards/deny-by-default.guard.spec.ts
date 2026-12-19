@@ -98,7 +98,7 @@ describe('DenyByDefaultGuard (ARCH-05)', () => {
       return undefined;
     });
 
-    mockRequest.user = { id: 'admin-1', roles: [RoleCode.ADMIN] };
+    mockRequest.user = { id: 'admin-1', roles: [RoleCode.PRESIDENT] };
 
     expect(guard.canActivate(mockContext)).toBe(true);
   });

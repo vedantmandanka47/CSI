@@ -72,7 +72,7 @@ describe('Production Hardening & DPDP Privacy Audit (E2E) (M18)', () => {
     // 1. Seed Roles
     const adminRole = await prisma.role.create({
       data: {
-        code: RoleCode.ADMIN,
+        code: RoleCode.PRESIDENT,
         name: 'System Administrator',
         description: 'Superuser with full administrative control',
       },

@@ -14,7 +14,6 @@ describe('Annual Term Rollover & Archival (E2E) (M17)', () => {
   let prisma: PrismaService;
 
   // Session cookies
-  let adminCookie: string;
   let presidentCookie: string;
   let memberCookie: string;
   let techLeadCookie: string;
@@ -157,7 +156,6 @@ describe('Annual Term Rollover & Archival (E2E) (M17)', () => {
       { roleId: adminRole.id, termEnd: null },
     ]);
     adminUserId = admin.id;
-    adminCookie = admin.cookie;
 
     // Create President User (perpetual tenure)
     const president = await createUserSession('president.m17@gcet.ac.in', 'Branch President', '23IT001', [
@@ -311,7 +309,7 @@ describe('Annual Term Rollover & Archival (E2E) (M17)', () => {
     it('rejects creation when startDate is greater than or equal to endDate', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/admin/terms')
-        .set('Cookie', [adminCookie, csrfCookie])
+        .set('Cookie', [presidentCookie, csrfCookie])
         .set('X-CSRF-Token', csrfToken)
         .send({
           name: 'Invalid Academic Year',
@@ -327,7 +325,7 @@ describe('Annual Term Rollover & Archival (E2E) (M17)', () => {
     it('rejects duplicate term code with 409 Conflict', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/admin/terms')
-        .set('Cookie', [adminCookie, csrfCookie])
+        .set('Cookie', [presidentCookie, csrfCookie])
         .set('X-CSRF-Token', csrfToken)
         .send({
           name: 'Duplicate 2026-2027 Term',
@@ -343,7 +341,7 @@ describe('Annual Term Rollover & Archival (E2E) (M17)', () => {
     it('successfully creates new target term (AY 2027-2028) in draft status', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/admin/terms')
-        .set('Cookie', [adminCookie, csrfCookie])
+        .set('Cookie', [presidentCookie, csrfCookie])
         .set('X-CSRF-Token', csrfToken)
         .send({
           name: 'Academic Year 2027-2028',
@@ -368,7 +366,7 @@ describe('Annual Term Rollover & Archival (E2E) (M17)', () => {
     it('generates a rollover preview identifying outgoing roles, graduating students, and open tasks', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/admin/rollover/preview')
-        .set('Cookie', [adminCookie, csrfCookie])
+        .set('Cookie', [presidentCookie, csrfCookie])
         .set('X-CSRF-Token', csrfToken)
         .send({
           fromTermId,
@@ -409,7 +407,7 @@ describe('Annual Term Rollover & Archival (E2E) (M17)', () => {
     it('flags invalid incoming appointment in preview validation', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/admin/rollover/preview')
-        .set('Cookie', [adminCookie, csrfCookie])
+        .set('Cookie', [presidentCookie, csrfCookie])
         .set('X-CSRF-Token', csrfToken)
         .send({
           fromTermId,
@@ -447,11 +445,11 @@ describe('Annual Term Rollover & Archival (E2E) (M17)', () => {
       expect(res.status).toBe(200);
       expect(res.body.canExecute).toBe(false);
       expect(res.body.blockingReasons).toContain(
-        'Privilege escalation blocked: only administrators can appoint the ADMIN role',
+        'Use presidential handover. Standalone Admin appointments are retired.',
       );
       expect(res.body.incomingAppointmentsValidation[0].isValid).toBe(false);
       expect(res.body.incomingAppointmentsValidation[0].error).toBe(
-        'Privilege escalation blocked: only administrators can appoint the ADMIN role',
+        'Use presidential handover. Standalone Admin appointments are retired.',
       );
     });
   });
@@ -463,7 +461,7 @@ describe('Annual Term Rollover & Archival (E2E) (M17)', () => {
     it('rejects rollover execution when password confirmation is missing with 400 REAUTH_REQUIRED', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/admin/rollover/execute')
-        .set('Cookie', [adminCookie, csrfCookie])
+        .set('Cookie', [presidentCookie, csrfCookie])
         .set('X-CSRF-Token', csrfToken)
         .send({
           fromTermId,
@@ -481,7 +479,7 @@ describe('Annual Term Rollover & Archival (E2E) (M17)', () => {
     it('rejects rollover execution when password confirmation is invalid with 401 REAUTH_FAILED', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/admin/rollover/execute')
-        .set('Cookie', [adminCookie, csrfCookie])
+        .set('Cookie', [presidentCookie, csrfCookie])
         .set('X-CSRF-Token', csrfToken)
         .send({
           fromTermId,
@@ -524,7 +522,7 @@ describe('Annual Term Rollover & Archival (E2E) (M17)', () => {
     it('rejects execution when confirmation code is invalid with 400', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/admin/rollover/execute')
-        .set('Cookie', [adminCookie, csrfCookie])
+        .set('Cookie', [presidentCookie, csrfCookie])
         .set('X-CSRF-Token', csrfToken)
         .send({
           fromTermId,
@@ -541,7 +539,7 @@ describe('Annual Term Rollover & Archival (E2E) (M17)', () => {
     it('successfully executes annual rollover atomically in database transaction', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/admin/rollover/execute')
-        .set('Cookie', [adminCookie, csrfCookie])
+        .set('Cookie', [presidentCookie, csrfCookie])
         .set('X-CSRF-Token', csrfToken)
         .send({
           fromTermId,
@@ -609,7 +607,7 @@ describe('Annual Term Rollover & Archival (E2E) (M17)', () => {
     it('rejects duplicate rollover into the same term with 400/409', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/admin/rollover/execute')
-        .set('Cookie', [adminCookie, csrfCookie])
+        .set('Cookie', [presidentCookie, csrfCookie])
         .set('X-CSRF-Token', csrfToken)
         .send({
           fromTermId,
@@ -659,7 +657,7 @@ describe('Annual Term Rollover & Archival (E2E) (M17)', () => {
     it('retrieves immutable term snapshot for the archived 2026-2027 term', async () => {
       const res = await request(app.getHttpServer())
         .get(`/api/admin/terms/${fromTermId}/snapshot`)
-        .set('Cookie', [adminCookie]);
+        .set('Cookie', [presidentCookie]);
 
       expect(res.status).toBe(200);
       expect(res.body.termCode).toBe('2026-2027');
@@ -672,7 +670,7 @@ describe('Annual Term Rollover & Archival (E2E) (M17)', () => {
     it('retrieves rollover execution history', async () => {
       const res = await request(app.getHttpServer())
         .get('/api/admin/rollover/history')
-        .set('Cookie', [adminCookie]);
+        .set('Cookie', [presidentCookie]);
 
       expect(res.status).toBe(200);
       expect(res.body.data.length).toBeGreaterThan(0);
