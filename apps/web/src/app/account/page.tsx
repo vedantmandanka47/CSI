@@ -1,0 +1,179 @@
+'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useAuth } from '@/components/auth-context';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/field';
+import { Card } from '@/components/ui/card';
+import { apiClient, ApiError } from '@/lib/api-client';
+
+type Account = {
+  backupEmail: string | null;
+  sessions: {
+    id: string;
+    current: boolean;
+    userAgent: string | null;
+    createdAt: string;
+    expiresAt: string;
+  }[];
+};
+const load = () => apiClient.get<Account>('/auth/account', { cache: 'no-store' });
+export default function AccountPage() {
+  const { user, isLoading } = useAuth();
+  return (
+    <main className="mx-auto max-w-2xl space-y-6 px-5 py-14">
+      <Link href="/dashboard" className="text-sm underline">
+        Dashboard
+      </Link>
+      <h1 className="font-display text-3xl font-bold">Account security</h1>
+      {isLoading ? (
+        'Checking session…'
+      ) : user ? (
+        <Settings key={user.id} />
+      ) : (
+        <Link href="/login" className="underline">
+          Sign in to manage your account
+        </Link>
+      )}
+    </main>
+  );
+}
+
+function Settings() {
+  const [account, setAccount] = useState<Account>();
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const [pending, setPending] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let active = true;
+    load()
+      .then((data) => {
+        if (active) setAccount(data);
+      })
+      .catch(() => {
+        if (active) setError('Unable to load your account. Refresh to retry.');
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  async function submit(path: string, body: unknown) {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      const res = await apiClient.post<{ message: string }>(path, body);
+      if (path === '/auth/backup') setPending(true);
+      else {
+        if (path === '/auth/backup/verify') setPending(false);
+        setAccount(await load());
+      }
+      setMessage(res.message);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Request failed. Please retry.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      {error && <p role="alert">{error}</p>}
+      <p role="status">{message}</p>
+      {!account && !error && <p>Loading account…</p>}
+      {account && (
+        <>
+          <Card className="space-y-4">
+            <h2 className="text-xl font-semibold">Recovery email</h2>
+            <p className="break-words text-sm">
+              {account.backupEmail
+                ? 'Verified · ' + account.backupEmail
+                : 'Optional and recommended if you lose access to your primary inbox.'}
+            </p>
+            <form
+              className="space-y-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const form = e.currentTarget;
+                const body = Object.fromEntries(new FormData(form));
+                void submit(pending ? '/auth/backup/verify' : '/auth/backup', body);
+              }}
+            >
+              {pending ? (
+                <Input
+                  key="code"
+                  name="code"
+                  id="code"
+                  label="Six-digit verification code"
+                  pattern="[0-9]{6}"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  required
+                />
+              ) : (
+                <>
+                  <Input
+                    id="backup"
+                    name="email"
+                    type="email"
+                    label={account.backupEmail ? 'New recovery email' : 'Backup email'}
+                    required
+                  />
+                  <Input
+                    id="password"
+                    name="password"
+                    label="Current password"
+                    type="password"
+                    autoComplete="current-password"
+                    required
+                  />
+                </>
+              )}
+              <Button type="submit" disabled={busy}>
+                {pending ? 'Verify address' : 'Send verification code'}
+              </Button>
+              {pending && (
+                <Button
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => {
+                    setPending(false);
+                    setMessage('');
+                    setError('');
+                  }}
+                >
+                  Start over
+                </Button>
+              )}
+            </form>
+          </Card>
+          <Card className="space-y-4">
+            <h2 className="text-xl font-semibold">Active sessions</h2>
+            <p className="text-sm">Use Sign out to end your current session.</p>
+            <ul className="divide-y divide-control">
+              {account.sessions.map((s) => (
+                <li key={s.id} className="space-y-2 py-4">
+                  <h3 className="font-semibold">{s.current ? 'This device' : 'Other session'}</h3>
+                  <p className="break-words text-sm text-text-muted">
+                    {s.userAgent || 'Unknown device'}
+                  </p>
+                  <p className="text-sm">Signed in {new Date(s.createdAt).toLocaleString()}</p>
+                  {!s.current && (
+                    <Button
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() => void submit('/auth/sessions/' + s.id + '/revoke', {})}
+                    >
+                      End session
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </>
+      )}
+    </>
+  );
+}

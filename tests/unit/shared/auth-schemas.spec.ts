@@ -38,7 +38,7 @@ describe('Auth Schemas', () => {
     expect(eduIn.email).toBe('student@gcet.edu.in');
   });
 
-  it('rejects non-institutional email domains on signup (TASK-018 / F04)', () => {
+  it('accepts non-institutional email domains on signup (TASK-018 / F04)', () => {
     const nonInstitutional = [
       'student@gmail.com',
       'student@yahoo.co.in',
@@ -54,7 +54,7 @@ describe('Auth Schemas', () => {
           password: 'StrongPassword123!',
           full_name: 'External Person',
         }),
-      ).toThrow();
+      ).not.toThrow();
     }
   });
 
@@ -169,4 +169,3 @@ describe('Auth Schemas', () => {
     expect(user.name).toBe('Site Admin');
   });
 });
-

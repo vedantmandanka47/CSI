@@ -2,6 +2,7 @@ import { Injectable, NestMiddleware, Logger } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { hashToken } from '../crypto/tokens.js';
+import { needsSecondFactor } from '../utils/account-access.js';
 import { RoleCode, computeEffectivePermissions } from '@csi/shared';
 import { resolveAuthorizedPhotoUrl } from '../utils/photo-consent.util.js';
 import {
@@ -47,14 +48,18 @@ export class AuthMiddleware implements NestMiddleware {
         return next();
       }
 
-      const roles = extractActiveRoleCodes(user.roleAssignments, now, {
-        fallbackToMember: true,
-      }) as RoleCode[];
+      const roles = user.applicant
+        ? []
+        : (extractActiveRoleCodes(user.roleAssignments, now, {
+            fallbackToMember: true,
+          }) as RoleCode[]);
+      if (needsSecondFactor(roles) && !session.secondFactorAt) return next();
       const permissions = Array.from(computeEffectivePermissions(roles));
 
       const reqWithAuth = req as Request & { user?: unknown; sessionId?: string };
       reqWithAuth.user = {
         id: user.id,
+        applicant: user.applicant,
         email: user.email,
         full_name: user.name,
         status: user.status,
@@ -73,9 +78,7 @@ export class AuthMiddleware implements NestMiddleware {
     } catch (err: unknown) {
       // AUD-SEC-04: Log diagnostic context without leaking sensitive credentials
       const reqId = (req.headers['x-request-id'] as string) || 'unknown';
-      this.logger.warn(
-        `[Request ${reqId}] Session retrieval exception: ${(err as Error).message}`,
-      );
+      this.logger.warn(`[Request ${reqId}] Session retrieval exception: ${(err as Error).message}`);
       // Leaves req.user undefined; handled fail-closed by DenyByDefaultGuard
     }
     next();

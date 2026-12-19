@@ -149,6 +149,7 @@ describe('Certificate Verification & Cryptographic Anti-Forgery Subsystem (E2E) 
     const adminRawToken = generateSecureToken();
     await prisma.session.create({
       data: {
+        secondFactorAt: new Date(),
         userId: adminUserId,
         tokenHash: hashToken(adminRawToken),
         expiresAt: new Date(Date.now() + 86400000),

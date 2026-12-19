@@ -103,7 +103,7 @@ export default function RegisterPage() {
 
           <div role="status" className="space-y-2">
             <h1 className="font-auth-display text-3xl font-bold tracking-tight text-text">
-              Check your GCET inbox
+              Check your inbox
             </h1>
             <p className="text-sm leading-relaxed text-text-muted">
               We created your account. Look for a verification link at{' '}
@@ -142,7 +142,7 @@ export default function RegisterPage() {
             Create an account
           </h1>
           <p className="text-sm text-text-muted">
-            Sign up during an open membership drive with your @gcet.ac.in or @gcet.edu.in email address.
+            Sign up during an open membership drive with a personal email address.
           </p>
         </div>
 
@@ -170,11 +170,11 @@ export default function RegisterPage() {
               name="email"
               type="email"
               autoComplete="email"
-              label="GCET email"
+              label="Email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="student@gcet.ac.in"
+              placeholder="name@example.com"
               error={fieldErrors?.['email']?.[0]}
             />
 

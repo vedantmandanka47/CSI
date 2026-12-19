@@ -116,6 +116,12 @@ export class MemberAdminService {
         });
       }
 
+      if (user.applicant) {
+        throw new ConflictException({
+          code: ErrorCode.CONFLICT,
+          message: 'Membership requires payment confirmation and final approval.',
+        });
+      }
       if (user.status !== UserStatus.PENDING) {
         throw new ConflictException({
           code: ErrorCode.CONFLICT,

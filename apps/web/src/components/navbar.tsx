@@ -49,7 +49,8 @@ export function Navbar() {
   const navLinks = [
     { href: '/', label: 'Home' },
     { href: '/events', label: 'Events' },
-    ...(isAuthenticated ? [{ href: '/dashboard', label: 'Dashboard' }, { href: '/passport', label: 'Passport' }] : []),
+    ...(isAuthenticated ? [{ href: '/dashboard', label: 'Dashboard' }] : []),
+    ...(isAuthenticated && !user?.applicant ? [{ href: '/passport', label: 'Passport' }] : []),
     ...(isVolunteerOrExecutive ? [{ href: '/workspaces', label: 'Workspaces' }] : []),
     ...(user?.permissions.includes(PermissionCode.ATTENDANCE_TAKE) ? [{ href: '/scanner', label: 'Scanner' }] : []),
     ...(user?.permissions.includes(PermissionCode.VENUE_BOOK) ? [{ href: '/admin/venues', label: 'Venues' }] : []),
@@ -133,15 +134,15 @@ export function Navbar() {
                 </Link>
               )}
               <Link
-                href="/id-card"
+                href={user.applicant ? '/account' : '/id-card'}
                 className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary-hover transition-colors hover:bg-primary/20"
               >
-                <span>ID Card</span>
+                <span>{user.applicant ? 'Account' : 'ID Card'}</span>
               </Link>
               <div className="hidden max-w-24 flex-col text-right 2xl:flex">
                 <span className="truncate text-xs font-semibold text-text" title={user.full_name}>{user.full_name}</span>
                 <span className="text-xs uppercase tracking-wider text-text-muted">
-                  {user.roles[0] ?? 'member'}
+                  {user.applicant ? 'applicant' : (user.roles[0] ?? 'member')}
                 </span>
               </div>
               <button
@@ -229,11 +230,11 @@ export function Navbar() {
                     Signed in as <span className="font-medium text-text">{user.full_name}</span>
                   </div>
                   <Link
-                    href="/id-card"
+                    href={user.applicant ? '/account' : '/id-card'}
                     onClick={() => setMobileMenuOpen(false)}
                     className="w-full rounded-md bg-primary/10 px-3 py-2 text-center text-sm font-semibold text-primary-hover hover:bg-primary/20"
                   >
-                    Digital ID Pass
+                    {user.applicant ? 'Account' : 'Digital ID Pass'}
                   </Link>
                   {isExecutive && (
                     <Link

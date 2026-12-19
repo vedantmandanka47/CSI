@@ -133,6 +133,7 @@ describe('RBAC & Audit Trail Subsystem (E2E) (ARCH-05, ARCH-06, SEC-23)', () => 
     const adminToken = generateSecureToken();
     await prisma.session.create({
       data: {
+        secondFactorAt: new Date(),
         userId: adminUserId,
         tokenHash: hashToken(adminToken),
         expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
@@ -196,28 +197,32 @@ describe('RBAC & Audit Trail Subsystem (E2E) (ARCH-05, ARCH-06, SEC-23)', () => 
   });
 
   describe('3. ARCH-06: Per-Request Role & Permission Resolution', () => {
-    it('immediately reflects database role escalation on next request without new login/token', async () => {
+    it('requires a second factor when a password-only session gains admin access', async () => {
       // Verify member currently gets 403
       await request(app.getHttpServer())
         .get('/api/audit-logs')
         .set('Cookie', [memberSessionCookie])
         .expect(403);
 
-      // Dynamically grant admin role in database
-      await prisma.roleAssignment.create({
+      const grant = await prisma.roleAssignment.create({
         data: {
           userId: memberUserId,
           roleId: adminRoleId,
         },
       });
 
-      // Request again using the EXACT SAME session cookie — must now succeed (200 OK)!
-      const res = await request(app.getHttpServer())
+      try {
+        await request(app.getHttpServer())
+          .get('/api/audit-logs')
+          .set('Cookie', [memberSessionCookie])
+          .expect(401);
+      } finally {
+        await prisma.roleAssignment.delete({ where: { id: grant.id } });
+      }
+      await request(app.getHttpServer())
         .get('/api/audit-logs')
         .set('Cookie', [memberSessionCookie])
-        .expect(200);
-
-      expect(res.body.data).toBeDefined();
+        .expect(403);
     });
   });
 

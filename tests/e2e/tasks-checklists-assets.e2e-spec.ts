@@ -143,6 +143,7 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
 
       await prisma.session.create({
         data: {
+          secondFactorAt: new Date(),
           userId: user.id,
           tokenHash,
           expiresAt,

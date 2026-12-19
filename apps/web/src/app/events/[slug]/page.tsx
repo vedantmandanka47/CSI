@@ -307,7 +307,7 @@ export default function EventDetailPage() {
             {actionError && <Notice error>{actionError}</Notice>}
 
             {/* Authenticated Flow */}
-            {isAuthenticated ? (
+            {user?.applicant ? <Notice>Member registration is available after membership approval.</Notice> : isAuthenticated ? (
               <div className="space-y-4">
                 {event.user_registration_status === RegistrationStatus.REGISTERED ? (
                   <div className="rounded-lg border border-success/20 bg-success/10 p-4 space-y-3">

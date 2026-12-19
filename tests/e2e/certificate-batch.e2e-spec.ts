@@ -162,6 +162,7 @@ describe('Certificate Batch & Idempotency Subsystem (E2E) (M12)', () => {
     const adminToken = generateSecureToken();
     await prisma.session.create({
       data: {
+        secondFactorAt: new Date(),
         userId: adminUserId,
         tokenHash: hashToken(adminToken),
         expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),

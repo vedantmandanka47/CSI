@@ -34,7 +34,24 @@ model Committee {
   @@map("committees")
 }
 
+model AccountSecurity {
+  userId       String    @id @map("user_id") @db.Uuid
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  backupEmail  String?   @map("backup_email") @db.Citext
+  pendingEmail String?   @map("pending_email") @db.Citext
+  backupHash   String?   @map("backup_hash") @db.VarChar(64)
+  backupExpires DateTime? @map("backup_expires") @db.Timestamptz(6)
+  setupHash    String?   @unique @map("setup_hash") @db.VarChar(64)
+  setupExpires DateTime? @map("setup_expires") @db.Timestamptz(6)
+  totpSecret   String?   @map("totp_secret")
+  lastStep     Int?      @map("last_step")
+
+  @@map("account_security")
+}
+
 model User {
+  security        AccountSecurity?
+  applicant       Boolean          @default(false)
   id              String           @id @default(uuid()) @db.Uuid
   enrollmentNo    String?          @map("enrollment_no") @db.VarChar(50)
   name            String           @db.VarChar(100)
@@ -123,6 +140,7 @@ model AuditLog {
 }
 
 model Session {
+  secondFactorAt DateTime? @map("second_factor_at") @db.Timestamptz(6)
   id        String    @id @default(uuid()) @db.Uuid
   userId    String    @map("user_id") @db.Uuid
   tokenHash String    @unique @map("token_hash") @db.VarChar(64)

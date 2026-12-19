@@ -1,4 +1,5 @@
 'use client';
+import { useAuth } from '@/components/auth-context';
 import Link from 'next/link';
 import { SingleMemberDashboardResponseSchema, type MemberDashboardData } from '@csi/shared';
 import { MemberPage, MemberStats } from '@/components/member/member-page';
@@ -17,6 +18,24 @@ async function loadDashboard(signal: AbortSignal) {
   ).data;
 }
 export default function Dashboard() {
+  const { user } = useAuth();
+  if (user?.applicant)
+    return (
+      <main className="mx-auto max-w-2xl space-y-6 px-5 py-16">
+        <Badge>Application pending</Badge>
+        <h1 className="font-display text-3xl font-bold">Welcome, {user.full_name}</h1>
+        <Card className="space-y-4">
+          <h2 className="font-semibold">Email verified</h2>
+          <p>
+            Your application is awaiting payment confirmation and membership approval. Your digital
+            ID will be available after approval.
+          </p>
+          <ButtonLink href="/account" variant="secondary">
+            Account security
+          </ButtonLink>
+        </Card>
+      </main>
+    );
   return (
     <MemberPage dashboard title="Dashboard" load={loadDashboard}>
       {(data) => <Overview data={data} />}
@@ -56,6 +75,9 @@ function Overview({ data }: { data: MemberDashboardData }) {
           <p className="text-sm">Contact the branch to review your membership.</p>
         )}
       </Card>
+      <Link href="/account" className="inline-block font-semibold underline">
+        Account security
+      </Link>
       <MemberStats
         values={{
           Registrations: stats.total_registered_events,

@@ -10,7 +10,11 @@ import { PrismaService } from '../../../../../apps/api/src/infra/prisma/prisma.s
 import { EmailService } from '../../../../../apps/api/src/infra/email/email.service.js';
 import { DriveWindowsService } from '../../../../../apps/api/src/modules/admin/drives/drive-windows.service.js';
 import { RoleCode, UserStatus, ErrorCode } from '@csi/shared';
-import { hashPassword, generateSecureToken, hashToken } from '../../../../../apps/api/src/common/crypto/tokens.js';
+import {
+  hashPassword,
+  generateSecureToken,
+  hashToken,
+} from '../../../../../apps/api/src/common/crypto/tokens.js';
 
 describe('AuthService (Phase 1 M3)', () => {
   let service: AuthService;
@@ -146,12 +150,20 @@ describe('AuthService (Phase 1 M3)', () => {
 
   it('resends only for self-registered pending accounts without exposing eligibility', async () => {
     const email = 'student@gcet.ac.in';
-    mockPrisma.user.findUnique.mockResolvedValue({ id: 'u1', name: 'Student', status: UserStatus.PENDING });
+    mockPrisma.user.findUnique.mockResolvedValue({
+      id: 'u1',
+      name: 'Student',
+      status: UserStatus.PENDING,
+    });
     const skipped = await service.resendVerification(email);
     expect(mockPrisma.verificationToken.create).not.toHaveBeenCalled();
     mockPrisma.auditLog.findFirst.mockResolvedValue({ id: 'signup' });
     expect(await service.resendVerification(email)).toEqual(skipped);
-    expect(mockEmailService.sendVerificationEmail).toHaveBeenCalledWith(email, 'Student', expect.any(String));
+    expect(mockEmailService.sendVerificationEmail).toHaveBeenCalledWith(
+      email,
+      'Student',
+      expect.any(String),
+    );
     expect(mockPrisma.verificationToken.create).toHaveBeenCalledTimes(1);
   });
 
@@ -174,19 +186,21 @@ describe('AuthService (Phase 1 M3)', () => {
       expect(mockDriveWindowsService.isDriveOpen).toHaveBeenCalledWith('membership');
     });
 
-    it('throws BadRequestException if email is not an institutional domain (TASK-018 / F04)', async () => {
-      const err = await service
-        .signup({
-          email: 'external@gmail.com',
-          password: 'Password123!',
-          full_name: 'External Person',
-        })
-        .catch((e: unknown) => e);
-
-      expect(err).toBeInstanceOf(BadRequestException);
-      expect((err as BadRequestException).getResponse()).toEqual(
-        expect.objectContaining({ code: ErrorCode.INVALID_INSTITUTIONAL_EMAIL }),
-      );
+    it('accepts a personal email without granting member access', async () => {
+      mockPrisma.user.create.mockResolvedValue({
+        id: 'applicant',
+        email: 'student@example.org',
+        name: 'Student',
+      });
+      await service.signup({
+        email: 'student@example.org',
+        password: 'StrongPass123!',
+        full_name: 'Student',
+      });
+      expect(mockPrisma.user.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ applicant: true }),
+      });
+      expect(mockPrisma.roleAssignment.create).not.toHaveBeenCalled();
     });
 
     it('throws BadRequestException if enrollment number format is invalid (TASK-018 / F04)', async () => {
@@ -267,9 +281,7 @@ describe('AuthService (Phase 1 M3)', () => {
       });
 
       expect(res).not.toHaveProperty('verificationToken');
-      expect(Object.keys(res).sort()).toEqual(
-        ['message', 'userId', 'verificationRequired'].sort(),
-      );
+      expect(Object.keys(res).sort()).toEqual(['message', 'userId', 'verificationRequired'].sort());
       expect(mockEmailService.sendVerificationEmail).toHaveBeenCalledTimes(1);
     });
   });

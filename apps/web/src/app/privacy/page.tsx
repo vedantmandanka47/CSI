@@ -37,7 +37,7 @@ export default function PrivacyPage() {
           <div className="space-y-3 text-sm sm:text-base text-text-muted">
             <div className="rounded border border-border bg-surface-raised p-3">
               <strong className="text-text block mb-1">Roster &amp; Identity Records:</strong>
-              Student full name, institutional email address, department, enrollment number, and contact details
+              Student full name, primary email and optional recovery address, department, enrollment number, and contact details
               verified against official college enrollment records.
             </div>
             <div className="rounded border border-border bg-surface-raised p-3">

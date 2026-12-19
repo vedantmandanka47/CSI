@@ -41,7 +41,7 @@ function ResendVerification() {
         name="email"
         type="email"
         autoComplete="email"
-        label="GCET email"
+        label="Email"
         required
         value={email}
         onChange={(event) => setEmail(event.target.value)}
@@ -111,7 +111,7 @@ function VerifyToken({ token }: { token: string | null }) {
           ? 'Checking your verification token...'
           : success
             ? 'Email confirmed — you are all set.'
-            : 'Open the link sent to your GCET inbox.'}
+            : 'Open the link sent to your inbox.'}
       </span>
     </div>
   );
@@ -119,7 +119,7 @@ function VerifyToken({ token }: { token: string | null }) {
   return (
     <AuthLayout
       headline="Check your inbox."
-      subheadline="Confirming your GCET email keeps branch memberships and event passes verified."
+      subheadline="Verify your email to track your application. Membership approval is separate."
       terminalSnippet="> auth.verify(token)"
       panelDetail={panelDetail}
     >

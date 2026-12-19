@@ -55,6 +55,13 @@ export class DenyByDefaultGuard implements CanActivate {
       });
     }
 
+    if (user.applicant && !this.reflector.get<boolean>('accountAccess', context.getClass())) {
+      throw new ForbiddenException({
+        code: 'MEMBERSHIP_REQUIRED',
+        message: 'Membership approval required',
+      });
+    }
+
     // If only authentication is required without specific permission checks
     if (isAuthenticatedOnly && !requiredPermission) {
       return true;
@@ -71,4 +78,3 @@ export class DenyByDefaultGuard implements CanActivate {
     return true;
   }
 }
-

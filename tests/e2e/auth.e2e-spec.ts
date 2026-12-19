@@ -6,6 +6,7 @@ import { AppModule } from '../../apps/api/src/app.module.js';
 import { PrismaService } from '../../apps/api/src/infra/prisma/prisma.service.js';
 import { EmailService } from '../../apps/api/src/infra/email/email.service.js';
 import { assertStrictTestDatabase } from '../../apps/api/src/common/guards/test-db-guard.js';
+import { generateTotp } from '../../apps/api/src/common/crypto/totp.js';
 import { hashToken } from '../../apps/api/src/common/crypto/tokens.js';
 import { ErrorCode } from '@csi/shared';
 
@@ -82,7 +83,7 @@ describe('Auth & Session Subsystem (E2E) (ARCH-05, ARCH-14, SEC-04, SEC-05, SEC-
     await app.close();
   });
 
-  const testEmail = 'e2e.student@gcet.ac.in';
+  const testEmail = 'e2e.student@example.org';
   const testPassword = 'Password123!@#';
   let verificationToken: string;
   let sessionCookie: string;
@@ -130,11 +131,11 @@ describe('Auth & Session Subsystem (E2E) (ARCH-05, ARCH-14, SEC-04, SEC-05, SEC-
     expect(user?.status).toBe('pending');
   });
 
-  it('2a. POST /api/auth/signup rejects non-institutional emails with 400 (TASK-018 / F04)', async () => {
+  it('2a. POST /api/auth/signup rejects malformed emails with 400 (TASK-018 / F04)', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/auth/signup')
       .send({
-        email: 'intruder@gmail.com',
+        email: 'invalid-address',
         password: testPassword,
         full_name: 'External Person',
       })
@@ -313,7 +314,7 @@ describe('Auth & Session Subsystem (E2E) (ARCH-05, ARCH-14, SEC-04, SEC-05, SEC-
 
     expect(res.body.user).toBeDefined();
     expect(res.body.user.email).toBe(testEmail);
-    expect(res.body.user.roles).toContain('member');
+    expect(res.body.user.roles).toEqual([]);
     // TASK-005 / B08 / HR-007: Bearer sessionToken must NEVER be returned in login response body
     expect(res.body.sessionToken).toBeUndefined();
     expect(res.body).not.toHaveProperty('sessionToken');
@@ -341,8 +342,101 @@ describe('Auth & Session Subsystem (E2E) (ARCH-05, ARCH-14, SEC-04, SEC-05, SEC-
 
     expect(res.body.email).toBe(testEmail);
     expect(res.body.status).toBe('active');
-    expect(res.body.roles).toContain('member');
+    expect(res.body.roles).toEqual([]);
     expect(res.body.permissions).toBeInstanceOf(Array);
+  });
+
+  it('limits applicants to account tools, verifies backup ownership and revokes a session', async () => {
+    const server = app.getHttpServer();
+    const cookies = [sessionCookie, csrfCookie];
+    const post = (path: string) =>
+      request(server)
+        .post('/api/auth/' + path)
+        .set('Cookie', cookies)
+        .set('X-CSRF-Token', csrfToken);
+    for (const path of ['/api/me/dashboard', '/api/me/id-card', '/api/me/passport']) {
+      await request(server).get(path).set('Cookie', cookies).expect(403);
+    }
+    const email = 'backup@example.org';
+    await post('backup').send({ email, password: testPassword }).expect(201);
+    const code = emailService.getLastSentEmail()?.text.match(/\b\d{6}\b/)?.[0];
+    expect(code).toBeDefined();
+    const account = () =>
+      request(server).get('/api/auth/account').set('Cookie', cookies).expect(200);
+    expect((await account()).body.backupEmail).toBeNull();
+    await post('backup/verify').send({ code }).expect(201);
+    await post('backup/verify').send({ code }).expect(400);
+    await request(server)
+      .post('/api/auth/forgot-password')
+      .send({ email: testEmail, use_backup: true })
+      .expect(200);
+    expect(emailService.getLastSentEmail()?.to).toBe(email);
+    const other = await request(server)
+      .post('/api/auth/login')
+      .send({ email: testEmail, password: testPassword })
+      .expect(200);
+    const { body } = await account();
+    expect(body.backupEmail).toBe(email);
+    expect(body.sessions).toHaveLength(2);
+    const second = body.sessions.find((s: { current: boolean }) => !s.current);
+    expect(second).not.toHaveProperty('tokenHash');
+    await post('sessions/' + second.id + '/revoke')
+      .send({})
+      .expect(201);
+    await request(server)
+      .get('/api/auth/me')
+      .set(
+        'Cookie',
+        (other.headers['set-cookie'] as unknown as string[]).map((c) => c.split(';')[0]!),
+      )
+      .expect(401);
+    expect((await account()).body.sessions).toHaveLength(1);
+  });
+
+  it('requires authenticator enrollment after promotion and rejects code reuse', async () => {
+    const server = app.getHttpServer();
+    const owner = await prisma.user.findUniqueOrThrow({ where: { email: testEmail } });
+    const role = await prisma.role.upsert({
+      where: { code: 'president' },
+      update: {},
+      create: { code: 'president', name: 'President', description: 'Leadership' },
+    });
+    const officer = await prisma.user.create({
+      data: {
+        email: 'president@example.org',
+        name: 'Officer',
+        status: 'active',
+        passwordHash: owner.passwordHash,
+      },
+    });
+    const login = (otp?: string) =>
+      request(server)
+        .post('/api/auth/login')
+        .send({ email: officer.email, password: testPassword, otp });
+    const prior = await login().expect(200);
+    await prisma.roleAssignment.create({ data: { userId: officer.id, roleId: role.id } });
+    await request(server)
+      .get('/api/auth/me')
+      .set(
+        'Cookie',
+        (prior.headers['set-cookie'] as unknown as string[]).map((c) => c.split(';')[0]!),
+      )
+      .expect(401);
+    expect((await login().expect(401)).body.error.code).toBe('MFA_SETUP');
+    const token = emailService.getLastSentEmail()?.text.match(/[a-f0-9]{64}/)?.[0];
+    const setup = () =>
+      request(server)
+        .post('/api/auth/mfa/setup')
+        .set('Cookie', [csrfCookie])
+        .set('X-CSRF-Token', csrfToken)
+        .send({ token });
+    const { body } = await setup().expect(201);
+    await setup().expect(400);
+    const otp = generateTotp(body.secret);
+    const result = await login(otp).expect(200);
+    expect(result.body.user.roles).toContain('president');
+    await login(otp).expect(401);
+    expect((await login().expect(401)).body.error.code).toBe('MFA_REQUIRED');
   });
 
   it('7. GET /api/auth/me rejects unauthenticated request with 401 UNAUTHENTICATED', async () => {

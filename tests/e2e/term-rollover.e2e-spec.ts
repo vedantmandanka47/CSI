@@ -139,6 +139,7 @@ describe('Annual Term Rollover & Archival (E2E) (M17)', () => {
 
       await prisma.session.create({
         data: {
+          secondFactorAt: new Date(),
           userId: user.id,
           tokenHash,
           expiresAt,

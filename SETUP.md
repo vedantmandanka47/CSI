@@ -132,6 +132,14 @@ Navigate to `http://localhost:3000/health` in your browser to verify that the Ne
 
 Run a local SMTP inbox such as Mailpit on localhost port 1025 before testing signup or recovery. For an unauthenticated inbox set both `MAIL_USER` and `MAIL_PASS` to empty strings. Read verification and reset links in the local inbox. The API never returns the links. Verification expires after 24 hours and password reset after one hour.
 
+### Version 1 account access
+
+Apply the account security migration before starting the updated API. A new signup during an open drive can use any valid email address. Verification opens the application dashboard. Paid access waits for the Phase 3 approval workflow. Existing active accounts retain their current assignments for review.
+
+Open **Dashboard → Account security** to verify a separate recovery email or end other sessions. To recover access, enter the primary address on the password reset page and select delivery to the verified backup address. Replacing a backup requires the current password and a new verification code.
+
+President, VP, Treasurer and legacy Admin sessions require an authenticator. On first sign-in, paste the emailed setup code, enter the private key as a time-based account in an authenticator app and submit the six-digit code within ten minutes. Use the app for subsequent sign-ins. Old password-only sessions cannot exercise privileged roles. Password recovery leaves the authenticator in place. Keep APP_ENCRYPTION_KEY stable and backed up securely. There is no self-service lost-authenticator reset in this phase.
+
 For deployment, set `PUBLIC_APP_URL` to the public HTTPS frontend origin. Configure `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM`, `MAIL_USER` and `MAIL_PASS` on the API server. Use port 465 for implicit TLS or a port supporting STARTTLS. Leave the credentials empty for an unauthenticated relay. Test both messages with a controlled mailbox before release.
 
 Delivery runs in the API process without a persistent queue. Monitor the API log for delivery failures. After fixing delivery, request a new link at `/verify-email` or `/forgot-password`.

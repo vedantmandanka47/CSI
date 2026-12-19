@@ -17,5 +17,5 @@ export function registrationAvailable(event: PublicEventSummary, now = Date.now(
 
 export function loginDestination(search: string) {
   const redirect = new URLSearchParams(search).get('redirect');
-  return redirect && /^\/events\/[a-z0-9-]{2,100}$/.test(redirect) ? redirect : '/';
+  return redirect && /^\/events\/[a-z0-9-]{2,100}$/.test(redirect) ? redirect : '/dashboard';
 }

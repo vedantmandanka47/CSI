@@ -131,6 +131,7 @@ describe('Production Hardening & DPDP Privacy Audit (E2E) (M18)', () => {
 
       await prisma.session.create({
         data: {
+          secondFactorAt: new Date(),
           userId: user.id,
           tokenHash,
           expiresAt,

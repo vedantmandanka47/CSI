@@ -5,7 +5,7 @@ export { expect };
 export const email = 'student@example.test';
 export const password = 'ExampleOnly1!';
 export const code = '0123456789ABCDEF';
-type Role = 'guest' | 'member' | 'committee' | 'admin';
+type Role = 'applicant' | 'guest' | 'member' | 'committee' | 'admin';
 type State = {
   role: Role;
   full: boolean;
@@ -58,7 +58,8 @@ export const test = base.extend<{ api: State }>({
         const user = {
           ...profile,
           full_name: profile.name,
-          roles: [api.role],
+          applicant: api.role === 'applicant',
+          roles: api.role === 'applicant' ? [] : [api.role],
           permissions: api.role === 'admin' ? ['roster.manage', 'drive.toggle'] : [],
         };
         const detail = {
@@ -77,6 +78,34 @@ export const test = base.extend<{ api: State }>({
             return reply({ csrfToken: 'fixture' });
           case 'GET /auth/me':
             return api.role === 'guest' ? fail(401, 'Signed out') : reply(user);
+          case 'GET /auth/account':
+            return reply({
+              backupEmail: api.calls.includes('POST /auth/backup/verify')
+                ? 'backup@example.org'
+                : null,
+              sessions: [
+                {
+                  id,
+                  current: true,
+                  userAgent: 'Current browser',
+                  createdAt: '2026-10-10T10:00:00Z',
+                },
+                ...(api.calls.includes('POST /auth/sessions/other/revoke')
+                  ? []
+                  : [
+                      {
+                        id: 'other',
+                        current: false,
+                        userAgent: 'Old browser',
+                        createdAt: '2026-10-09T10:00:00Z',
+                      },
+                    ]),
+              ],
+            });
+          case 'POST /auth/backup':
+          case 'POST /auth/backup/verify':
+          case 'POST /auth/sessions/other/revoke':
+            return reply({ message: 'Saved' });
           case 'POST /auth/signup': {
             const body = req.postDataJSON();
             if (body.email === 'bad') {

@@ -1,5 +1,8 @@
 import {
   Controller,
+  SetMetadata,
+  Param,
+  ParseUUIDPipe,
   Post,
   Get,
   Body,
@@ -19,11 +22,18 @@ import {
   VerifyEmailPayloadSchema,
   CurrentUser,
 } from '@csi/shared';
-import { Public, Authenticated, ReqUser, ExemptCsrf, NoStore } from '../../common/decorators/index.js';
+import {
+  Public,
+  Authenticated,
+  ReqUser,
+  ExemptCsrf,
+  NoStore,
+} from '../../common/decorators/index.js';
 import { RateLimiterService } from '../../common/services/rate-limiter.service.js';
 import { getCsrfCookieName, signCsrfToken } from '../../common/crypto/tokens.js';
 import { env } from '../../config/env.js';
 
+@SetMetadata('accountAccess', true)
 @NoStore()
 @Controller('auth')
 export class AuthController {
@@ -58,10 +68,7 @@ export class AuthController {
   @Public()
   @ExemptCsrf()
   @Post('signup')
-  async signup(
-    @Body() rawBody: unknown,
-    @Req() req: Request,
-  ) {
+  async signup(@Body() rawBody: unknown, @Req() req: Request) {
     const result = SignupPayloadSchema.safeParse(rawBody);
     if (!result.success) {
       throw new BadRequestException({
@@ -201,10 +208,17 @@ export class AuthController {
   async resendVerification(@Body() rawBody: unknown, @Req() req: Request) {
     const result = ForgotPasswordPayloadSchema.safeParse(rawBody);
     if (!result.success) {
-      throw new BadRequestException({ code: 'VALIDATION_ERROR', message: 'Enter a valid email address' });
+      throw new BadRequestException({
+        code: 'VALIDATION_ERROR',
+        message: 'Enter a valid email address',
+      });
     }
     await this.rateLimiter.assertLimit(`resend-ip:${req.ip}`, 30, 60 * 60 * 1000);
-    await this.rateLimiter.assertLimit(`resend:${result.data.email.trim().toLowerCase()}`, 3, 60 * 60 * 1000);
+    await this.rateLimiter.assertLimit(
+      `resend:${result.data.email.trim().toLowerCase()}`,
+      3,
+      60 * 60 * 1000,
+    );
     return this.authService.resendVerification(result.data.email.trim().toLowerCase());
   }
 
@@ -231,7 +245,47 @@ export class AuthController {
     await this.rateLimiter.assertLimit(`forgot:${normalizedEmail}`, 3, 60 * 60 * 1000);
     await this.rateLimiter.assertLimit(`forgot:ip:${ip}`, 10, 60 * 60 * 1000);
 
-    return this.authService.forgotPassword(result.data.email, ip);
+    return this.authService.forgotPassword(result.data.email, ip, result.data.use_backup);
+  }
+
+  @Public()
+  @Post('mfa/setup')
+  async setup(@Body('token') token: unknown, @Req() req: Request) {
+    await this.rateLimiter.assertLimit('setup:' + req.ip, 10, 900000);
+    if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token))
+      throw new BadRequestException('Enter the full setup code.');
+    return this.authService.setupFactor(token);
+  }
+
+  @Authenticated()
+  @Get('account')
+  account(@ReqUser() user: CurrentUser, @Req() req: Request & { sessionId: string }) {
+    return this.authService.account(user.id, req.sessionId);
+  }
+
+  @Authenticated()
+  @Post('sessions/:id/revoke')
+  revoke(@ReqUser() user: CurrentUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.authService.revoke(user.id, id);
+  }
+
+  @Authenticated()
+  @Post('backup')
+  async backup(@ReqUser() user: CurrentUser, @Body() body: unknown) {
+    const parsed = LoginPayloadSchema.safeParse(body);
+    if (!parsed.success || parsed.data.password.length > 128)
+      throw new BadRequestException('Enter a valid email and your current password.');
+    await this.rateLimiter.assertLimit('backup:' + user.id, 5, 900000);
+    return this.authService.requestBackup(user, parsed.data.email, parsed.data.password);
+  }
+
+  @Authenticated()
+  @Post('backup/verify')
+  async confirmBackup(@ReqUser() user: CurrentUser, @Body('code') code: unknown) {
+    await this.rateLimiter.assertLimit('backup-confirm:' + user.id, 5, 900000);
+    if (typeof code !== 'string' || !/^\d{6}$/.test(code))
+      throw new BadRequestException('Enter the six-digit code.');
+    return this.authService.confirmBackup(user.id, code);
   }
 
   /**
@@ -257,4 +311,3 @@ export class AuthController {
     return this.authService.resetPassword(result.data.token, result.data.new_password, ip);
   }
 }
-

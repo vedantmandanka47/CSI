@@ -19,6 +19,10 @@ export default function LoginPage() {
   const { login } = useAuth();
 
   const [email, setEmail] = useState('');
+  const [step, setStep] = useState<'password' | 'setup' | 'otp'>('password');
+  const [token, setToken] = useState('');
+  const [secret, setSecret] = useState('');
+  const [otp, setOtp] = useState('');
   const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [pendingVerification, setPendingVerification] = useState(false);
@@ -48,11 +52,28 @@ export default function LoginPage() {
     setSubmitting(true);
 
     try {
-      await login({ email, password });
-      router.push(loginDestination(window.location.search));
+      if (step === 'setup') {
+        const result = await apiClient.post<{ secret: string }>('/auth/mfa/setup', {
+          token: token.trim(),
+        });
+        setSecret(result.secret);
+        setToken('');
+        setStep('otp');
+        setSubmitting(false);
+        return;
+      }
+      const signedIn = await login({ email, password, ...(step === 'otp' ? { otp } : {}) });
+      router.push(signedIn.applicant ? '/dashboard' : loginDestination(window.location.search));
     } catch (err: unknown) {
       if (err instanceof ApiError) {
-        setErrorMsg(err.message);
+        if (err.code === 'MFA_SETUP') {
+          setStep('setup');
+          setSecret('');
+        }
+        if (err.code === 'MFA_REQUIRED') setStep('otp');
+        setErrorMsg(
+          err.code === 'MFA_SETUP' || (err.code === 'MFA_REQUIRED' && !otp) ? null : err.message,
+        );
         setPendingVerification(err.code === 'ACCOUNT_PENDING');
       } else {
         setErrorMsg('Failed to sign in. Please verify your credentials and network connection.');
@@ -86,7 +107,11 @@ export default function LoginPage() {
           <h1 className="font-auth-display text-3xl sm:text-4xl font-bold tracking-tight text-text">
             Sign in
           </h1>
-          <p className="text-sm text-text-muted">Enter your GCET credentials to continue.</p>
+          <p className="text-sm text-text-muted">
+            {step === 'password'
+              ? 'Enter your email and password to continue.'
+              : 'Complete two-step verification.'}
+          </p>
         </div>
 
         {errorMsg && (
@@ -101,40 +126,99 @@ export default function LoginPage() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          <AuthInput
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            label="GCET email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="student@gcet.ac.in"
-          />
+          {step === 'password' ? (
+            <>
+              <AuthInput
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                label="Email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
+              />
 
-          <PasswordInput
-            id="password"
-            name="password"
-            autoComplete="current-password"
-            label="Password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Enter your password"
-            labelRight={
-              <Link
-                href="/forgot-password"
-                className="text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+              <PasswordInput
+                id="password"
+                name="password"
+                autoComplete="current-password"
+                label="Password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
+                labelRight={
+                  <Link
+                    href="/forgot-password"
+                    className="text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+                  >
+                    Forgot password?
+                  </Link>
+                }
+              />
+            </>
+          ) : (
+            <>
+              <p className="break-all text-sm">Signing in as {email}</p>
+              {step === 'setup' ? (
+                <>
+                  <p>Paste the setup code sent to your email. It expires in 10 minutes.</p>
+                  <AuthInput
+                    id="setup"
+                    label="Email setup code"
+                    required
+                    value={token}
+                    onChange={(e) => setToken(e.target.value)}
+                    autoComplete="one-time-code"
+                  />
+                </>
+              ) : (
+                <>
+                  {secret && (
+                    <div className="space-y-2 text-sm">
+                      <p>
+                        Add a time-based account in your authenticator app using this private key.
+                        Keep it safe and finish setup within 10 minutes.
+                      </p>
+                      <code className="block break-all rounded-md bg-surface-raised p-3 select-all">
+                        {secret}
+                      </code>
+                    </div>
+                  )}
+                  <AuthInput
+                    id="otp"
+                    label="Authenticator code"
+                    required
+                    autoComplete="one-time-code"
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value)}
+                  />
+                </>
+              )}
+              <button
+                type="button"
+                className="text-sm underline"
+                onClick={() => {
+                  setStep('password');
+                  setPassword('');
+                  setToken('');
+                  setOtp('');
+                  setSecret('');
+                  setErrorMsg(null);
+                }}
               >
-                Forgot password?
-              </Link>
-            }
-          />
-
+                Start over
+              </button>
+            </>
+          )}
           <div className="pt-1">
             <AuthButton type="submit" isLoading={submitting} loadingText="Signing in...">
-              Sign in
+              {step === 'setup' ? 'Continue' : 'Sign in'}
             </AuthButton>
           </div>
         </form>

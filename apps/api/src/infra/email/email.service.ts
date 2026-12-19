@@ -88,7 +88,7 @@ export class EmailService {
     const text =
       `Hello ${name},\n\n` +
       `Thank you for registering with the CSI GCET Student Branch.\n\n` +
-      `Please verify your institutional email address by visiting the following link:\n` +
+      `Please verify your email address by visiting the following link:\n` +
       `${verifyUrl}\n\n` +
       `This verification link will expire in 24 hours.\n\n` +
       `If you did not request this registration, please disregard this email.\n\n` +
@@ -123,7 +123,7 @@ export class EmailService {
       <h2 style="font-size: 18px; margin-top: 0; color: #111827;">Verify Your Email Address</h2>
       <p style="font-size: 14px; line-height: 1.6; color: #374151;">Hello ${name.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')},</p>
       <p style="font-size: 14px; line-height: 1.6; color: #374151;">
-        Thank you for joining the Computer Society of India Student Branch at GCET. To activate your membership and access the platform, please verify your email address.
+        Thank you for joining the Computer Society of India Student Branch at GCET. Verify your email address to track your application. Membership requires separate approval.
       </p>
       <div class="button-container">
         <a href="${verifyUrl}" class="btn" target="_blank" rel="noopener noreferrer">Verify Email Address</a>

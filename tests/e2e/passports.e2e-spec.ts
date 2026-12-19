@@ -180,6 +180,7 @@ describe('Student Activity Passport & Extracurricular Dossier (E2E) (M14)', () =
     const tokenAdmin = generateSecureToken();
     await prisma.session.create({
       data: {
+        secondFactorAt: new Date(),
         userId: adminUser.id,
         tokenHash: hashToken(tokenAdmin),
         expiresAt: new Date(Date.now() + 86400000),
