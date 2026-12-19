@@ -54,12 +54,13 @@ export class AuthMiddleware implements NestMiddleware {
             user.roleAssignments.filter((a) => a.role.code !== RoleCode.ADMIN),
             now,
             {
-              fallbackToMember: true,
+              fallbackToMember: !user.membershipExpiresAt,
             },
           ) as RoleCode[]);
       if (needsSecondFactor(roles) && !session.secondFactorAt) return next();
       const policy = await currentPolicy(this.prisma);
-      const permissions = effectiveAccess(roles, user.id, policy);
+      const permissions =
+        user.membershipExpiresAt && !roles.length ? [] : effectiveAccess(roles, user.id, policy);
       if (
         !roles.includes(RoleCode.PRESIDENT) &&
         (policy.hiddenCommittees.length || policy.uploadsOff.length)

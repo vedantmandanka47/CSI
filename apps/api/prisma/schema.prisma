@@ -50,6 +50,8 @@ model AccountSecurity {
 }
 
 model User {
+  purchases MembershipApplication[]
+  membershipExpiresAt DateTime? @map("membership_expires_at") @db.Timestamptz(6)
   security        AccountSecurity?
   applicant       Boolean          @default(false)
   id              String           @id @default(uuid()) @db.Uuid
@@ -279,6 +281,9 @@ model EventGuest {
 
 
 model DriveWindow {
+  plans Json @default("[]")
+  upi String?
+  finishPending Boolean @default(true) @map("finish_pending")
   id        String   @id @default(uuid()) @db.Uuid
   type      String   @unique @db.VarChar(50)
   opensAt   DateTime @map("opens_at") @db.Timestamptz(6)
@@ -695,4 +700,26 @@ model AccessRevision {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@map("access_revisions")
+}
+
+model MembershipApplication {
+  id String @id @default(uuid()) @db.Uuid
+  userId String? @map("user_id") @db.Uuid
+  user User? @relation(fields:[userId], references:[id], onDelete:SetNull)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  years Int
+  paise Int
+  method String
+  status String @default("awaiting_payment")
+  reference String? @unique
+  receivedAt DateTime? @map("received_at") @db.Timestamptz(6)
+  decidedAt DateTime? @map("decided_at") @db.Timestamptz(6)
+  reason String?
+  expiry DateTime? @db.Timestamptz(6)
+  refundMethod String? @map("refund_method")
+  refundReference String? @unique @map("refund_reference")
+  refundedAt DateTime? @map("refunded_at") @db.Timestamptz(6)
+
+  @@index([userId,createdAt])
+  @@map("membership_applications")
 }

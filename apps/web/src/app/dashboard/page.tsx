@@ -5,6 +5,7 @@ import { SingleMemberDashboardResponseSchema, type MemberDashboardData } from '@
 import { MemberPage, MemberStats } from '@/components/member/member-page';
 import { Badge } from '@/components/ui/badge';
 import { ButtonLink } from '@/components/ui/button';
+import {Membership} from '@/components/membership';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/feedback';
 import { SectionHeader } from '@/components/ui/section-header';
@@ -24,11 +25,11 @@ export default function Dashboard() {
       <main className="mx-auto max-w-2xl space-y-6 px-5 py-16">
         <Badge>Application pending</Badge>
         <h1 className="font-display text-3xl font-bold">Welcome, {user.full_name}</h1>
+        <Membership applicant name={user.full_name}/>
         <Card className="space-y-4">
           <h2 className="font-semibold">Email verified</h2>
           <p>
-            Your application is awaiting payment confirmation and membership approval. Your digital
-            ID will be available after approval.
+            Your digital ID will be available after payment confirmation and approval.
           </p>
           <ButtonLink href="/account" variant="secondary">
             Account security
@@ -75,6 +76,7 @@ function Overview({ data }: { data: MemberDashboardData }) {
           <p className="text-sm">Contact the branch to review your membership.</p>
         )}
       </Card>
+      <Membership name={profile.name}/>
       <Link href="/account" className="inline-block font-semibold underline">
         Account security
       </Link>

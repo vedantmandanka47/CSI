@@ -1,5 +1,6 @@
 'use client';
 
+import {useDriveOpen} from '@/components/landing/drive-status';
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -8,6 +9,7 @@ import { useAuth } from '@/components/auth-context';
 import { PermissionCode, RoleCode } from '@csi/shared';
 
 export function Navbar() {
+  const driveOpen=useDriveOpen();
   const pathname = usePathname();
   const { user, isAuthenticated, isLoading, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -52,6 +54,7 @@ export function Navbar() {
     ...(isVolunteerOrExecutive ? [{ href: '/workspaces', label: 'Workspaces' }] : []),
     ...(user?.permissions.includes(PermissionCode.ATTENDANCE_TAKE) ? [{ href: '/scanner', label: 'Scanner' }] : []),
     ...(user?.permissions.includes(PermissionCode.VENUE_BOOK) ? [{ href: '/admin/venues', label: 'Venues' }] : []),
+    ...(isExecutive||user?.roles.includes(RoleCode.TREASURER)?[{href:'/admin/payments',label:'Payments'}]:[]),
     { href: '/team', label: 'Team' },
     { href: '/about', label: 'About' },
     ...(isAdmin ? [{ href: '/admin/settings', label: 'Settings' }, { href: '/health', label: 'Status' }] : []),
@@ -159,12 +162,12 @@ export function Navbar() {
               >
                 Sign in
               </Link>
-              <Link
+              {driveOpen&&(<Link
                 href="/register"
                 className="whitespace-nowrap rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-all hover:brightness-95 active:scale-[0.99] motion-reduce:transition-none"
               >
                 Join
-              </Link>
+              </Link>)}
             </div>
           )}
         </div>
@@ -263,13 +266,13 @@ export function Navbar() {
                   >
                     Sign In
                   </Link>
-                  <Link
+                  {driveOpen&&(<Link
                     href="/register"
                     onClick={() => setMobileMenuOpen(false)}
                     className="w-full rounded-md bg-primary px-3 py-2 text-center text-sm font-medium text-primary-foreground hover:opacity-90"
                   >
                     Register
-                  </Link>
+                  </Link>)}
                 </div>
               )}
             </div>

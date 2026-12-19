@@ -1,9 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  ForbiddenException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, Logger } from '@nestjs/common';
 import { resolveAuthorizedPhotoUrl } from '../../common/utils/photo-consent.util.js';
 import {
   buildActiveRoleAssignmentWhere,
@@ -21,12 +16,7 @@ import {
   KeyObject,
 } from 'crypto';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
-import {
-  IdCardData,
-  VerifyQrPassResponse,
-  ErrorCode,
-  UserStatus,
-} from '@csi/shared';
+import { IdCardData, VerifyQrPassResponse, ErrorCode, UserStatus } from '@csi/shared';
 import { env } from '../../config/env.js';
 import { normalizeEd25519Key } from '../../common/crypto/keys.util.js';
 
@@ -150,6 +140,9 @@ export class IdCardService {
     }
 
     // Eligibility checks (M8 acceptance criteria)
+    if (user.applicant || (user.membershipExpiresAt && user.membershipExpiresAt <= now)) {
+      throw new ForbiddenException('An active membership is required.');
+    }
     if (user.status === UserStatus.PENDING) {
       throw new ForbiddenException({
         code: ErrorCode.ACCOUNT_PENDING_APPROVAL,
@@ -170,8 +163,8 @@ export class IdCardService {
     });
 
     // Term validity: academic session end
-    const validUntil = new Date(user.createdAt);
-    validUntil.setFullYear(validUntil.getFullYear() + 1);
+    const validUntil = new Date(user.membershipExpiresAt ?? user.createdAt);
+    if (!user.membershipExpiresAt) validUntil.setFullYear(validUntil.getFullYear() + 1);
 
     // Cryptographic QR pass generation (60-second rotating validity window with Ed25519 signature)
     const nowSec = Math.floor(Date.now() / 1000);
@@ -214,10 +207,7 @@ export class IdCardService {
    * Server-side cryptographic verification of rotating QR pass tokens (Ed25519 asymmetric signature).
    * Supports both online real-time verification and trusted offline capture verification (TASK-023 / B18 / F08).
    */
-  async verifyQrPass(
-    token: string,
-    options?: VerifyQrPassOptions,
-  ): Promise<VerifyQrPassResponse> {
+  async verifyQrPass(token: string, options?: VerifyQrPassOptions): Promise<VerifyQrPassResponse> {
     const parts = token.split('.');
     if (parts.length !== 3 || parts[0] !== 'csi_pass') {
       return {
@@ -355,7 +345,12 @@ export class IdCardService {
       where: { id: payload.sub },
     });
 
-    if (!user || user.status !== UserStatus.ACTIVE) {
+    if (
+      !user ||
+      user.status !== UserStatus.ACTIVE ||
+      user.applicant ||
+      (user.membershipExpiresAt && user.membershipExpiresAt <= new Date())
+    ) {
       return {
         valid: false,
         user_id: payload.sub,

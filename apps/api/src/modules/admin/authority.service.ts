@@ -149,9 +149,20 @@ export class AuthorityService {
               if (item.version !== 0 && !target) invalid('Unknown revision.');
               policy = policyOf(target?.policy);
               descriptions.push(
-                'Restore rules and committee switches from revision ' +
+                'Restore rules, membership options and committee switches from revision ' +
                   item.version +
                   '. Appointments and names stay unchanged.',
+              );
+              break;
+            }
+            case 'membership': {
+              unique('membership');
+              policy.membership = { methods: item.methods, invites: item.invites };
+              descriptions.push(
+                'New membership payments · ' +
+                  item.methods +
+                  ' · manual registration ' +
+                  (item.invites ? 'on' : 'off'),
               );
               break;
             }

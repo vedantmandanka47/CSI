@@ -1,5 +1,6 @@
 'use client';
 
+import {DriveProvider} from './landing/drive-status';
 import React from 'react';
 import { usePathname } from 'next/navigation';
 import { Navbar } from '@/components/navbar';
@@ -27,21 +28,21 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
 
   if (isAuthRoute) {
     return (
-      <>
+      <DriveProvider>
         {skipLink}
         {content}
-      </>
+      </DriveProvider>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <DriveProvider><div className="flex min-h-screen flex-col">
       {skipLink}
       <Navbar />
       <main id="main-content" tabIndex={-1} className="min-h-[calc(100svh-4rem)] min-w-0 flex-1 scroll-mt-20">
         {content}
       </main>
       <Footer />
-    </div>
+    </div></DriveProvider>
   );
 }

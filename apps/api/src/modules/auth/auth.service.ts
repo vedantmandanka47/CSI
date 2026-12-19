@@ -46,6 +46,7 @@ export class AuthService {
   async signup(
     payload: SignupPayload,
     ip?: string,
+    manual?: { actor: string; reason: string },
   ): Promise<{ message: string; verificationRequired: boolean; userId: string }> {
     // 1. Enforce active recruitment drive window (TASK-018 / F04)
     const isDriveOpen = await this.driveWindowsService.isDriveOpen('membership');
@@ -80,7 +81,7 @@ export class AuthService {
 
     if (payload.enrollment_no) {
       const existingEnrollment = await this.prisma.user.findFirst({
-        where: { enrollmentNo: payload.enrollment_no },
+        where: { enrollmentNo: { equals: payload.enrollment_no, mode: 'insensitive' } },
       });
       if (existingEnrollment) {
         throw new ConflictException({
@@ -96,12 +97,29 @@ export class AuthService {
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
 
     const result = await this.prisma.$transaction(async (tx) => {
+      let officer;
+      if (manual) {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(74281903)`;
+        const now = new Date();
+        officer = await tx.roleAssignment.findFirst({
+          where: {
+            userId: manual.actor,
+            user: { status: 'active', applicant: false },
+            role: { code: { in: ['president', 'vp'] } },
+            termStart: { lte: now },
+            OR: [{ termEnd: null }, { termEnd: { gt: now } }],
+          },
+          include: { role: true },
+        });
+        if (!officer || (await currentPolicy(tx)).membership?.invites === false)
+          throw new ForbiddenException();
+      }
       const user = await tx.user.create({
         data: {
           applicant: true,
           name: payload.full_name,
           email: payload.email,
-          enrollmentNo: payload.enrollment_no ?? null,
+          enrollmentNo: payload.enrollment_no?.toUpperCase() ?? null,
           phone: payload.phone ?? null,
           passwordHash,
           status: UserStatus.PENDING,
@@ -127,6 +145,17 @@ export class AuthService {
         },
       });
 
+      if (manual && officer)
+        await tx.auditLog.create({
+          data: {
+            actorId: manual.actor,
+            action: 'MEMBERSHIP_INVITE',
+            targetType: 'users',
+            targetId: user.id,
+            afterJson: { reason: manual.reason, role: officer.role.code },
+            ip,
+          },
+        });
       return { user, token };
     });
 
@@ -245,6 +274,15 @@ export class AuthService {
       });
     });
 
+    if (
+      verification.user.applicant &&
+      (await this.prisma.auditLog.findFirst({
+        where: { action: 'MEMBERSHIP_INVITE', targetId: verification.userId },
+      }))
+    ) {
+      await this.forgotPassword(verification.user.email, ip);
+      return { message: 'Email verified. Check your inbox for a password setup link.' };
+    }
     return { message: 'Email successfully verified. You may now log in.' };
   }
 
@@ -351,13 +389,18 @@ export class AuthService {
       },
     });
 
-    const activeRoles = user.roleAssignments.filter(a=>a.role.code!==RoleCode.ADMIN).map((ra) => ra.role.code as RoleCode);
+    const activeRoles = user.roleAssignments
+      .filter((a) => a.role.code !== RoleCode.ADMIN)
+      .map((ra) => ra.role.code as RoleCode);
     const roles: RoleCode[] = user.applicant
       ? []
-      : activeRoles.length > 0
+      : activeRoles.length > 0 || user.membershipExpiresAt
         ? activeRoles
         : [RoleCode.MEMBER];
-    const permissions = effectiveAccess(roles,user.id,await currentPolicy(this.prisma));
+    const permissions =
+      user.membershipExpiresAt && !roles.length
+        ? []
+        : effectiveAccess(roles, user.id, await currentPolicy(this.prisma));
 
     const currentUser: CurrentUser = {
       id: user.id,
@@ -729,13 +772,15 @@ export class AuthService {
       });
     }
 
-    const activeRoles = user.roleAssignments.filter(a=>a.role.code!==RoleCode.ADMIN).map((ra) => ra.role.code as RoleCode);
+    const activeRoles = user.roleAssignments
+      .filter((a) => a.role.code !== RoleCode.ADMIN)
+      .map((ra) => ra.role.code as RoleCode);
     const roles: RoleCode[] = user.applicant
       ? []
       : activeRoles.length > 0
         ? activeRoles
         : [RoleCode.MEMBER];
-    const permissions = effectiveAccess(roles,user.id,await currentPolicy(this.prisma));
+    const permissions = effectiveAccess(roles, user.id, await currentPolicy(this.prisma));
 
     return {
       id: user.id,

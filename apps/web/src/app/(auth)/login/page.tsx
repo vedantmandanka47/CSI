@@ -1,5 +1,6 @@
 'use client';
 
+import {useDriveOpen} from '@/components/landing/drive-status';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -15,6 +16,7 @@ import type { PublicEventSummary } from '@csi/shared';
 import { loginDestination, upcomingTitle, upcomingEventPath } from '@/lib/event-navigation';
 
 export default function LoginPage() {
+  const driveOpen=useDriveOpen();
   const router = useRouter();
   const { login } = useAuth();
 
@@ -223,7 +225,7 @@ export default function LoginPage() {
           </div>
         </form>
 
-        <p className="border-t border-auth-border pt-5 text-sm text-text-muted">
+        {driveOpen&&(<p className="border-t border-auth-border pt-5 text-sm text-text-muted">
           New to the branch?{' '}
           <Link
             href="/register"
@@ -231,7 +233,7 @@ export default function LoginPage() {
           >
             Create an account
           </Link>
-        </p>
+        </p>)}
       </div>
     </AuthLayout>
   );

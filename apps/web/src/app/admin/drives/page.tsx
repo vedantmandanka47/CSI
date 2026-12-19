@@ -4,7 +4,7 @@ import { type DriveWindow, PermissionCode } from '@csi/shared';
 import { apiClient } from '@/lib/api-client';
 import { driveState, interval, localInput } from '@/lib/schedule';
 import { OperationsPage, ActionDialog, useRecords } from '@/components/operations';
-import { Button } from '@/components/ui/button';
+import { Button,ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/field';
@@ -12,6 +12,7 @@ import { Notice } from '@/components/ui/feedback';
 export default function Drives() {
   return (
     <OperationsPage title="Recruitment windows" permission={PermissionCode.DRIVE_TOGGLE}>
+      <ButtonLink href="/admin/payments" variant="secondary">Configure membership fees and GPay before opening</ButtonLink>
       <Windows />
     </OperationsPage>
   );

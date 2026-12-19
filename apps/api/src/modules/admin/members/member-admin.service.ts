@@ -29,7 +29,7 @@ export class MemberAdminService {
     const perPage = query.per_page ?? 20;
     const skip = (page - 1) * perPage;
 
-    const where: Prisma.UserWhereInput = {};
+    const where: Prisma.UserWhereInput = {applicant:false};
 
     if (query.status && query.status !== 'all') {
       where.status = query.status;
@@ -226,7 +226,7 @@ export class MemberAdminService {
         });
       }
 
-      if (user.status !== UserStatus.PENDING) {
+      if (user.applicant || user.status !== UserStatus.PENDING) {
         throw new BadRequestException({
           code: ErrorCode.CONFLICT,
           message: `Cannot reject application with status "${user.status}".`,

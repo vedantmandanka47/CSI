@@ -1,3 +1,5 @@
+import { AuthorityService } from '../../apps/api/src/modules/admin/authority.service.js';
+import { MembershipService } from '../../apps/api/src/modules/admin/membership.service.js';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -73,6 +75,9 @@ describe('Auth & Session Subsystem (E2E) (ARCH-05, ARCH-14, SEC-04, SEC-05, SEC-
       data: {
         type: 'membership',
         isOpen: true,
+        upi: 'test@bank',
+        plans: [{ years: 1, paise: 10000 }],
+        finishPending: true,
         opensAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
         closesAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
       },
@@ -357,6 +362,8 @@ describe('Auth & Session Subsystem (E2E) (ARCH-05, ARCH-14, SEC-04, SEC-05, SEC-
     for (const path of ['/api/me/dashboard', '/api/me/id-card', '/api/me/passport']) {
       await request(server).get(path).set('Cookie', cookies).expect(403);
     }
+    await request(server).get('/api/membership/mine').set('Cookie', cookies).expect(200);
+    await request(server).get('/api/membership/ledger').set('Cookie', cookies).expect(403);
     const email = 'backup@example.org';
     await post('backup').send({ email, password: testPassword }).expect(201);
     const code = emailService.getLastSentEmail()?.text.match(/\b\d{6}\b/)?.[0];
@@ -435,9 +442,162 @@ describe('Auth & Session Subsystem (E2E) (ARCH-05, ARCH-14, SEC-04, SEC-05, SEC-
     const otp = generateTotp(body.secret);
     const result = await login(otp).expect(200);
     expect(result.body.user.roles).toContain('president');
+    const loggedIn = (result.headers['set-cookie'] as unknown as string[])
+      .map((c) => c.split(';')[0]!)
+      .filter((c) => c.startsWith('csi_session='));
+    const invite = await request(server)
+      .post('/api/auth/invite')
+      .set('Cookie', [...loggedIn, csrfCookie])
+      .set('X-CSRF-Token', csrfToken)
+      .send({
+        email: 'invited@example.org',
+        full_name: 'Invited Student',
+        reason: 'Assisted signup',
+        enrollment_no: 'abcd1234',
+      })
+      .expect(201);
+    const email = emailService.getLastSentEmail();
+    expect(email?.to).toBe('invited@example.org');
+    await request(server).post('/api/auth/verify-email').send({ token: email?.token }).expect(200);
+    expect(await prisma.passwordResetToken.count({ where: { userId: invite.body.userId } })).toBe(
+      1,
+    );
+    expect(
+      await prisma.user.findUniqueOrThrow({ where: { id: invite.body.userId } }),
+    ).toMatchObject({ status: 'active', applicant: true, enrollmentNo: 'ABCD1234' });
+    expect(
+      await prisma.auditLog.count({
+        where: { action: 'MEMBERSHIP_INVITE', actorId: officer.id, targetId: invite.body.userId },
+      }),
+    ).toBe(1);
     await login(otp).expect(401);
     expect((await login().expect(401)).body.error.code).toBe('MFA_REQUIRED');
   });
+
+  it('reserves and releases each fee once, including concurrent retries by a dual-role officer', async () => {
+    const service = app.get(MembershipService);
+    const officer = await prisma.user.findUniqueOrThrow({
+      where: { email: 'president@example.org' },
+    });
+    const actor = officer.id;
+    const student = await prisma.user.create({
+      data: {
+        name: 'New applicant',
+        email: 'new@example.org',
+        applicant: true,
+        status: 'active',
+        passwordHash: officer.passwordHash,
+      },
+    });
+    const terms = {
+      plans: [{ years: 2, paise: 15050 }],
+      upi: 'payments@bank',
+      finishPending: true,
+    };
+    const choice = { ...terms.plans[0], method: 'gpay', enrollment: 'abc12345' };
+    await expect(service.ledger(student.id)).rejects.toThrow();
+    await expect(service.terms(student.id, terms)).rejects.toThrow();
+    await service.terms(actor, terms);
+    const previous = (await service.ledger(actor)).history[0]!.afterJson;
+    await service.terms(actor, { reset: true });
+    await expect(service.apply(student.id, choice)).rejects.toThrow();
+    await service.terms(actor, previous);
+    const settings = app.get(AuthorityService);
+    const change = async (item: unknown) => {
+      const version =
+        (await prisma.accessRevision.findFirst({ orderBy: { version: 'desc' } }))?.version ?? 0;
+      const batch = { version, reason: 'Check payment options', changes: [item] };
+      const preview = await settings.batch(actor, batch);
+      if (!('digest' in preview)) throw Error('Expected settings preview');
+      await settings.batch(actor, batch, preview.digest);
+      return version;
+    };
+    const baseline = await change({ kind: 'membership', methods: 'cash', invites: false });
+    expect((await service.ledger(actor)).invites).toBe(false);
+    await expect(service.apply(student.id, choice)).rejects.toThrow();
+    await change({ kind: 'restore', version: baseline });
+    await expect(service.apply(student.id, { ...choice, paise: 1 })).rejects.toThrow();
+    const item = await service.apply(student.id, choice);
+    await expect(service.terms(actor, { reset: true })).rejects.toThrow();
+    await expect(service.apply(student.id, choice)).rejects.toThrow();
+    expect((await service.mine(student.id)).qr).toMatch(/^data:image/);
+    const confirm = () => service.action(actor, item.id, { kind: 'confirm', reference: 'txn1' });
+    const approve = () => service.action(actor, item.id, { kind: 'approve', expiry: '2099-05-15' });
+    await expect(confirm()).rejects.toThrow();
+    await expect(approve()).rejects.toThrow();
+    const role = await prisma.role.upsert({
+      where: { code: 'treasurer' },
+      update: {},
+      create: { code: 'treasurer', name: 'Treasurer', description: 'Finance' },
+    });
+    await prisma.roleAssignment.create({ data: { userId: actor, roleId: role.id } });
+    await service.terms(actor, { ...terms, plans: [{ years: 2, paise: 90000 }] });
+    await prisma.driveWindow.update({ where: { type: 'membership' }, data: { isOpen: false } });
+    await expect(service.apply(student.id, choice)).rejects.toThrow();
+    await Promise.all([confirm(), confirm()]);
+    expect(await service.ledger(actor)).toMatchObject({ reserved: 15050, available: 0 });
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: student.id } })).applicant).toBe(
+      true,
+    );
+    await Promise.all([approve(), approve()]);
+    expect(await service.ledger(actor)).toMatchObject({ reserved: 0, available: 15050 });
+    expect(
+      await prisma.auditLog.count({
+        where: { targetId: item.id, action: { in: ['MEMBERSHIP_APPROVE', 'MEMBERSHIP_CONFIRM'] } },
+      }),
+    ).toBe(2);
+    await service.action(actor, item.id, {
+      kind: 'correct',
+      expiry: '2099-06-01',
+      reason: 'Correct end date',
+    });
+    expect(await prisma.user.findUniqueOrThrow({ where: { id: student.id } })).toMatchObject({
+      applicant: false,
+      membershipExpiresAt: new Date('2099-06-01T18:29:59.999Z'),
+    });
+    expect(
+      await prisma.roleAssignment.count({
+        where: { userId: student.id, role: { code: 'member' } },
+      }),
+    ).toBe(1);
+
+    await prisma.driveWindow.update({ where: { type: 'membership' }, data: { isOpen: true } });
+    await service.terms(actor, { ...terms, finishPending: false });
+    const other = await prisma.user.create({
+      data: {
+        name: 'Cash applicant',
+        email: 'cash@example.org',
+        applicant: true,
+        status: 'active',
+        passwordHash: officer.passwordHash,
+      },
+    });
+    await expect(service.apply(other.id, { ...choice, enrollment: 'ABC12345' })).rejects.toThrow();
+    const cash = { ...choice, method: 'cash', enrollment: 'cash1234' };
+    const payment = await service.apply(other.id, cash);
+    await prisma.driveWindow.update({ where: { type: 'membership' }, data: { isOpen: false } });
+    const receive = () =>
+      service.action(actor, payment.id, { kind: 'confirm', reference: 'cash-1' });
+    await expect(receive()).rejects.toThrow();
+    await service.terms(actor, terms);
+    await receive();
+    await service.action(actor, payment.id, { kind: 'reject', reason: 'Not eligible' });
+    expect(await service.ledger(actor)).toMatchObject({ reserved: 15050, available: 15050 });
+    const refund = () =>
+      service.action(actor, payment.id, { kind: 'refund', method: 'cash', reference: 'return-1' });
+    await Promise.all([refund(), refund()]);
+    expect(await service.ledger(actor)).toMatchObject({
+      reserved: 0,
+      available: 15050,
+      refunded: 15050,
+    });
+    expect(
+      await prisma.auditLog.count({ where: { targetId: payment.id, action: 'MEMBERSHIP_REFUND' } }),
+    ).toBe(1);
+    await prisma.driveWindow.update({ where: { type: 'membership' }, data: { isOpen: true } });
+    await service.apply(other.id, cash);
+    expect((await service.mine(other.id)).items).toHaveLength(2);
+  }, 20000);
 
   it('7. GET /api/auth/me rejects unauthenticated request with 401 UNAUTHENTICATED', async () => {
     const res = await request(app.getHttpServer()).get('/api/auth/me').expect(401);

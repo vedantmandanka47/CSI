@@ -53,6 +53,7 @@ const titles: Record<string, string> = {
 const title = (role: string) => titles[role] ?? role.charAt(0).toUpperCase() + role.slice(1);
 const sections = [
   'Appointments',
+  'Membership',
   'Permissions',
   'Committees',
   'Bulk changes',
@@ -201,6 +202,52 @@ function Editor() {
                   onChange={(e) => setReason(e.target.value)}
                   hint="Use at least three characters. This is recorded in the revision history."
                 />
+              )}
+              {section === 'Membership' && (
+                <>
+                  <p>
+                    Both GPay and cash are enabled by default. Officers can register applicants by
+                    default. Changes apply to new applications and invitations. Existing payments
+                    and refunds keep their original terms.
+                  </p>
+                  <form
+                    className="space-y-4"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      const f = new FormData(event.currentTarget);
+                      void preview([
+                        {
+                          kind: 'membership',
+                          methods: f.get('methods'),
+                          invites: f.has('invites'),
+                        },
+                      ]);
+                    }}
+                  >
+                    <Select
+                      label="Payment options"
+                      name="methods"
+                      id="methods"
+                      defaultValue={policy.membership?.methods ?? 'both'}
+                    >
+                      <option value="both">GPay and cash</option>
+                      <option value="cash">Cash only</option>
+                      <option value="gpay">GPay only</option>
+                    </Select>
+                    <label className="block">
+                      <input
+                        name="invites"
+                        type="checkbox"
+                        defaultChecked={policy.membership?.invites ?? true}
+                      />{' '}
+                      Allow President and VP to register applicants
+                    </label>
+                    <Button type="submit">Preview changes</Button>
+                  </form>
+                  <ButtonLink href="/admin/payments" variant="secondary">
+                    Fees, QR and payment history
+                  </ButtonLink>
+                </>
               )}
               {section === 'Appointments' && (
                 <>

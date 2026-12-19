@@ -81,6 +81,13 @@ export const test = base.extend<{ api: State }>({
         if (method === 'POST' && req.headers()['x-csrf-token'] !== 'fixture')
           return fail(403, 'Missing CSRF token');
         switch (key) {
+          case 'GET /membership/mine':
+            return reply({
+              plans: [{ years: 2, paise: 15000 }],
+              enrollmentNo: '123456',
+              items: [],
+              accepting: true,
+            });
           case 'GET /public/status':
             return reply(status);
           case 'GET /auth/csrf':

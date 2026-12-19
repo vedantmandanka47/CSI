@@ -123,3 +123,87 @@ test('first officer sign-in requires email setup and an authenticator code', asy
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 });
+
+test('an applicant submits the selected cash plan and sees payment instructions', async ({
+  page,
+  api,
+}) => {
+  api.role = 'applicant';
+  let submitted = false;
+  await page.route('**/api/membership/apply', (route) => {
+    const data = route.request().postDataJSON();
+    submitted = data.method === 'cash' && data.years === 2 && data.paise === 15000;
+    return route.fulfill({ json: {} });
+  });
+  await page.route('**/api/membership/mine', (route) =>
+    submitted
+      ? route.fulfill({
+          json: {
+            items: [
+              {
+                id: 'application',
+                years: 2,
+                paise: 15000,
+                method: 'cash',
+                createdAt: '2026-01-01',
+                status: 'awaiting_payment',
+              },
+            ],
+            plans: [],
+            accepting: true,
+          },
+        })
+      : route.fallback(),
+  );
+  await page.goto('/dashboard');
+  await page.getByLabel('Payment method').selectOption('cash');
+  await page.getByRole('button', { name: 'Submit application' }).click();
+  await expect(page.getByText(/to the Treasurer in cash/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Submit application' })).toHaveCount(0);
+});
+
+test('leadership approval releases funds and exposes a downloadable receipt', async ({
+  page,
+  api,
+}) => {
+  api.role = 'president';
+  let approved = false;
+  await page.route('**/api/membership/ledger', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            id: 'paid-test',
+            years: 1,
+            paise: 12000,
+            method: 'cash',
+            createdAt: '2026-01-01',
+            receivedAt: '2026-01-02',
+            reference: 'CASH001',
+            status: approved ? 'approved' : 'paid',
+            user: { name: 'Test Student', enrollmentNo: '123456' },
+          },
+        ],
+        available: approved ? 12000 : 0,
+        reserved: approved ? 0 : 12000,
+        refunded: 0,
+        accepting: true,
+        drive: null,
+      },
+    }),
+  );
+  await page.route('**/api/membership/paid-test/action', (route) => {
+    const data = route.request().postDataJSON();
+    approved = data.kind === 'approve' && data.expiry === '2035-06-01';
+    return route.fulfill({ json: {} });
+  });
+  await page.goto('/admin/payments');
+  await expect(page.getByText('Confirm payment')).toHaveCount(0);
+  await page.locator('summary').filter({ hasText: 'Approve membership' }).click();
+  await page.getByLabel(/Valid through/).fill('2035-06-01');
+  await page.getByRole('button', { name: 'Approve membership' }).click();
+  await expect(page.getByText(/approved ·/i)).toBeVisible();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download receipt' }).click();
+  expect((await download).suggestedFilename()).toBe('CSI-paid-test.txt');
+});

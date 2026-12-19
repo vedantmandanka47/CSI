@@ -1,7 +1,7 @@
 import { accessPolicySchema, defaultAccess } from '@csi/shared';
 import type { PrismaService } from '../../infra/prisma/prisma.service.js';
 
-export async function currentPolicy(db: PrismaService) {
+export async function currentPolicy(db: Pick<PrismaService, 'accessRevision'>) {
   const row = await db.accessRevision.findFirst({
     orderBy: { version: 'desc' },
     select: { policy: true },

@@ -14,6 +14,7 @@ import { useAuth } from '@/components/auth-context';
 export default function Members() {
   return (
     <OperationsPage title="Membership applications" permission={PermissionCode.ROSTER_MANAGE}>
+<p>Manual validation for legacy accounts only. Review new applications under Payments.</p>
       <Applications />
     </OperationsPage>
   );

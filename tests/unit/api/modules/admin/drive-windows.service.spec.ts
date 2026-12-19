@@ -22,7 +22,7 @@ describe('DriveWindowsService (M8)', () => {
     type: 'membership',
     opensAt: new Date(Date.now() - 3600000),
     closesAt: new Date(Date.now() + 3600000),
-    isOpen: true,
+    isOpen: true, upi:'test@bank',plans:[{years:1,paise:10000}],finishPending:true,
     createdAt: new Date(),
     updatedAt: new Date(),
   };

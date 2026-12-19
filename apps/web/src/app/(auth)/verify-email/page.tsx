@@ -63,6 +63,7 @@ function VerifyToken({ token }: { token: string | null }) {
   const router = useRouter();
 
   const [loading, setLoading] = useState(Boolean(token));
+  const [notice,setNotice]=useState('');
   const [success, setSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(5);
@@ -73,7 +74,7 @@ function VerifyToken({ token }: { token: string | null }) {
     setErrorMsg(null);
 
     try {
-      await apiClient.post('/auth/verify-email', { token: tokenToVerify });
+      const result=await apiClient.post<{message:string}>('/auth/verify-email', { token: tokenToVerify }); setNotice(result?.message??'');
       setSuccess(true);
     } catch (err: unknown) {
       if (err instanceof ApiError) {
@@ -151,7 +152,7 @@ function VerifyToken({ token }: { token: string | null }) {
             <div className="space-y-1.5">
               <p className="text-base font-semibold text-text">Email verified</p>
               <p className="text-sm leading-relaxed text-text-muted">
-                Your CSI GCET account is now active. Redirecting to sign in in{' '}
+                {notice} Redirecting to sign in in{' '}
                 <strong className="font-semibold text-text">{countdown}s</strong>...
               </p>
             </div>

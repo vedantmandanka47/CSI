@@ -1,3 +1,5 @@
+import {MembershipController} from './membership.controller.js';
+import {MembershipService} from './membership.service.js';
 import {AuthorityService} from './authority.service.js';
 import {AuthorityController} from './authority.controller.js';
 import { Module } from '@nestjs/common';
@@ -9,8 +11,8 @@ import { PrismaModule } from '../../infra/prisma/prisma.module.js';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [AuthorityController, DrivesController, MembersController],
-  providers: [AuthorityService, DriveWindowsService, MemberAdminService],
+  controllers: [MembershipController, AuthorityController, DrivesController, MembersController],
+  providers: [MembershipService, AuthorityService, DriveWindowsService, MemberAdminService],
   exports: [DriveWindowsService, MemberAdminService],
 })
 export class AdminModule {}

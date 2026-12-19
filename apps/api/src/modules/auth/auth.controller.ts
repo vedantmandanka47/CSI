@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+import { z } from 'zod';
 import {
   Controller,
   SetMetadata,
@@ -15,6 +17,7 @@ import {
 import { Request, Response } from 'express';
 import { AuthService } from './auth.service.js';
 import {
+  PermissionCode,
   SignupPayloadSchema,
   LoginPayloadSchema,
   ForgotPasswordPayloadSchema,
@@ -23,6 +26,7 @@ import {
   CurrentUser,
 } from '@csi/shared';
 import {
+  RequirePermission,
   Public,
   Authenticated,
   ReqUser,
@@ -41,6 +45,25 @@ export class AuthController {
     private readonly authService: AuthService,
     private readonly rateLimiter: RateLimiterService,
   ) {}
+
+  @Post('invite')
+  @RequirePermission(PermissionCode.ROSTER_MANAGE)
+  invite(@ReqUser() actor: CurrentUser, @Body() body: unknown, @Req() req: Request) {
+    const { reason, ...fields } = SignupPayloadSchema.omit({ password: true, phone: true })
+      .extend({
+        reason: z.string().trim().min(3).max(500),
+        enrollment_no: z
+          .string()
+          .trim()
+          .regex(/^[a-zA-Z0-9]{6,20}$/),
+      })
+      .parse(body);
+    return this.authService.signup(
+      { ...fields, password: randomBytes(32).toString('hex') + 'Aa1!' },
+      req.ip,
+      { actor: actor.id, reason },
+    );
+  }
 
   /**
    * Issue CSRF token for client handshake

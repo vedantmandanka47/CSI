@@ -1,11 +1,13 @@
 'use client';
 
+import {useDriveOpen} from '@/components/landing/drive-status';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { useAuth } from '@/components/auth-context';
 import { ButtonLink } from '@/components/ui/button';
 
 export function AccountActions({ inverted = false }: { inverted?: boolean }) {
+  const driveOpen=useDriveOpen();
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
@@ -18,14 +20,14 @@ export function AccountActions({ inverted = false }: { inverted?: boolean }) {
 
   return (
     <div className="flex flex-wrap items-center gap-5">
-      <ButtonLink
+      {(driveOpen||isAuthenticated)&&(<ButtonLink
         href={isAuthenticated ? '/dashboard' : '/register'}
         size="lg"
         variant={inverted ? 'secondary' : 'primary'}
       >
         {isAuthenticated ? 'Open dashboard' : 'Create an account'}
         <ArrowRight className="h-4 w-4" aria-hidden="true" />
-      </ButtonLink>
+      </ButtonLink>)}
       {!isAuthenticated && (
         <Link
           href="/login"

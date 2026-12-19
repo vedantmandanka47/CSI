@@ -1,8 +1,10 @@
+import {useDriveOpen} from '@/components/landing/drive-status';
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 
 export function Footer() {
+  const driveOpen=useDriveOpen();
   const currentYear = new Date().getFullYear();
 
   return (
@@ -71,9 +73,9 @@ export function Footer() {
             <h2 className="text-xs font-semibold uppercase tracking-wider text-text">Membership</h2>
             <ul className="mt-3 space-y-2 text-xs">
               <li>
-                <Link href="/register" className="text-text-muted transition-colors hover:text-text">
+                {driveOpen&&(<Link href="/register" className="text-text-muted transition-colors hover:text-text">
                   Join the Branch
-                </Link>
+                </Link>)}
               </li>
               <li>
                 <Link href="/login" className="text-text-muted transition-colors hover:text-text">
