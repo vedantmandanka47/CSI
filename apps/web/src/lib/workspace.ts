@@ -5,7 +5,11 @@ export function workspaceRights(
 ) {
   const lead = access.isExecutive || access.roleCode === RoleCode.CORE;
   return {
-    canReview: lead || access.roleCode === RoleCode.SUBCORE,
+    head: access.roleCode === RoleCode.CORE,
+    lead: access.isExecutive,
+    userId,
+    upload: true,
+    canReview: lead,
     canDelete: (creatorId: string) => lead || creatorId === userId,
   };
 }

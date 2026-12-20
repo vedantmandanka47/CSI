@@ -43,6 +43,16 @@ export const defaultLifecycle = {
   auditMonth: true,
   backupHour: 2,
 };
+const workRule = z
+  .object({
+    id: uuid,
+    fileRequired: z.boolean(),
+    guides: z.boolean(),
+    templates: z.boolean(),
+    reminders: z.boolean(),
+    maxMB: z.number().int().min(1).max(10),
+  })
+  .strict();
 export const accessPolicySchema = z
   .object({
     membership: z
@@ -51,6 +61,7 @@ export const accessPolicySchema = z
       .optional(),
     communications: communications.optional(),
     lifecycle: lifecycle.optional(),
+    work: z.array(workRule).max(200).optional(),
     rules: z
       .array(
         z.object({ subject, permission: z.enum(editablePermissions), allow: z.boolean() }).strict(),
@@ -63,6 +74,7 @@ export const accessPolicySchema = z
 export type AccessPolicy = z.infer<typeof accessPolicySchema>;
 export const defaultAccess: AccessPolicy = { rules: [], uploadsOff: [], hiddenCommittees: [] };
 export const changeSchema = z.discriminatedUnion('kind', [
+  workRule.extend({ kind: z.literal('work') }),
   lifecycle.extend({ kind: z.literal('lifecycle') }),
   communications.extend({ kind: z.literal('communications') }),
   z

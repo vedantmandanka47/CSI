@@ -1,3 +1,4 @@
+import { access } from './library.js';
 import {
   Injectable,
   NotFoundException,
@@ -353,7 +354,11 @@ export class AssetsService {
       reviewNotes: asset.reviewNotes,
       reviewedById: asset.reviewedById,
       reviewedBy: asset.reviewedBy
-        ? { id: asset.reviewedBy.id, fullName: asset.reviewedBy.name, email: asset.reviewedBy.email }
+        ? {
+            id: asset.reviewedBy.id,
+            fullName: asset.reviewedBy.name,
+            email: asset.reviewedBy.email,
+          }
         : null,
       reviewedAt: asset.reviewedAt ? asset.reviewedAt.toISOString() : null,
       uploadedById: asset.uploadedById,
@@ -430,14 +435,9 @@ export class AssetsService {
     ip?: string,
   ): Promise<AssetResponse> {
     const { committee, isExecutive, activeRoleCode } =
-      await this.workspacesService.validateCommitteeAccess(
-        userId,
-        userRoles,
-        committeeCode,
-      );
+      await this.workspacesService.validateCommitteeAccess(userId, userRoles, committeeCode);
 
-    const isLeadOrExecutive =
-      isExecutive || activeRoleCode === RoleCode.CORE;
+    const isLeadOrExecutive = isExecutive || activeRoleCode === RoleCode.CORE;
 
     if (!isLeadOrExecutive) {
       throw new ForbiddenException({
@@ -462,11 +462,22 @@ export class AssetsService {
       });
     }
 
+    const first = asset.status === AssetStatus.DRAFT;
+    if (
+      first
+        ? activeRoleCode !== RoleCode.CORE &&
+          !(await access(this.prisma, userId, committeeCode)).head
+        : asset.status !== AssetStatus.UNDER_REVIEW || !isExecutive
+    )
+      throw new ForbiddenException('This review needs the current stage approver.');
     const updated = await this.prisma.$transaction(async (tx) => {
       const saved = await tx.committeeAsset.update({
-        where: { id: assetId },
+        where: { id: assetId, status: asset.status },
         data: {
-          status: input.status,
+          status:
+            first && input.status === AssetStatus.APPROVED
+              ? AssetStatus.UNDER_REVIEW
+              : input.status,
           reviewNotes: input.reviewNotes ?? null,
           reviewedById: userId,
           reviewedAt: new Date(),
@@ -519,7 +530,11 @@ export class AssetsService {
       reviewNotes: updated.reviewNotes,
       reviewedById: updated.reviewedById,
       reviewedBy: updated.reviewedBy
-        ? { id: updated.reviewedBy.id, fullName: updated.reviewedBy.name, email: updated.reviewedBy.email }
+        ? {
+            id: updated.reviewedBy.id,
+            fullName: updated.reviewedBy.name,
+            email: updated.reviewedBy.email,
+          }
         : null,
       reviewedAt: updated.reviewedAt ? updated.reviewedAt.toISOString() : null,
       uploadedById: updated.uploadedById,
@@ -544,11 +559,7 @@ export class AssetsService {
     ip?: string,
   ): Promise<{ success: boolean; assetId: string }> {
     const { committee, isExecutive, activeRoleCode } =
-      await this.workspacesService.validateCommitteeAccess(
-        userId,
-        userRoles,
-        committeeCode,
-      );
+      await this.workspacesService.validateCommitteeAccess(userId, userRoles, committeeCode);
 
     const asset = await this.prisma.committeeAsset.findFirst({
       where: { id: assetId, committeeId: committee.id },
@@ -564,7 +575,7 @@ export class AssetsService {
     const isUploader = asset.uploadedById === userId;
     const isLead = activeRoleCode === RoleCode.CORE;
 
-    if (!isUploader && !isLead && !isExecutive) {
+    if (asset.status !== AssetStatus.DRAFT || (!isUploader && !isLead && !isExecutive)) {
       throw new ForbiddenException({
         code: ErrorCode.FORBIDDEN,
         message: 'Only the uploader, committee lead, or executive may delete this asset',
@@ -573,7 +584,7 @@ export class AssetsService {
 
     await this.prisma.$transaction(async (tx) => {
       await tx.committeeAsset.delete({
-        where: { id: assetId },
+        where: { id: assetId, status: AssetStatus.DRAFT },
       });
 
       await tx.auditLog.create({

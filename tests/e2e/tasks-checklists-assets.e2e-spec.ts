@@ -1,3 +1,5 @@
+import { Lifecycle } from '../../apps/api/src/modules/maintenance/lifecycle.js';
+import { EmailService } from '../../apps/api/src/infra/email/email.service.js';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -5,10 +7,24 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import { AppModule } from '../../apps/api/src/app.module.js';
 import { PrismaService } from '../../apps/api/src/infra/prisma/prisma.service.js';
-import { hashPassword, generateSecureToken, hashToken, signCsrfToken } from '../../apps/api/src/common/crypto/tokens.js';
+import {
+  hashPassword,
+  generateSecureToken,
+  hashToken,
+  signCsrfToken,
+} from '../../apps/api/src/common/crypto/tokens.js';
 import { env } from '../../apps/api/src/config/env.js';
 import { assertStrictTestDatabase } from '../../apps/api/src/common/guards/test-db-guard.js';
-import { RoleCode, UserStatus, ErrorCode, TaskStatus, TaskPriority, ChecklistRunStatus, AssetCategory, AssetStatus } from '@csi/shared';
+import {
+  RoleCode,
+  UserStatus,
+  ErrorCode,
+  TaskStatus,
+  TaskPriority,
+  ChecklistRunStatus,
+  AssetCategory,
+  AssetStatus,
+} from '@csi/shared';
 
 describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
   let app: INestApplication;
@@ -83,7 +99,11 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
       data: { code: RoleCode.CORE, name: 'Core Head', description: 'Core Committee Head' },
     });
     const presidentRole = await prisma.role.create({
-      data: { code: RoleCode.PRESIDENT, name: 'President', description: 'Student Branch President' },
+      data: {
+        code: RoleCode.PRESIDENT,
+        name: 'President',
+        description: 'Student Branch President',
+      },
     });
 
     // 2. Create Committees
@@ -168,9 +188,11 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
     techMemberId = techMember.userId;
     techMemberCookie = techMember.cookie;
 
-    const logisticsMember = await createUserSession('logistics.member@gcet.edu.in', 'Logistics Member', [
-      { roleId: committeeRole.id, committeeId: logisticsCommitteeId },
-    ]);
+    const logisticsMember = await createUserSession(
+      'logistics.member@gcet.edu.in',
+      'Logistics Member',
+      [{ roleId: committeeRole.id, committeeId: logisticsCommitteeId }],
+    );
     logisticsMemberCookie = logisticsMember.cookie;
 
     const president = await createUserSession('president@gcet.edu.in', 'Branch President', [
@@ -184,6 +206,109 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
     standardMemberCookie = standardMember.cookie;
   });
 
+  describe('Committee library', () => {
+    const url = '/api/workspaces/technical/library';
+    const send = (cookie: string, data: object, path = url) =>
+      request(app.getHttpServer())
+        .post(path)
+        .set('Cookie', [cookie, csrfCookie])
+        .set('X-CSRF-Token', csrfToken)
+        .send(data);
+    const decide = (cookie: string, id: string, step: string) =>
+      send(cookie, { action: 'decide', id, step });
+    const list = (cookie: string) => request(app.getHttpServer()).get(url).set('Cookie', [cookie]);
+    it('requires separate decisions when the President covers a vacant Head appointment', async () => {
+      const path = '/api/workspaces/logistics/library';
+      const {
+        body: { id },
+      } = await send(
+        presidentCookie,
+        {
+          action: 'save',
+          kind: 'template',
+          title: 'Vendor checklist',
+          section: 'Suppliers',
+          body: 'Details',
+        },
+        path,
+      ).expect(201);
+      for (const step of ['submit', 'endorse', 'approve'])
+        await send(presidentCookie, { action: 'decide', id, step }, path).expect(201);
+      const response = await request(app.getHttpServer())
+        .get(path)
+        .set('Cookie', [logisticsMemberCookie])
+        .expect(200);
+      expect(response.body.versions[0]).toMatchObject({ state: 'published', decisions: [] });
+    });
+    it('protects inline audio and keeps the release through revision until withdrawal', async () => {
+      const guide = {
+        action: 'save',
+        kind: 'guide',
+        title: 'Audio guide',
+        section: 'Training',
+        body: 'Intro\n\n{{file}}\n\nPractice',
+      };
+      await send(techMemberCookie, guide).expect(403);
+      const {
+        body: { id },
+      } = await send(techLeadCookie, {
+        ...guide,
+        file: { name: 'sample.mp3', data: Buffer.from('ID3-test').toString('base64') },
+      }).expect(201);
+      const file = url + '/files/' + (await list(techLeadCookie)).body.versions[0].file.id;
+      const download = (cookie: string) =>
+        request(app.getHttpServer()).get(file).set('Cookie', [cookie]);
+      await download(techMemberCookie).expect(404);
+      await decide(techLeadCookie, id, 'submit').expect(201);
+      await decide(presidentCookie, id, 'approve').expect(403);
+      await decide(techLeadCookie, id, 'endorse').expect(201);
+      await decide(techLeadCookie, id, 'approve').expect(403);
+      await decide(presidentCookie, id, 'approve').expect(201);
+      await download(techMemberCookie).expect(200).expect('Content-Type', /audio/);
+      await download(logisticsMemberCookie).expect(403);
+      await send(techLeadCookie, { ...guide, base: id, title: 'Revision' }).expect(201);
+      const latest = (await list(techLeadCookie)).body.versions[0];
+      expect(latest).toMatchObject({ state: 'draft', number: 2, decisions: [] });
+      expect((await list(techMemberCookie)).body.versions[0].id).toBe(id);
+      await decide(presidentCookie, id, 'withdraw').expect(201);
+      await download(techMemberCookie).expect(404);
+      await decide(techLeadCookie, id, 'restore').expect(201);
+      expect((await list(techLeadCookie)).body.versions[0]).toMatchObject({
+        number: 3,
+        state: 'draft',
+        decisions: [],
+      });
+    });
+    it('closes official work through both stages only', async () => {
+      const path = '/api/workspaces/technical/tasks',
+        input = { title: 'Draft report', official: true, assignedToId: techMemberId };
+      await send(techLeadCookie, input, path).expect(403);
+      const taskId = (await send(presidentCookie, input, path).expect(201)).body.id;
+      await request(app.getHttpServer())
+        .patch(path + '/' + taskId)
+        .set('Cookie', [techMemberCookie, csrfCookie])
+        .set('X-CSRF-Token', csrfToken)
+        .send({ status: 'completed' })
+        .expect(403);
+      await send(techMemberCookie, { action: 'comment', body: 'Ready', taskId }).expect(201);
+      const {
+        body: { id },
+      } = await send(techMemberCookie, {
+        action: 'save',
+        kind: 'submission',
+        taskId,
+        title: 'Report',
+        section: 'General',
+        body: 'Summary',
+      }).expect(201);
+      await decide(techMemberCookie, id, 'submit').expect(201);
+      await decide(techLeadCookie, id, 'endorse').expect(201);
+      await decide(presidentCookie, id, 'approve').expect(201);
+      expect((await prisma.task.findUniqueOrThrow({ where: { id: taskId } })).status).toBe(
+        'completed',
+      );
+    });
+  });
   afterAll(async () => {
     await app.close();
   });
@@ -237,10 +362,10 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
   describe('Task Management Workflow', () => {
     let createdTaskId: string;
 
-    it('should allow authorized member to create a task in their committee', async () => {
+    it('should allow the President to create a task in their committee', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/workspaces/technical/tasks')
-        .set('Cookie', [techMemberCookie, csrfCookie])
+        .set('Cookie', [presidentCookie, csrfCookie])
         .set('X-CSRF-Token', csrfToken)
         .send({
           title: 'Implement OAuth refresh token rotation',
@@ -262,11 +387,13 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
     it('should reject assigning task to user from different committee', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/workspaces/technical/tasks')
-        .set('Cookie', [techMemberCookie, csrfCookie])
+        .set('Cookie', [presidentCookie, csrfCookie])
         .set('X-CSRF-Token', csrfToken)
         .send({
           title: 'Task with invalid assignment',
-          assignedToId: (await prisma.user.findFirst({ where: { email: 'logistics.member@gcet.edu.in' } }))?.id,
+          assignedToId: (
+            await prisma.user.findFirst({ where: { email: 'logistics.member@gcet.edu.in' } })
+          )?.id,
         });
 
       expect(res.status).toBe(400);
@@ -296,10 +423,30 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
       expect(res.body.status).toBe(TaskStatus.IN_PROGRESS);
     });
 
-    it('should allow President (executive oversight) to view and update task', async () => {
+    it('reminds once for an overdue assignment and respects email preferences', async () => {
+      const spy = jest.spyOn(app.get(EmailService), 'sendMail').mockResolvedValue(true);
+      const life = app.get(Lifecycle),
+        now = new Date();
+      try {
+        await prisma.task.update({
+          where: { id: createdTaskId },
+          data: { dueDate: new Date(+now - 60000) },
+        });
+        await prisma.user.update({ where: { id: techMemberId }, data: { noticeEmail: false } });
+        await life.remindTasks(now);
+        expect(spy).not.toHaveBeenCalled();
+        await prisma.user.update({ where: { id: techMemberId }, data: { noticeEmail: true } });
+        await life.remindTasks(now);
+        await life.remindTasks(now);
+        expect(spy).toHaveBeenCalledTimes(1);
+      } finally {
+        spy.mockRestore();
+      }
+    });
+    it('should allow the assignee to complete routine work', async () => {
       const res = await request(app.getHttpServer())
         .patch(`/api/workspaces/technical/tasks/${createdTaskId}`)
-        .set('Cookie', [presidentCookie, csrfCookie])
+        .set('Cookie', [techMemberCookie, csrfCookie])
         .set('X-CSRF-Token', csrfToken)
         .send({
           status: TaskStatus.COMPLETED,
@@ -487,7 +634,9 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
 
       expect(res.status).toBe(200);
       expect(res.headers['content-type']).toBe('image/png');
-      expect(res.headers['content-disposition']).toContain('attachment; filename="codesprint-banner.png"');
+      expect(res.headers['content-disposition']).toContain(
+        'attachment; filename="codesprint-banner.png"',
+      );
       expect(res.body).toBeInstanceOf(Buffer);
     });
 
@@ -504,7 +653,7 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
       expect(res.body.error.code).toBe(ErrorCode.ASSET_REVIEW_UNAUTHORIZED);
     });
 
-    it('should allow CORE lead to review and approve asset', async () => {
+    it('should allow CORE lead to endorse an asset for leadership', async () => {
       const res = await request(app.getHttpServer())
         .post(`/api/workspaces/technical/assets/${assetId}/review`)
         .set('Cookie', [techLeadCookie, csrfCookie])
@@ -515,7 +664,14 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
         });
 
       expect(res.status).toBe(201);
-      expect(res.body.status).toBe(AssetStatus.APPROVED);
+      expect(res.body.status).toBe(AssetStatus.UNDER_REVIEW);
+      const final = await request(app.getHttpServer())
+        .post(`/api/workspaces/technical/assets/${assetId}/review`)
+        .set('Cookie', [presidentCookie, csrfCookie])
+        .set('X-CSRF-Token', csrfToken)
+        .send({ status: AssetStatus.APPROVED })
+        .expect(201);
+      expect(final.body.status).toBe(AssetStatus.APPROVED);
       expect(res.body.reviewNotes).toBe('Verified GCET & CSI logos match brand requirements.');
       expect(res.body.reviewedAt).not.toBeNull();
     });

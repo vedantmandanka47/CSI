@@ -10,7 +10,7 @@ import { ActionDialog, useRecords } from '@/components/operations';
 import { type WorkspaceRights, options } from '@/lib/workspace';
 import { apiClient } from '@/lib/api-client';
 import { type AssetListResponse, type AssetResponse, ALL_ASSET_CATEGORIES } from '@csi/shared';
-function readFile(file: File) {
+export function readFile(file: File) {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
@@ -31,12 +31,14 @@ export function Assets({ path, rights }: { path: string; rights: WorkspaceRights
       : dialog.action === 'delete'
         ? 'Delete asset'
         : dialog.action === 'approved'
-          ? 'Approve asset'
+          ? dialog.asset.status === 'draft'
+            ? 'Send to leadership'
+            : 'Approve asset'
           : 'Reject asset';
   return (
     <>
       <SectionHeader title="Media assets" />
-      <Button onClick={() => setDialog('upload')}>Upload asset</Button>
+      {rights.upload && <Button onClick={() => setDialog('upload')}>Upload asset</Button>}
       {feedback}
       {message && <Notice>{message}</Notice>}
       {data && !data.assets.length && <EmptyState title="No assets yet" />}
@@ -61,10 +63,12 @@ export function Assets({ path, rights }: { path: string; rights: WorkspaceRights
               >
                 Download
               </a>
-              {rights.canReview && asset.status !== 'approved' && (
+              {(asset.status === 'draft'
+                ? rights.head
+                : asset.status === 'under_review' && rights.lead) && (
                 <>
                   <Button size="sm" onClick={() => setDialog({ asset, action: 'approved' })}>
-                    Approve
+                    {asset.status === 'draft' ? 'Send to leadership' : 'Approve'}
                   </Button>
                   <Button
                     size="sm"
@@ -75,7 +79,7 @@ export function Assets({ path, rights }: { path: string; rights: WorkspaceRights
                   </Button>
                 </>
               )}
-              {rights.canDelete(asset.uploadedById) && (
+              {asset.status === 'draft' && rights.canDelete(asset.uploadedById) && (
                 <Button
                   size="sm"
                   variant="secondary"

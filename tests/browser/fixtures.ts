@@ -264,6 +264,12 @@ export const test = base.extend<{ api: State }>({
                   activeSessions: [],
                   recentEvents: [],
                 });
+          case 'GET /workspaces/tech/library':
+            return reply({
+              rights: { upload: true, rule: { maxMB: 10, guides: true, templates: true } },
+              versions: [],
+              comments: [],
+            });
           case 'GET /workspaces/tech/tasks':
             return reply({ tasks: [], total: 0 });
           case 'GET /admin/settings':

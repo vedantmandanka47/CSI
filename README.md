@@ -13,8 +13,8 @@ The web platform for the **Computer Society of India Student Branch** at G H Pat
 | --- | --- | --- |
 | Visitors | Browse events, register as a guest, verify a certificate or activity passport | `/events`, `/verify` |
 | Students and members | Create an account, verify email, manage registrations and waitlists, display a rotating QR pass, export an activity passport | `/register`, `/dashboard`, `/id-card`, `/passport` |
-| Volunteers and committees | Record attendance, sync queued check-ins, assign tasks, run checklists and review files | `/scanner`, `/workspaces` |
-| Branch administrators | Review applications, schedule recruitment, reserve venues, manage attendance and roll over academic terms | `/admin/members`, `/admin/drives`, `/admin/venues`, `/admin/attendance`, `/admin/terms` |
+| Volunteers and committees | Record attendance, sync queued check-ins, track tasks, run checklists and submit [committee work](docs/V1_COMMITTEE.md) | `/scanner`, `/workspaces` |
+| Branch administrators | Assign tasks, review applications, schedule recruitment, reserve venues, manage attendance and roll over academic terms | `/admin/members`, `/admin/drives`, `/admin/venues`, `/admin/attendance`, `/admin/terms` |
 
 The API checks permissions and committee tenure. Available actions depend on the signed-in user's assignments.
 

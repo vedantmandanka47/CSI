@@ -37,7 +37,7 @@ describe('Administrative scheduling', () => {
 describe('Committee controls', () => {
   it.each([
     ['committee', false, false, false],
-    [RoleCode.SUBCORE, false, true, false],
+    [RoleCode.SUBCORE, false, false, false],
     [RoleCode.CORE, false, true, true],
     [RoleCode.ADMIN, true, true, true],
   ] as const)('%s review and ownership', (roleCode, isExecutive, review, remove) => {

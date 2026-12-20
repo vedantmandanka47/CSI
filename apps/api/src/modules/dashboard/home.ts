@@ -138,6 +138,7 @@ export class HomeService {
           id: true,
           title: true,
           dueDate: true,
+          status: true,
           priority: true,
           committee: { select: { code: true, name: true } },
         },
@@ -172,7 +173,11 @@ export class HomeService {
       canPublish,
       managed,
       notices,
-      tasks,
+      tasks: tasks.map((t) => ({
+        ...t,
+        overdue:
+          !!t.dueDate && t.dueDate < new Date() && ['todo', 'in_progress'].includes(t.status),
+      })),
       reviews,
       driveOpen: leadership
         ? !!(drive?.isOpen && drive.upi && drive.opensAt <= now && drive.closesAt >= now)

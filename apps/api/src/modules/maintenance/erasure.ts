@@ -51,6 +51,12 @@ export async function erase(tx: Tx, id: string, at: Date, keep: boolean, dir?: s
   });
   const authors = { where: { createdById: id }, data: { createdById: former } };
   await tx.task.updateMany(authors);
+  await tx.taskComment.updateMany({ where: { author: id }, data: { author: former } });
+  await tx.workVersion.updateMany({ where: { author: id }, data: { author: former } });
+  await tx.$executeRaw`UPDATE work_versions SET decisions=(
+    SELECT jsonb_agg(CASE WHEN item->>'actor'=${id} THEN jsonb_set(item,'{actor}',to_jsonb(${former}::text)) ELSE item END ORDER BY n)
+    FROM jsonb_array_elements(decisions) WITH ORDINALITY AS d(item,n)
+  ) WHERE decisions @> jsonb_build_array(jsonb_build_object('actor',${id}::text))`;
   await tx.checklist.updateMany(authors);
   await tx.checklistRun.updateMany(authors);
   await tx.academicTerm.updateMany(authors);

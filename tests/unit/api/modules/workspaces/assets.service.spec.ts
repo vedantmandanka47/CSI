@@ -131,17 +131,12 @@ describe('AssetsService (Unit)', () => {
         updatedAt: new Date('2026-11-01T00:00:00Z'),
       });
 
-      const result = await service.uploadAsset(
-        'user-designer',
-        [RoleCode.COMMITTEE],
-        'graphics',
-        {
-          title: 'Tech Fest Poster',
-          category: AssetCategory.POSTER,
-          fileName: 'poster.png',
-          fileBase64: 'data:image/png;base64,ZmFrZS1wbmctY29udGVudA==',
-        },
-      );
+      const result = await service.uploadAsset('user-designer', [RoleCode.COMMITTEE], 'graphics', {
+        title: 'Tech Fest Poster',
+        category: AssetCategory.POSTER,
+        fileName: 'poster.png',
+        fileBase64: 'data:image/png;base64,ZmFrZS1wbmctY29udGVudA==',
+      });
 
       expect(result.id).toBe('asset-1');
       expect(result.status).toBe(AssetStatus.DRAFT);
@@ -197,7 +192,9 @@ describe('AssetsService (Unit)', () => {
         fileSizeBytes: 100,
         mimeType: 'image/png',
       });
-      mockPrisma.committeeAsset.create.mockRejectedValue(new Error('Database write constraint violation'));
+      mockPrisma.committeeAsset.create.mockRejectedValue(
+        new Error('Database write constraint violation'),
+      );
 
       await expect(
         service.uploadAsset('user-designer', [RoleCode.COMMITTEE], 'graphics', {
@@ -208,7 +205,9 @@ describe('AssetsService (Unit)', () => {
         }),
       ).rejects.toThrow('Database write constraint violation');
 
-      expect(mockStorage.deleteAssetFile).toHaveBeenCalledWith(`${mockCommittee.id}/asset-err_poster.png`);
+      expect(mockStorage.deleteAssetFile).toHaveBeenCalledWith(
+        `${mockCommittee.id}/asset-err_poster.png`,
+      );
     });
 
     it('should rollback transaction and clean up storage file if audit log creation fails (HR-010 / TASK-028)', async () => {
@@ -245,7 +244,9 @@ describe('AssetsService (Unit)', () => {
         }),
       ).rejects.toThrow('Audit log table unavailable');
 
-      expect(mockStorage.deleteAssetFile).toHaveBeenCalledWith(`${mockCommittee.id}/asset-audit-err_poster.png`);
+      expect(mockStorage.deleteAssetFile).toHaveBeenCalledWith(
+        `${mockCommittee.id}/asset-audit-err_poster.png`,
+      );
     });
   });
 
@@ -305,7 +306,12 @@ describe('AssetsService (Unit)', () => {
       mockStorage.hasAssetFile.mockReturnValue(true);
       mockStorage.getAssetFile.mockResolvedValue(validBuffer);
 
-      const result = await service.downloadAsset('user-1', [RoleCode.COMMITTEE], 'graphics', 'asset-1');
+      const result = await service.downloadAsset(
+        'user-1',
+        [RoleCode.COMMITTEE],
+        'graphics',
+        'asset-1',
+      );
       expect(result.buffer).toEqual(validBuffer);
       expect(result.fileName).toBe('poster.png');
     });
@@ -356,7 +362,7 @@ describe('AssetsService (Unit)', () => {
         fileSizeBytes: 100,
         mimeType: 'image/png',
         fileHash: 'hash-value',
-        status: AssetStatus.APPROVED,
+        status: AssetStatus.UNDER_REVIEW,
         reviewNotes: 'Looks clean and complies with branding',
         reviewedById: 'user-lead',
         reviewedBy: { id: 'user-lead', name: 'Lead User', email: 'lead@gcet.edu.in' },
@@ -378,7 +384,7 @@ describe('AssetsService (Unit)', () => {
         },
       );
 
-      expect(result.status).toBe(AssetStatus.APPROVED);
+      expect(result.status).toBe(AssetStatus.UNDER_REVIEW);
       expect(result.reviewedById).toBe('user-lead');
       expect(mockPrisma.auditLog.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -395,6 +401,7 @@ describe('AssetsService (Unit)', () => {
       mockPrisma.committeeAsset.findFirst.mockResolvedValue({
         id: 'asset-del-1',
         committeeId: mockCommittee.id,
+        status: AssetStatus.DRAFT,
         uploadedById: 'user-designer',
         fileName: 'del-poster.png',
         storagePath: `${mockCommittee.id}/del-poster.png`,
@@ -412,27 +419,25 @@ describe('AssetsService (Unit)', () => {
       expect(res.assetId).toBe('asset-del-1');
       expect(mockPrisma.$transaction).toHaveBeenCalled();
       expect(mockPrisma.committeeAsset.delete).toHaveBeenCalledWith({
-        where: { id: 'asset-del-1' },
+        where: { id: 'asset-del-1', status: AssetStatus.DRAFT },
       });
-      expect(mockStorage.deleteAssetFile).toHaveBeenCalledWith(`${mockCommittee.id}/del-poster.png`);
+      expect(mockStorage.deleteAssetFile).toHaveBeenCalledWith(
+        `${mockCommittee.id}/del-poster.png`,
+      );
     });
 
     it('should reject non-lead non-uploader member from deleting asset', async () => {
       mockPrisma.committeeAsset.findFirst.mockResolvedValue({
         id: 'asset-del-2',
         committeeId: mockCommittee.id,
+        status: AssetStatus.DRAFT,
         uploadedById: 'user-other',
         fileName: 'other.png',
         storagePath: `${mockCommittee.id}/other.png`,
       });
 
       await expect(
-        service.deleteAsset(
-          'user-designer',
-          [RoleCode.COMMITTEE],
-          'graphics',
-          'asset-del-2',
-        ),
+        service.deleteAsset('user-designer', [RoleCode.COMMITTEE], 'graphics', 'asset-del-2'),
       ).rejects.toThrow(ForbiddenException);
 
       expect(mockStorage.deleteAssetFile).not.toHaveBeenCalled();

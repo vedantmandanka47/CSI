@@ -159,6 +159,30 @@ export class AuthorityService {
               );
               break;
             }
+            case 'work': {
+              unique('work:' + item.id);
+              const c = await tx.committee.findUnique({ where: { id: item.id } });
+              if (!c) throw new BadRequestException('Unknown committee.');
+              const { id, fileRequired, guides, templates, reminders, maxMB } = item;
+              policy.work = [
+                ...(policy.work ?? []).filter((r) => r.id !== id),
+                { id, fileRequired, guides, templates, reminders, maxMB },
+              ];
+              descriptions.push(
+                c.name +
+                  ' · ' +
+                  (fileRequired ? 'File required' : 'Text submissions allowed') +
+                  ' · ' +
+                  maxMB +
+                  ' MB · Guides ' +
+                  (guides ? 'on' : 'off') +
+                  ' · Templates ' +
+                  (templates ? 'on' : 'off') +
+                  ' · Overdue reminders ' +
+                  (reminders ? 'on' : 'off'),
+              );
+              break;
+            }
             case 'lifecycle': {
               unique('lifecycle');
               const { reminders, attachmentMB, auditMonth, backupHour } = item;

@@ -57,6 +57,7 @@ const sections = [
   'Appointments',
   'Membership',
   'Communications',
+  'Committee work',
   'Lifecycle',
   'Permissions',
   'Committees',
@@ -89,6 +90,13 @@ function Editor() {
   }>();
   if (!data) return feedback;
   const { people, committees, policy, version, history } = data;
+  const rule = policy.work?.find((w) => w.id === teamId) ?? {
+    fileRequired: false,
+    templates: true,
+    guides: true,
+    reminders: true,
+    maxMB: 10,
+  };
   const person = people.find((p) => p.id === personId);
   const team = committees.find((c) => c.id === teamId);
   const options = people.map((p) => (
@@ -268,6 +276,67 @@ function Editor() {
                   </label>
                   <Button type="submit">Preview changes</Button>
                 </form>
+              )}
+              {section === 'Committee work' && (
+                <>
+                  <Select
+                    label="Workspace"
+                    id="work-team"
+                    value={teamId}
+                    onChange={(e) => setTeam(e.target.value)}
+                  >
+                    <option value="">Choose a committee</option>
+                    {teams}
+                  </Select>
+                  {team && (
+                    <form
+                      key={teamId + version}
+                      className="space-y-4"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const f = new FormData(e.currentTarget);
+                        void preview([
+                          {
+                            kind: 'work',
+                            id: teamId,
+                            fileRequired: f.has('fileRequired'),
+                            guides: f.has('guides'),
+                            templates: f.has('templates'),
+                            reminders: f.has('reminders'),
+                            maxMB: Number(f.get('maxMB')),
+                          },
+                        ]);
+                      }}
+                    >
+                      {(['fileRequired', 'guides', 'templates', 'reminders'] as const).map(
+                        (k, i) => (
+                          <label key={k} className="block">
+                            <input type="checkbox" name={k} defaultChecked={rule[k]} />{' '}
+                            {
+                              [
+                                'Require an attachment for official submissions',
+                                'Enable guides',
+                                'Enable templates',
+                                'Send overdue task reminders',
+                              ][i]
+                            }
+                          </label>
+                        ),
+                      )}
+                      <Input
+                        label="Library and comment attachment limit (MB)"
+                        type="number"
+                        id="work-size"
+                        name="maxMB"
+                        min={1}
+                        max={10}
+                        required
+                        defaultValue={rule.maxMB}
+                      />
+                      <Button type="submit">Preview changes</Button>
+                    </form>
+                  )}
+                </>
               )}
               {section === 'Communications' && (
                 <form

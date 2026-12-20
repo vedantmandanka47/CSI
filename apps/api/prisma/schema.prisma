@@ -20,6 +20,7 @@ model Role {
 }
 
 model Committee {
+  versions WorkVersion[]
   id              String           @id @default(uuid()) @db.Uuid
   code            String           @unique @db.VarChar(50)
   name            String           @db.VarChar(100)
@@ -464,6 +465,9 @@ model Passport {
 }
 
 model Task {
+  official Boolean @default(false)
+  versions WorkVersion[]
+  comments TaskComment[]
   id           String           @id @default(uuid()) @db.Uuid
   committeeId  String           @map("committee_id") @db.Uuid
   eventId      String?          @map("event_id") @db.Uuid
@@ -760,4 +764,48 @@ model Erasure {
  erasedAt DateTime @map("erased_at") @db.Timestamptz(6)
  files Json
  @@map("erasures")
+}
+
+model WorkFile {
+ id String @id @default(uuid()) @db.Uuid
+ name String
+ mime String
+ bytes Bytes
+ versions WorkVersion[]
+ comments TaskComment[]
+ @@map("work_files")
+}
+model WorkVersion {
+ id String @id @default(uuid()) @db.Uuid
+ series String @db.Uuid
+ number Int
+ committeeId String @map("committee_id") @db.Uuid
+ committee Committee @relation(fields:[committeeId],references:[id],onDelete:Cascade)
+ kind String
+ section String
+ title String
+ body String
+ author String @db.Uuid
+ taskId String? @map("task_id") @db.Uuid
+ task Task? @relation(fields:[taskId],references:[id],onDelete:Cascade)
+ fileId String? @map("file_id") @db.Uuid
+ file WorkFile? @relation(fields:[fileId],references:[id],onDelete:Restrict)
+ state String @default("draft")
+ decisions Json @default("[]")
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ @@unique([series,number])
+ @@index([committeeId,kind])
+ @@map("work_versions")
+}
+model TaskComment {
+ id String @id @default(uuid()) @db.Uuid
+ taskId String @map("task_id") @db.Uuid
+ task Task @relation(fields:[taskId],references:[id],onDelete:Cascade)
+ author String @db.Uuid
+ body String
+ fileId String? @map("file_id") @db.Uuid
+ file WorkFile? @relation(fields:[fileId],references:[id],onDelete:Restrict)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+ @@index([taskId])
+ @@map("task_comments")
 }

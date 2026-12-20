@@ -32,6 +32,15 @@ test('committee member reaches the assigned workspace but cannot manage membersh
   await page.goto('/workspaces');
   await expect(page).toHaveURL(/\/workspaces\/tech$/);
   await expect(page.getByRole('heading', { name: 'Technology' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tasks', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'New task' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Guides' }).click();
+  await expect(page.getByLabel('Search guides')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New guide' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Submissions' }).click();
+  await page.getByRole('button', { name: 'New submission' }).click();
+  await page.getByLabel('Markdown', { exact: true }).fill('## Committee draft');
+  await expect(page.getByRole('heading', { name: 'Committee draft' })).toBeVisible();
   await page.getByRole('button', { name: 'Operations' }).click();
   await expect(page.getByRole('heading', { name: 'Your permissions' })).toBeVisible();
   await expect(page.locator('main a[href="/admin/members"]')).toHaveCount(0);

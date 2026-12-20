@@ -14,7 +14,7 @@ import {
   StreamableFile,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { CurrentUser, defaultLifecycle, PermissionCode } from '@csi/shared';
+import { CurrentUser, defaultCommunications, defaultLifecycle, PermissionCode } from '@csi/shared';
 import { strToU8, zipSync } from 'fflate';
 import { createHash } from 'node:crypto';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
@@ -287,6 +287,69 @@ export class Lifecycle {
     }
     await this.cleanup(now);
   }
+  async remindTasks(now: Date) {
+    const policy = await currentPolicy(this.db);
+    const tasks = await this.db.task.findMany({
+      where: {
+        dueDate: { lt: now },
+        status: { in: ['todo', 'in_progress'] },
+        assignedTo: {
+          status: 'active',
+          applicant: false,
+          OR: [{ membershipExpiresAt: null }, { membershipExpiresAt: { gt: now } }],
+        },
+      },
+      select: {
+        id: true,
+        dueDate: true,
+        committeeId: true,
+        assignedTo: {
+          select: {
+            id: true,
+            email: true,
+            noticeEmail: true,
+            roleAssignments: {
+              where: { termStart: { lte: now }, OR: [{ termEnd: null }, { termEnd: { gt: now } }] },
+              select: { committeeId: true, role: { select: { code: true } } },
+            },
+          },
+        },
+      },
+    });
+    const url = new URL('/dashboard', env.PUBLIC_APP_URL).href;
+    for (const { assignedTo: user, committeeId, id, dueDate } of tasks) {
+      if (
+        !user ||
+        !dueDate ||
+        !(user.noticeEmail ?? (policy.communications ?? defaultCommunications).email) ||
+        policy.work?.find((w) => w.id === committeeId)?.reminders === false
+      )
+        continue;
+      if (
+        !user.roleAssignments.some(
+          (a) =>
+            a.role.code === 'president' ||
+            (!policy.hiddenCommittees.includes(committeeId) &&
+              (a.role.code === 'vp' ||
+                (a.committeeId === committeeId &&
+                  ['core', 'subcore', 'committee'].includes(a.role.code)))),
+        )
+      )
+        continue;
+      await this.job(user.id + '/task:' + id + ':' + dueDate.getTime(), now, async () => {
+        const text = 'A committee assignment is overdue. Review your tasks on the dashboard.';
+        if (
+          !(await this.mail.sendMail({
+            to: user.email,
+            subject: 'CSI GCET overdue task',
+            text: text + ' ' + url,
+            html: '<p>' + text + '</p><a href="' + url + '">Open your dashboard</a>',
+          }))
+        )
+          throw Error('Task reminder delivery failed');
+      });
+    }
+  }
   async tick(now: Date, dir: string) {
     const settings = await config(this.db);
     const date = new Date(+now + (5.5 - settings.backupHour) * 3600000).toISOString().slice(0, 10);
@@ -303,6 +366,12 @@ export class Lifecycle {
         failed = true;
         log.error('Membership processing failed');
       }
+    }
+    try {
+      await this.remindTasks(now);
+    } catch {
+      failed = true;
+      log.error('Task reminder processing failed');
     }
     try {
       await this.cleanup(now);

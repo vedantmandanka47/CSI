@@ -879,9 +879,29 @@ describe('RBAC & Audit Trail Subsystem (E2E) (ARCH-05, ARCH-06, SEC-23)', () => 
       end = new Date(Date.now() + 86400000).toISOString();
     const appointment = { kind: 'appoint', userId: memberUserId, start, end };
     const first = await commit(initial, [
+      {
+        kind: 'work',
+        id: tech.id,
+        guides: false,
+        templates: true,
+        fileRequired: true,
+        reminders: false,
+        maxMB: 2,
+      },
       { ...appointment, role: 'core', committeeId: tech.id },
       { ...appointment, role: 'subcore', committeeId: design.id },
     ]);
+    const library = '/api/workspaces/' + tech.code + '/library';
+    const saveWork = (data: object) =>
+      request(server)
+        .post(library)
+        .set('Cookie', [memberSessionCookie, 'csi_csrf=' + csrf])
+        .set('X-CSRF-Token', csrf)
+        .send(data);
+    const draft = { action: 'save', title: 'Report', section: 'General', body: 'Text only' };
+    await saveWork({ ...draft, kind: 'guide' }).expect(403);
+    const submission = await saveWork({ ...draft, kind: 'submission' }).expect(201);
+    await saveWork({ action: 'decide', id: submission.body.id, step: 'submit' }).expect(400);
     const list = async () =>
       (
         await request(server)

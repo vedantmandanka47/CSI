@@ -12,7 +12,12 @@ import {
   Res,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
-import { RequirePermission, Authenticated, ReqUser } from '../../common/decorators/index.js';
+import {
+  RequirePermission,
+  NoStore,
+  Authenticated,
+  ReqUser,
+} from '../../common/decorators/index.js';
 import { buildContentDispositionHeader } from '../../common/utils/content-disposition.util.js';
 import {
   PermissionCode,
@@ -46,6 +51,7 @@ import { ChecklistsService } from './checklists.service.js';
 import { AssetsService } from './assets.service.js';
 
 @Controller()
+@NoStore()
 @Authenticated()
 export class WorkspacesController {
   constructor(

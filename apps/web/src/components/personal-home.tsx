@@ -30,6 +30,7 @@ type Home = {
     title: string;
     priority: string;
     dueDate: string | null;
+    overdue?: boolean;
     committee: { name: string; code: string };
   }[];
   payments?: number;
@@ -239,6 +240,7 @@ export function PersonalHome() {
                   <strong>{t.title}</strong>
                   <p className="text-sm text-text-muted">
                     {t.committee.name} · {t.priority} priority{' '}
+                    {t.overdue && <strong> · Overdue</strong>}
                     {t.dueDate ? ' · Due ' + memberDate(t.dueDate) : ''}
                   </p>
                 </Link>
