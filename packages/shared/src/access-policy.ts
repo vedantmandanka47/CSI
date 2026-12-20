@@ -29,6 +29,20 @@ const communications = z
   .object({ vpPublish: z.boolean(), email: z.boolean(), feed: z.boolean(), renewals: z.boolean() })
   .strict();
 export const defaultCommunications = { vpPublish: true, email: true, feed: true, renewals: true };
+const lifecycle = z
+  .object({
+    reminders: z.array(z.number().int().min(1).max(90)).min(1).max(10),
+    attachmentMB: z.number().int().min(1).max(20),
+    auditMonth: z.boolean(),
+    backupHour: z.number().int().min(0).max(23),
+  })
+  .strict();
+export const defaultLifecycle = {
+  reminders: [10, 5, 1],
+  attachmentMB: 10,
+  auditMonth: true,
+  backupHour: 2,
+};
 export const accessPolicySchema = z
   .object({
     membership: z
@@ -36,6 +50,7 @@ export const accessPolicySchema = z
       .strict()
       .optional(),
     communications: communications.optional(),
+    lifecycle: lifecycle.optional(),
     rules: z
       .array(
         z.object({ subject, permission: z.enum(editablePermissions), allow: z.boolean() }).strict(),
@@ -48,6 +63,7 @@ export const accessPolicySchema = z
 export type AccessPolicy = z.infer<typeof accessPolicySchema>;
 export const defaultAccess: AccessPolicy = { rules: [], uploadsOff: [], hiddenCommittees: [] };
 export const changeSchema = z.discriminatedUnion('kind', [
+  lifecycle.extend({ kind: z.literal('lifecycle') }),
   communications.extend({ kind: z.literal('communications') }),
   z
     .object({

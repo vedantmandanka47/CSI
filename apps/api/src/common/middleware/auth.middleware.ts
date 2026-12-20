@@ -51,7 +51,13 @@ export class AuthMiddleware implements NestMiddleware {
       const roles = user.applicant
         ? []
         : (extractActiveRoleCodes(
-            user.roleAssignments.filter((a) => a.role.code !== RoleCode.ADMIN),
+            user.roleAssignments.filter(
+              (a) =>
+                a.role.code !== RoleCode.ADMIN &&
+                (!user.membershipExpiresAt ||
+                  user.membershipExpiresAt > now ||
+                  a.role.code === 'mentor'),
+            ),
             now,
             {
               fallbackToMember: !user.membershipExpiresAt,
@@ -59,6 +65,8 @@ export class AuthMiddleware implements NestMiddleware {
           ) as RoleCode[]);
       if (needsSecondFactor(roles) && !session.secondFactorAt) return next();
       const policy = await currentPolicy(this.prisma);
+      if (user.membershipExpiresAt && user.membershipExpiresAt <= now && !roles.length)
+        Object.assign(req, { recoveryOnly: true });
       const permissions =
         user.membershipExpiresAt && !roles.length ? [] : effectiveAccess(roles, user.id, policy);
       if (

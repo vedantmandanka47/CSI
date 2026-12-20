@@ -25,6 +25,7 @@ export type Purchase = Plan & {
   user?: { name: string; enrollmentNo: string } | null;
 };
 type Mine = {
+  recovery?: { held: boolean; deadline: string; ready: boolean } | null;
   renewal?: boolean;
   methods?: string;
   items: Purchase[];
@@ -152,7 +153,7 @@ export function Receipt({ item: a, name }: { item: Purchase; name: string }) {
 export function Membership({ applicant = false, name }: { applicant?: boolean; name: string }) {
   const { data, feedback, reload } = useRecords<Mine>('/membership/mine');
   if (!data) return applicant ? feedback : null;
-  if (!applicant && !data.items.length && !data.renewal) return null;
+  if (!applicant && !data.items.length && !data.renewal && !data.recovery) return null;
   const canApply =
     (applicant || data.renewal) &&
     !data.items.some(
@@ -166,6 +167,31 @@ export function Membership({ applicant = false, name }: { applicant?: boolean; n
       <h2 className="text-xl font-semibold">
         {applicant ? 'Membership applications' : 'Membership and receipts'}
       </h2>
+      {data.recovery && (
+        <div className="space-y-2 rounded-md bg-surface-raised p-4">
+          <h3 className="font-semibold">Membership expired</h3>
+          {data.recovery.held ? (
+            <p>
+              Records are protected during a paid renewal review or an active Mentor appointment.
+            </p>
+          ) : (
+            <>
+              <p>Recovery ends {new Date(data.recovery.deadline).toLocaleString()}.</p>
+              {data.recovery.ready ? (
+                <a
+                  className="inline-block font-semibold underline"
+                  href="/api/membership/archive"
+                  download
+                >
+                  Download achievements and certificates (ZIP)
+                </a>
+              ) : (
+                <p>Your archive is currently unavailable.</p>
+              )}
+            </>
+          )}
+        </div>
+      )}
       {canApply &&
         (data.plans.length ? (
           <details open={applicant} className="space-y-4">

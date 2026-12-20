@@ -390,7 +390,13 @@ export class AuthService {
     });
 
     const activeRoles = user.roleAssignments
-      .filter((a) => a.role.code !== RoleCode.ADMIN)
+      .filter(
+        (a) =>
+          a.role.code !== RoleCode.ADMIN &&
+          (!user.membershipExpiresAt ||
+            user.membershipExpiresAt > new Date() ||
+            a.role.code === 'mentor'),
+      )
       .map((ra) => ra.role.code as RoleCode);
     const roles: RoleCode[] = user.applicant
       ? []
@@ -773,11 +779,17 @@ export class AuthService {
     }
 
     const activeRoles = user.roleAssignments
-      .filter((a) => a.role.code !== RoleCode.ADMIN)
+      .filter(
+        (a) =>
+          a.role.code !== RoleCode.ADMIN &&
+          (!user.membershipExpiresAt ||
+            user.membershipExpiresAt > new Date() ||
+            a.role.code === 'mentor'),
+      )
       .map((ra) => ra.role.code as RoleCode);
     const roles: RoleCode[] = user.applicant
       ? []
-      : activeRoles.length > 0
+      : activeRoles.length > 0 || user.membershipExpiresAt
         ? activeRoles
         : [RoleCode.MEMBER];
     const permissions = effectiveAccess(roles, user.id, await currentPolicy(this.prisma));

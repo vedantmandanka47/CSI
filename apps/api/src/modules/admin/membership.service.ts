@@ -1,3 +1,4 @@
+import { windowFor } from '../maintenance/lifecycle.js';
 import { currentPolicy } from '../../common/utils/account-access.js';
 import {
   BadRequestException,
@@ -84,7 +85,11 @@ async function staff(tx: Tx, userId: string, codes: string[]) {
   const assignment = await tx.roleAssignment.findFirst({
     where: {
       userId,
-      user: { status: 'active', applicant: false },
+      user: {
+        status: 'active',
+        applicant: false,
+        OR: [{ membershipExpiresAt: null }, { membershipExpiresAt: { gt: now } }],
+      },
       role: { code: { in: codes } },
       termStart: { lte: now },
       OR: [{ termEnd: null }, { termEnd: { gt: now } }],
@@ -183,8 +188,32 @@ export class MembershipService {
         : null;
     const policy = await currentPolicy(this.prisma);
     const methods = policy.membership?.methods ?? 'both';
-    const renewal = canRenew(user) && policy.communications?.renewals !== false;
+    const now = new Date();
+    const state = user.membershipExpiresAt ? await windowFor(this.prisma, userId, now) : null;
+    const recovery =
+      state && state.expiry <= now
+        ? {
+            held: state.held,
+            deadline: state.deadline,
+            ready:
+              !state.held &&
+              state.deadline > now &&
+              !!(await this.prisma.recovery.count({
+                where: {
+                  userId,
+                  deadline: state.deadline,
+                  expiry: state.expiry,
+                  zip: { not: null },
+                },
+              })),
+          }
+        : null;
+    const renewal =
+      (!state || state.held || state.deadline > now) &&
+      canRenew(user) &&
+      policy.communications?.renewals !== false;
     return {
+      recovery,
       enrollmentNo: user.enrollmentNo,
       renewal,
       items,
@@ -219,6 +248,11 @@ export class MembershipService {
       if (!terms.parse(d).plans.some((p) => p.years === input.years && p.paise === input.paise))
         throw new ConflictException('Fees changed. Refresh to select a current fee.');
       const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: eligible });
+      if (renewal) {
+        const state = await windowFor(tx, userId, new Date());
+        if (state && !state.held && state.deadline <= new Date())
+          throw new ForbiddenException('Recovery has ended.');
+      }
       if (renewal ? !canRenew(user) : !user.applicant || user.status !== 'active')
         throw new ForbiddenException('Verified applicants only.');
       if (!user.enrollmentNo) {
@@ -388,6 +422,7 @@ export class MembershipService {
             });
             if (changed.count !== 1) throw conflict();
           }
+          await tx.recovery.deleteMany({ where: { userId } });
           data = { status: 'approved', expiry: end, ...(first ? { decidedAt: now } : {}) };
           break;
         }

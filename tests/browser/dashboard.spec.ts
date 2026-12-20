@@ -168,3 +168,53 @@ for (const role of ['vp', 'treasurer', 'mentor', 'faculty', 'core', 'subcore'] a
     );
   });
 }
+
+test('recovery view provides a private ZIP without paid navigation', async ({ page, api }) => {
+  api.role = 'member';
+  await page.route('**/api/auth/me', (route) =>
+    route.fulfill({
+      json: {
+        id: '2f2452e5-dccd-43de-bbd7-b33be958ed00',
+        full_name: 'Expired member',
+        name: 'Expired member',
+        email: 'expired@example.org',
+        status: 'active',
+        roles: [],
+        permissions: [],
+      },
+    }),
+  );
+  await page.route('**/api/membership/mine', (route) =>
+    route.fulfill({
+      json: {
+        plans: [],
+        items: [],
+        recovery: { ready: true, held: false, deadline: '2035-05-20T16:30:00Z' },
+      },
+    }),
+  );
+  await page.goto('/dashboard');
+  await expect(page.getByRole('link', { name: /Download achievements/ })).toHaveAttribute(
+    'href',
+    '/api/membership/archive',
+  );
+  await expect(page.getByText('Show member ID')).toHaveCount(0);
+  expect(api.calls).not.toContain('GET /me/dashboard');
+});
+test('President can review the job monitor and preview retention settings', async ({
+  page,
+  api,
+}) => {
+  api.role = 'president';
+  await page.route('**/api/membership/health', (route) =>
+    route.fulfill({ json: { lastRun: null, lastBackup: null, failures: 0 } }),
+  );
+  await page.goto('/admin/settings');
+  await page.getByRole('button', { name: 'Lifecycle', exact: true }).click();
+  await expect(page.getByText(/Worker or backup overdue/)).toBeVisible();
+  await expect(page.getByLabel('Reminder days before expiry')).toHaveValue('10, 5, 1');
+  await page.getByLabel('Reason for change').fill('Change backup hour');
+  await page.getByLabel('Daily database backup hour').fill('3');
+  await page.getByRole('button', { name: 'Preview changes' }).click();
+  await expect(page.getByRole('button', { name: 'Apply changes' })).toBeVisible();
+});

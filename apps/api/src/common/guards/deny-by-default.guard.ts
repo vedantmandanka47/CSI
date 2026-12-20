@@ -55,7 +55,7 @@ export class DenyByDefaultGuard implements CanActivate {
       });
     }
 
-    if (user.applicant && !this.reflector.get<boolean>('accountAccess', context.getClass())) {
+    if ((user.applicant||request.recoveryOnly) && !this.reflector.get<boolean>('accountAccess', context.getClass())) {
       throw new ForbiddenException({
         code: 'MEMBERSHIP_REQUIRED',
         message: 'Membership approval required',

@@ -41,6 +41,8 @@
     "check:colors": "node scripts/validation/check-hardcoded-colors.mjs",
     "check:contrast": "node scripts/validation/check-contrast.mjs",
     "check:content": "node scripts/validation/check-content.mjs",
+    "lifecycle:drill": "tsx --tsconfig apps/api/tsconfig.json scripts/database/lifecycle-drill.mjs",
+    "lifecycle:replay": "tsx --tsconfig apps/api/tsconfig.json scripts/database/replay-deletions.mjs",
     "backup": "tsx scripts/database/backup.ts",
     "restore:drill": "tsx scripts/database/restore-drill.ts",
     "maintenance:retention-purge": "tsx scripts/maintenance/run-retention-purge.ts",

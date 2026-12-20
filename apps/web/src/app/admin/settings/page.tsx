@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import {
+  defaultLifecycle,
   defaultCommunications,
   appointmentRoles,
   policyRoles,
@@ -56,6 +57,7 @@ const sections = [
   'Appointments',
   'Membership',
   'Communications',
+  'Lifecycle',
   'Permissions',
   'Committees',
   'Bulk changes',
@@ -204,6 +206,68 @@ function Editor() {
                   onChange={(e) => setReason(e.target.value)}
                   hint="Use at least three characters. This is recorded in the revision history."
                 />
+              )}
+              {section === 'Lifecycle' && (
+                <form
+                  className="space-y-4"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const f = new FormData(e.currentTarget);
+                    void preview([
+                      {
+                        kind: 'lifecycle',
+                        reminders: String(f.get('reminders')).split(',').map(Number),
+                        attachmentMB: Number(f.get('limit')),
+                        backupHour: Number(f.get('hour')),
+                        auditMonth: f.has('month'),
+                      },
+                    ]);
+                  }}
+                >
+                  <LifecycleHealth />
+                  <p>
+                    Recovery and backup retention each last seven days. Paid renewal reviews and
+                    active Mentor appointments postpone recovery. Larger ZIPs require sign-in to
+                    download.
+                  </p>
+                  <Input
+                    id="reminders"
+                    label="Reminder days before expiry"
+                    name="reminders"
+                    required
+                    hint="Comma-separated days from 1 to 90. Default 10, 5, 1."
+                    defaultValue={(policy.lifecycle ?? defaultLifecycle).reminders.join(', ')}
+                  />
+                  <Input
+                    id="limit"
+                    label="ZIP attachment limit (MB)"
+                    name="limit"
+                    required
+                    type="number"
+                    min={1}
+                    max={20}
+                    defaultValue={(policy.lifecycle ?? defaultLifecycle).attachmentMB}
+                  />
+                  <Input
+                    id="hour"
+                    label="Daily database backup hour (IST)"
+                    name="hour"
+                    required
+                    type="number"
+                    min={0}
+                    max={23}
+                    defaultValue={(policy.lifecycle ?? defaultLifecycle).backupHour}
+                  />
+                  <label className="block">
+                    <input
+                      type="checkbox"
+                      name="month"
+                      defaultChecked={(policy.lifecycle ?? defaultLifecycle).auditMonth}
+                    />{' '}
+                    Retain the audit identifier for one calendar month after deletion
+                  </label>
+                  <Button type="submit">Preview changes</Button>
+                </form>
               )}
               {section === 'Communications' && (
                 <form
@@ -598,5 +662,27 @@ function Editor() {
         </Card>
       </div>
     </>
+  );
+}
+
+function LifecycleHealth() {
+  const { data, feedback } = useRecords<{
+    lastRun: string | null;
+    lastBackup: string | null;
+    failures: number;
+  }>('/membership/health');
+  if (!data) return feedback;
+  const stale =
+    !data.lastRun ||
+    Date.now() - Date.parse(data.lastRun) > 1800000 ||
+    !data.lastBackup ||
+    Date.now() - Date.parse(data.lastBackup) > 26 * 3600000;
+  return (
+    <Notice error={stale || data.failures > 0}>
+      {stale ? 'Worker or backup overdue. ' : ''}Last check{' '}
+      {data.lastRun ? new Date(data.lastRun).toLocaleString() : 'never'} · Last backup{' '}
+      {data.lastBackup ? new Date(data.lastBackup).toLocaleString() : 'never'} · Failed operations{' '}
+      {data.failures}
+    </Notice>
   );
 }

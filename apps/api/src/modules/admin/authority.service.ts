@@ -32,7 +32,11 @@ async function lock(tx: Tx, actor: string, emergency = false) {
   const role = await tx.roleAssignment.findFirst({
     where: {
       userId: actor,
-      user: { status: 'active', applicant: false },
+      user: {
+        status: 'active',
+        applicant: false,
+        OR: [{ membershipExpiresAt: null }, { membershipExpiresAt: { gt: new Date() } }],
+      },
       role: { code: emergency ? 'vp' : 'president' },
       ...current(new Date()),
     },
@@ -152,6 +156,25 @@ export class AuthorityService {
                 'Restore rules, membership options and committee switches from revision ' +
                   item.version +
                   '. Appointments and names stay unchanged.',
+              );
+              break;
+            }
+            case 'lifecycle': {
+              unique('lifecycle');
+              const { reminders, attachmentMB, auditMonth, backupHour } = item;
+              if (new Set(reminders).size !== reminders.length)
+                invalid('Use distinct reminder days.');
+              policy.lifecycle = { reminders, attachmentMB, auditMonth, backupHour };
+              descriptions.push(
+                'Reminder days ' +
+                  reminders.join(', ') +
+                  ', attachment limit ' +
+                  attachmentMB +
+                  ' MB, audit link ' +
+                  (auditMonth ? 'one month' : 'off') +
+                  ', daily backup hour ' +
+                  backupHour +
+                  ' IST',
               );
               break;
             }

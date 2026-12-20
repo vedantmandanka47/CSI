@@ -13,6 +13,7 @@ export interface SentEmailRecord {
 }
 
 export interface SendMailOptions {
+  archive?:Buffer;
   to: string;
   subject: string;
   text: string;
@@ -257,6 +258,7 @@ export class EmailService {
 
     try {
       await this.sendWithRetry({
+        ...(options.archive?{attachments:[{filename:'CSI-records.zip',content:options.archive,contentType:'application/zip'}]}:{}),
         from: env.MAIL_FROM,
         to: options.to,
         subject: options.subject,

@@ -739,3 +739,25 @@ model Announcement {
   @@index([audience,expiresAt])
   @@map("announcements")
 }
+
+model Recovery {
+ userId String @id @map("user_id") @db.Uuid
+ expiry DateTime @db.Timestamptz(6)
+ deadline DateTime @db.Timestamptz(6)
+ zip Bytes?
+ delivered Boolean @default(false)
+ @@map("member_recovery")
+}
+model LifecycleJob {
+ key String @id
+ completed DateTime? @db.Timestamptz(6)
+ attempt DateTime @db.Timestamptz(6)
+ failed Boolean @default(false)
+ @@map("lifecycle_jobs")
+}
+model Erasure {
+ id String @id @db.Uuid
+ erasedAt DateTime @map("erased_at") @db.Timestamptz(6)
+ files Json
+ @@map("erasures")
+}

@@ -1,3 +1,9 @@
+import { StorageService } from '../../apps/api/src/common/storage/storage.service.js';
+import { Lifecycle } from '../../apps/api/src/modules/maintenance/lifecycle.js';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { unzipSync } from 'fflate';
 import { HomeService } from '../../apps/api/src/modules/dashboard/home.js';
 import { AuthorityService } from '../../apps/api/src/modules/admin/authority.service.js';
 import { MembershipService } from '../../apps/api/src/modules/admin/membership.service.js';
@@ -764,6 +770,145 @@ describe('Auth & Session Subsystem (E2E) (ARCH-05, ARCH-14, SEC-04, SEC-05, SEC-
     await applySetting({ kind: 'restore', version: prior });
     expect((await home.read(vp)).canPublish).toBe(true);
   });
+  it('sends reminders once, respects holds, retries delivery and erases after seven days', async () => {
+    const life = app.get(Lifecycle);
+    const dir = await mkdtemp(join(tmpdir(), 'csi-life-'));
+    const now = new Date('2031-06-01T18:29:59.999Z');
+    const time = (n: number) => new Date(+now + n * 86400000);
+    const user = await prisma.user.create({
+      data: {
+        name: 'Lifecycle',
+        email: 'lifecycle@example.org',
+        passwordHash: '!',
+        membershipExpiresAt: now,
+        status: 'active',
+      },
+    });
+    const userId = user.id;
+    const run = (n: number) => life.processMember(userId, time(n), dir);
+    const spy = jest.spyOn(emailService, 'sendMail');
+    try {
+      for (const offset of [-10, -5, -1]) {
+        await run(offset);
+        await run(offset);
+      }
+      expect(spy).toHaveBeenCalledTimes(3);
+      const mentor = await prisma.role.upsert({
+        where: { code: 'mentor' },
+        create: { code: 'mentor', name: 'Mentor', description: 'Oversight' },
+        update: {},
+      });
+      await prisma.roleAssignment.create({
+        data: { roleId: mentor.id, userId, termStart: time(-2), termEnd: time(1) },
+      });
+      await run(0);
+      await expect(life.archive(userId, now)).rejects.toThrow();
+      const pending = await prisma.membershipApplication.create({
+        data: {
+          userId,
+          renewal: true,
+          method: 'cash',
+          years: 1,
+          paise: 1000,
+          status: 'paid',
+          receivedAt: time(-1),
+          reference: 'LIFE1',
+        },
+      });
+      await run(2);
+      expect(spy).toHaveBeenCalledTimes(3);
+      await prisma.membershipApplication.update({
+        where: { id: pending.id },
+        data: { status: 'refund_due', reason: 'Rejected', decidedAt: time(3) },
+      });
+      spy.mockResolvedValueOnce(false);
+      await run(3);
+      await run(3.1);
+      expect(spy).toHaveBeenCalledTimes(5);
+      expect(spy.mock.calls[4]?.[0].archive).toBeDefined();
+      expect(unzipSync(await life.archive(userId, time(9)))['Achievements.txt']).toBeDefined();
+      await expect(life.archive(userId, time(10))).rejects.toThrow();
+      await prisma.auditLog.create({
+        data: { action: 'TEST_MEMBER', actorId: userId, afterJson: { email: user.email } },
+      });
+      await run(10);
+      expect(await prisma.user.findUnique({ where: { id: userId } })).toBeNull();
+      expect(await prisma.recovery.findUnique({ where: { userId } })).toBeNull();
+      expect(
+        await prisma.membershipApplication.findUnique({ where: { id: pending.id } }),
+      ).toMatchObject({ userId: null, status: 'refund_due' });
+      expect(await prisma.auditLog.findFirst({ where: { actorId: userId } })).toMatchObject({
+        afterJson: null,
+      });
+      await life.cleanup(time(45));
+      expect(await prisma.auditLog.count({ where: { actorId: userId } })).toBe(0);
+    } finally {
+      spy.mockRestore();
+      await rm(dir, { recursive: true, force: true });
+    }
+  }, 30000);
+  it('links oversized archives to the signed-in owner and anonymizes certificate records', async () => {
+    const life = app.get(Lifecycle);
+    const storage = app.get(StorageService);
+    const dir = await mkdtemp(join(tmpdir(), 'csi-zip-'));
+    const now = new Date('2032-06-01T18:29:59.999Z');
+    const user = await prisma.user.create({
+      data: {
+        name: 'Large archive',
+        email: 'large@example.org',
+        passwordHash: '!',
+        membershipExpiresAt: now,
+        status: 'active',
+      },
+    });
+    const event = await prisma.event.create({
+      data: {
+        slug: 'large-archive',
+        title: 'Event',
+        description: 'Test',
+        startsAt: new Date(+now - 100000),
+        endsAt: now,
+      },
+    });
+    const cert = await prisma.certificate.create({
+      data: {
+        eventId: event.id,
+        recipientId: user.id,
+        recipientEmail: user.email,
+        recipientName: user.name,
+        certificateNumber: 'LARGE-01',
+        issueDate: '2032-06-01',
+        status: 'generated',
+        storagePath: 'direct/large.pdf',
+      },
+    });
+    const get = jest.spyOn(storage, 'get').mockResolvedValue(Buffer.alloc(11 * 1024 * 1024));
+    const remove = jest.spyOn(storage, 'delete').mockResolvedValue(undefined);
+    const send = jest.spyOn(emailService, 'sendMail').mockResolvedValue(true);
+    try {
+      await life.processMember(user.id, now, dir);
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(send.mock.calls[0]?.[0].archive).toBeUndefined();
+      expect(send.mock.calls[0]?.[0].text).toContain('/dashboard');
+      const zip = await life.archive(user.id, now);
+      expect(unzipSync(zip)['Certificates/' + cert.id + '.pdf']?.length).toBe(11 * 1024 * 1024);
+      await expect(life.archive(event.id, now)).rejects.toThrow();
+      const end = new Date(+now + 7 * 86400000);
+      await life.processMember(user.id, end, dir);
+      await life.cleanup(end);
+      expect(remove).toHaveBeenCalledWith('certificates/direct/large.pdf');
+      expect(await prisma.certificate.findUnique({ where: { id: cert.id } })).toMatchObject({
+        recipientId: null,
+        recipientName: 'Former member',
+        storagePath: null,
+      });
+    } finally {
+      get.mockRestore();
+      remove.mockRestore();
+      send.mockRestore();
+      await rm(dir, { recursive: true, force: true });
+    }
+  }, 30000);
   it('7. GET /api/auth/me rejects unauthenticated request with 401 UNAUTHENTICATED', async () => {
     const res = await request(app.getHttpServer()).get('/api/auth/me').expect(401);
 

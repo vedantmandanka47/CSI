@@ -65,7 +65,11 @@ async function access(tx: Prisma.TransactionClient, id: string) {
   });
   const roles = user.roleAssignments
     .map((a) => a.role.code as RoleCode)
-    .filter((r) => r !== RoleCode.ADMIN);
+    .filter(
+      (r) =>
+        r !== RoleCode.ADMIN &&
+        (!user.membershipExpiresAt || user.membershipExpiresAt > now || r === 'mentor'),
+    );
   if (!roles.length && !user.membershipExpiresAt) roles.push(RoleCode.MEMBER);
   if (
     user.applicant ||
