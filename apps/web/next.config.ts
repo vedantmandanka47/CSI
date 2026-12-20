@@ -70,6 +70,19 @@ const nextConfig: NextConfig = {
             : []),
         ],
       },
+      ...[
+        '/dashboard',
+        '/account',
+        '/admin',
+        '/passport',
+        '/workspaces',
+        '/id-card',
+        '/api',
+        '/sw.js',
+      ].map((route) => ({
+        source: route.endsWith('.js') ? route : route + '/:path*',
+        headers: [{ key: 'Cache-Control', value: 'private, no-store, max-age=0' }],
+      })),
       // TASK-046 / B21 / HR-008 / F36: Token-bearing & auth-sensitive routes send no-referrer
       ...['/reset-password', '/verify-email', '/register'].flatMap((route) => [
         {
@@ -96,6 +109,10 @@ const nextConfig: NextConfig = {
         source: '/scanner',
         headers: [
           {
+            key: 'Cache-Control',
+            value: 'private, no-store, max-age=0',
+          },
+          {
             key: 'Permissions-Policy',
             value: 'camera=(self), microphone=(), geolocation=()',
           },
@@ -105,6 +122,10 @@ const nextConfig: NextConfig = {
         // TASK-020 / B09 / F14 / HR-003: Scope Permissions-Policy to permit camera=(self) specifically for /scanner/:path*
         source: '/scanner/:path*',
         headers: [
+          {
+            key: 'Cache-Control',
+            value: 'private, no-store, max-age=0',
+          },
           {
             key: 'Permissions-Policy',
             value: 'camera=(self), microphone=(), geolocation=()',
@@ -116,4 +137,3 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
-

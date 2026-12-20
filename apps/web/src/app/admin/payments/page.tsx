@@ -218,7 +218,10 @@ function LedgerView() {
         </Card>
       )}
       {!data.accepting && (
-        <Notice>Unpaid applications are paused. Paid applications still need a decision.</Notice>
+        <Notice>
+          Unpaid new applications are paused. Renewals can continue. Paid applications still need a
+          decision.
+        </Notice>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
         <Input
@@ -251,11 +254,22 @@ function LedgerView() {
           </h2>
           <Receipt item={a} name={a.user?.name ?? ''} />
           {[
-            ...(treasurer && a.status === 'awaiting_payment' && data.accepting ? ['confirm'] : []),
+            ...(treasurer && a.status === 'awaiting_payment' && (data.accepting || a.renewal)
+              ? ['confirm']
+              : []),
             ...(leader && a.status === 'paid' ? ['approve'] : []),
             ...(leader && ['paid', 'awaiting_payment'].includes(a.status) ? ['reject'] : []),
             ...(treasurer && a.status === 'refund_due' ? ['refund'] : []),
-            ...(leader && a.status === 'approved' ? ['correct'] : []),
+            ...(leader &&
+            a.status === 'approved' &&
+            !data.items.some(
+              (other) =>
+                other.user?.enrollmentNo === a.user?.enrollmentNo &&
+                other.status === 'approved' &&
+                other.createdAt > a.createdAt,
+            )
+              ? ['correct']
+              : []),
           ].map((kind) => {
             const id = a.id + kind;
             const label =

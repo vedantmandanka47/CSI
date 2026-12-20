@@ -155,6 +155,22 @@ export class AuthorityService {
               );
               break;
             }
+            case 'communications': {
+              unique('communications');
+              const { vpPublish, email, feed, renewals } = item;
+              policy.communications = { vpPublish, email, feed, renewals };
+              descriptions.push(
+                'VP publishing ' +
+                  (vpPublish ? 'on' : 'off') +
+                  ', renewal requests ' +
+                  (renewals ? 'on' : 'off') +
+                  ', default announcement email ' +
+                  (email ? 'on' : 'off') +
+                  ', default dashboard notices ' +
+                  (feed ? 'on' : 'off'),
+              );
+              break;
+            }
             case 'membership': {
               unique('membership');
               policy.membership = { methods: item.methods, invites: item.invites };

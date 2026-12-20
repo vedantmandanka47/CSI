@@ -20,3 +20,21 @@
 Pending applications continue by default. With that switch off, closing pauses new payment confirmations. Re-enable processing to reconcile money already received but still unconfirmed. Confirmed payments still need approval or rejection. Refunds remain available.
 
 Use payment settings history to restore a previous fee schedule, UPI destination and closure rule. A new UPI ID changes the instructions on unpaid applications when refreshed. Reset clears the fee schedule and UPI ID and restores the default closure rule. Resolve unpaid applications first. Payment history and submitted fees survive these changes.
+
+## Dashboard renewals
+
+An existing member with an enrollment number and an approved membership or active member appointment can select **Renew membership** on the dashboard even when recruitment is closed. The current fees and payment options apply. Only one unpaid or paid request can be open at a time. The Treasurer confirms receipt, then the President or VP chooses a date later than the current expiry. Approval extends the existing account. Earlier receipts remain available. Correct the latest approval if a date needs changing.
+
+Under **President settings → Communications**, renewals, VP publishing and both announcement channels start enabled. Changes require a reason and preview. Restoring an earlier settings revision restores those defaults. Pausing renewals leaves submitted requests intact.
+
+## Private announcements
+
+The President or an authorized VP can publish from **Dashboard → Manage announcements**. Select Heads or Executives separately for interview notices. Only people with the current audience role see the message. Publishers can see active titles and withdraw a notice. Withdrawn and expired notices leave the feed. Email alerts contain a sign-in link and omit interview details.
+
+Under **Account security → Notification preferences**, members can hide notices on Home, mute optional email or restore branch defaults. Hidden notices remain available in the announcements inbox. These choices do not affect essential account or membership mail.
+
+## Mobile installation
+
+Serve the web app over HTTPS or localhost. Open the dashboard and use Install app in Chromium or Share → Add to Home Screen on iPhone. Private pages require a network connection. The service worker keeps no offline copies of pages, API results, files or QR passes. The scanner's existing offline attendance queue remains separate.
+
+For a release check, install on a phone, open the ID, sign out, switch to airplane mode and reopen the dashboard. Verify that no member details or QR code appear. Check that the scanner still prompts for camera access when online.

@@ -50,6 +50,8 @@ model AccountSecurity {
 }
 
 model User {
+  noticeEmail Boolean? @map("notice_email")
+  noticeFeed Boolean? @map("notice_feed")
   purchases MembershipApplication[]
   membershipExpiresAt DateTime? @map("membership_expires_at") @db.Timestamptz(6)
   security        AccountSecurity?
@@ -703,6 +705,7 @@ model AccessRevision {
 }
 
 model MembershipApplication {
+  renewal Boolean @default(false)
   id String @id @default(uuid()) @db.Uuid
   userId String? @map("user_id") @db.Uuid
   user User? @relation(fields:[userId], references:[id], onDelete:SetNull)
@@ -722,4 +725,17 @@ model MembershipApplication {
 
   @@index([userId,createdAt])
   @@map("membership_applications")
+}
+
+model Announcement {
+  id String @id @default(uuid()) @db.Uuid
+  title String
+  body String
+  audience String
+  actorId String @map("actor_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  withdrawnAt DateTime? @map("withdrawn_at") @db.Timestamptz(6)
+  @@index([audience,expiresAt])
+  @@map("announcements")
 }

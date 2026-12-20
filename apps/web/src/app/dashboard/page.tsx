@@ -1,11 +1,13 @@
 'use client';
+import { PersonalHome, Install } from '@/components/personal-home';
+import { PermissionCode } from '@csi/shared';
 import { useAuth } from '@/components/auth-context';
 import Link from 'next/link';
 import { SingleMemberDashboardResponseSchema, type MemberDashboardData } from '@csi/shared';
 import { MemberPage, MemberStats } from '@/components/member/member-page';
 import { Badge } from '@/components/ui/badge';
 import { ButtonLink } from '@/components/ui/button';
-import {Membership} from '@/components/membership';
+import { Membership } from '@/components/membership';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/feedback';
 import { SectionHeader } from '@/components/ui/section-header';
@@ -20,22 +22,25 @@ async function loadDashboard(signal: AbortSignal) {
 }
 export default function Dashboard() {
   const { user } = useAuth();
-  if (user?.applicant)
+  if (user?.applicant || (user && !user.permissions.includes(PermissionCode.SELF_DASHBOARD)))
     return (
-      <main className="mx-auto max-w-2xl space-y-6 px-5 py-16">
-        <Badge>Application pending</Badge>
+      <section key={user.id} className="mx-auto max-w-2xl space-y-6 px-5 py-16">
+        <Badge>{user.applicant ? 'Applicant' : 'My account'}</Badge>
         <h1 className="font-display text-3xl font-bold">Welcome, {user.full_name}</h1>
-        <Membership applicant name={user.full_name}/>
+        <Membership applicant={user.applicant} name={user.full_name} />
         <Card className="space-y-4">
           <h2 className="font-semibold">Email verified</h2>
           <p>
-            Your digital ID will be available after payment confirmation and approval.
+            {user.applicant
+              ? 'Your digital ID will be available after payment confirmation and approval.'
+              : 'Your account and membership records remain available here.'}
           </p>
           <ButtonLink href="/account" variant="secondary">
             Account security
           </ButtonLink>
         </Card>
-      </main>
+        <Install />
+      </section>
     );
   return (
     <MemberPage dashboard title="Dashboard" load={loadDashboard}>
@@ -52,6 +57,8 @@ function Overview({ data }: { data: MemberDashboardData }) {
     past_registrations: past,
     recent_activity: activity,
   } = data;
+  const { user } = useAuth();
+  const days = Math.ceil((Date.parse(profile.valid_until) - Date.now()) / 86400000);
   const status = membershipState(profile.status, profile.valid_until);
   return (
     <>
@@ -66,9 +73,12 @@ function Overview({ data }: { data: MemberDashboardData }) {
           </p>
           <p className="text-sm">
             {status === 'expired' ? 'Expired' : 'Valid until'} {memberDate(profile.valid_until)}
+            {days > 0 && status === 'active'
+              ? ' · ' + days + (days === 1 ? ' day left' : ' days left')
+              : ''}
           </p>
         </div>
-        {status === 'active' ? (
+        {status === 'active' && user?.permissions.includes(PermissionCode.SELF_IDCARD) ? (
           <ButtonLink href="/id-card">Show member ID</ButtonLink>
         ) : status === 'pending' ? (
           <ButtonLink href="/verify-email">Verify email</ButtonLink>
@@ -76,7 +86,9 @@ function Overview({ data }: { data: MemberDashboardData }) {
           <p className="text-sm">Contact the branch to review your membership.</p>
         )}
       </Card>
-      <Membership name={profile.name}/>
+      <PersonalHome />
+      <Membership name={profile.name} />
+      <Install />
       <Link href="/account" className="inline-block font-semibold underline">
         Account security
       </Link>

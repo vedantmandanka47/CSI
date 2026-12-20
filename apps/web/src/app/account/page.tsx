@@ -1,5 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { Preferences } from '@/components/personal-home';
+import { PermissionCode } from '@csi/shared';
 import Link from 'next/link';
 import { useAuth } from '@/components/auth-context';
 import { Button } from '@/components/ui/button';
@@ -29,7 +31,10 @@ export default function AccountPage() {
       {isLoading ? (
         'Checking session…'
       ) : user ? (
-        <Settings key={user.id} />
+        <div key={user.id} className="space-y-6">
+          {user.permissions.includes(PermissionCode.SELF_DASHBOARD) && <Preferences />}
+          <Settings />
+        </div>
       ) : (
         <Link href="/login" className="underline">
           Sign in to manage your account

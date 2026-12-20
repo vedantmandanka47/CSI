@@ -52,6 +52,32 @@ function open(d: DriveWindow | null) {
   const now = new Date();
   return !!d && d.isOpen && d.opensAt <= now && now <= d.closesAt;
 }
+const eligible = {
+  enrollmentNo: true,
+  applicant: true,
+  status: true,
+  membershipExpiresAt: true,
+  roleAssignments: {
+    where: { role: { code: 'member' } },
+    select: { termStart: true, termEnd: true },
+  },
+} as const;
+function canRenew(user: {
+  enrollmentNo: string | null;
+  applicant: boolean;
+  status: string;
+  membershipExpiresAt: Date | null;
+  roleAssignments: { termStart: Date; termEnd: Date | null }[];
+}) {
+  const now = new Date();
+  return (
+    !user.applicant &&
+    user.status === 'active' &&
+    !!user.enrollmentNo &&
+    (!!user.membershipExpiresAt ||
+      user.roleAssignments.some((a) => a.termStart <= now && (!a.termEnd || a.termEnd > now)))
+  );
+}
 const drive = (tx: Tx) => tx.driveWindow.findUnique({ where: { type: 'membership' } });
 async function staff(tx: Tx, userId: string, codes: string[]) {
   const now = new Date();
@@ -132,14 +158,14 @@ export class MembershipService {
   async mine(userId: string) {
     const [d, user, items] = await this.prisma.$transaction([
       drive(this.prisma),
-      this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { enrollmentNo: true } }),
+      this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: eligible }),
       this.prisma.membershipApplication.findMany({
         where: { userId },
         orderBy: { createdAt: 'desc' },
       }),
     ]);
     const pending = items.find((a) => a.status === 'awaiting_payment');
-    const accepting = open(d) || !!d?.finishPending;
+    const accepting = !!pending?.renewal || open(d) || !!d?.finishPending;
     const upi = pending?.method === 'gpay' && accepting ? d?.upi : null;
     const qr =
       upi && pending
@@ -155,10 +181,21 @@ export class MembershipService {
             { width: 300 },
           )
         : null;
-    const methods = (await currentPolicy(this.prisma)).membership?.methods ?? 'both';
-    return { ...user, items, accepting, upi, qr, methods, plans: open(d) && d?.upi ? d.plans : [] };
+    const policy = await currentPolicy(this.prisma);
+    const methods = policy.membership?.methods ?? 'both';
+    const renewal = canRenew(user) && policy.communications?.renewals !== false;
+    return {
+      enrollmentNo: user.enrollmentNo,
+      renewal,
+      items,
+      accepting,
+      upi,
+      qr,
+      methods,
+      plans: (renewal || open(d)) && d?.upi ? d.plans : [],
+    };
   }
-  apply(userId: string, body: unknown) {
+  apply(userId: string, body: unknown, renewal = false) {
     const input = plan
       .extend({
         method,
@@ -171,14 +208,18 @@ export class MembershipService {
       .parse(body);
     return this.write(async (tx) => {
       const d = await drive(tx);
-      if (!open(d) || !d?.upi) throw new ForbiddenException('Applications are closed.');
-      const methods = (await currentPolicy(tx)).membership?.methods ?? 'both';
+      if ((!renewal && !open(d)) || !d?.upi)
+        throw new ForbiddenException('Applications are closed.');
+      const policy = await currentPolicy(tx);
+      if (renewal && policy.communications?.renewals === false)
+        throw new ForbiddenException('Renewals paused.');
+      const methods = policy.membership?.methods ?? 'both';
       if (methods !== 'both' && methods !== input.method)
         throw new ConflictException('Select a currently enabled payment method.');
       if (!terms.parse(d).plans.some((p) => p.years === input.years && p.paise === input.paise))
         throw new ConflictException('Fees changed. Refresh to select a current fee.');
-      const user = await tx.user.findUniqueOrThrow({ where: { id: userId } });
-      if (!user.applicant || user.status !== 'active')
+      const user = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: eligible });
+      if (renewal ? !canRenew(user) : !user.applicant || user.status !== 'active')
         throw new ForbiddenException('Verified applicants only.');
       if (!user.enrollmentNo) {
         if (!input.enrollment) throw new BadRequestException('Enrollment number required.');
@@ -189,15 +230,22 @@ export class MembershipService {
       }
       const { years, paise, method } = input;
       const item = await tx.membershipApplication.create({
-        data: { userId, years, paise, method },
+        data: { userId, years, paise, method, renewal },
       });
-      await audit(tx, userId, 'applicant', item.id, 'apply', {
-        years,
-        paise,
-        method,
-        opensAt: d.opensAt.toISOString(),
-        closesAt: d.closesAt.toISOString(),
-      });
+      await audit(
+        tx,
+        userId,
+        renewal ? 'member' : 'applicant',
+        item.id,
+        renewal ? 'renew' : 'apply',
+        {
+          years,
+          paise,
+          method,
+          opensAt: d.opensAt.toISOString(),
+          closesAt: d.closesAt.toISOString(),
+        },
+      );
       return item;
     });
   }
@@ -258,7 +306,7 @@ export class MembershipService {
           if (item.reference === input.reference) return item;
           if (status !== 'awaiting_payment') throw conflict();
           const d = await drive(tx);
-          if (!open(d) && !d?.finishPending) throw conflict();
+          if (!item.renewal && !open(d) && !d?.finishPending) throw conflict();
           data = { status: 'paid', receivedAt: now, reference: input.reference };
           break;
         }
@@ -292,8 +340,35 @@ export class MembershipService {
           const first = input.kind === 'approve';
           if (!userId || status !== (first ? 'paid' : 'approved')) throw conflict();
           if (end <= now) throw new BadRequestException('Choose an unexpired date.');
+          if (!first) {
+            const latest = await tx.membershipApplication.findFirst({
+              where: { userId, status: 'approved' },
+              orderBy: { decidedAt: 'desc' },
+            });
+            if (latest?.id !== item.id) throw conflict();
+          }
+          if (first && item.renewal) {
+            const owner = await tx.user.findUniqueOrThrow({
+              where: { id: userId },
+              select: eligible,
+            });
+            const prior =
+              owner.membershipExpiresAt ??
+              owner.roleAssignments.find((a) => a.termStart <= now)?.termEnd;
+            if (prior && end <= prior)
+              throw new BadRequestException('Renewal must extend the current expiry.');
+            await tx.roleAssignment.updateMany({
+              where: {
+                userId,
+                role: { code: 'member' },
+                termStart: { lte: now },
+                OR: [{ termEnd: null }, { termEnd: { gt: now } }],
+              },
+              data: { termEnd: now },
+            });
+          }
           const updated = await tx.user.updateMany({
-            where: { id: userId, applicant: first, status: 'active' },
+            where: { id: userId, applicant: first && !item.renewal, status: 'active' },
             data: { applicant: false, membershipExpiresAt: end },
           });
           if (updated.count !== 1) throw conflict();

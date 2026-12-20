@@ -25,12 +25,17 @@ export const editablePermissions = [
 ] as const;
 const uuid = z.string().uuid();
 const subject = z.union([uuid, z.enum(policyRoles)]);
+const communications = z
+  .object({ vpPublish: z.boolean(), email: z.boolean(), feed: z.boolean(), renewals: z.boolean() })
+  .strict();
+export const defaultCommunications = { vpPublish: true, email: true, feed: true, renewals: true };
 export const accessPolicySchema = z
   .object({
     membership: z
       .object({ methods: z.enum(['both', 'cash', 'gpay']), invites: z.boolean() })
       .strict()
       .optional(),
+    communications: communications.optional(),
     rules: z
       .array(
         z.object({ subject, permission: z.enum(editablePermissions), allow: z.boolean() }).strict(),
@@ -43,6 +48,7 @@ export const accessPolicySchema = z
 export type AccessPolicy = z.infer<typeof accessPolicySchema>;
 export const defaultAccess: AccessPolicy = { rules: [], uploadsOff: [], hiddenCommittees: [] };
 export const changeSchema = z.discriminatedUnion('kind', [
+  communications.extend({ kind: z.literal('communications') }),
   z
     .object({
       kind: z.literal('membership'),

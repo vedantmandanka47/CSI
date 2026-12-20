@@ -1,3 +1,4 @@
+import { HomeService } from '../../apps/api/src/modules/dashboard/home.js';
 import { AuthorityService } from '../../apps/api/src/modules/admin/authority.service.js';
 import { MembershipService } from '../../apps/api/src/modules/admin/membership.service.js';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -359,7 +360,12 @@ describe('Auth & Session Subsystem (E2E) (ARCH-05, ARCH-14, SEC-04, SEC-05, SEC-
         .post('/api/auth/' + path)
         .set('Cookie', cookies)
         .set('X-CSRF-Token', csrfToken);
-    for (const path of ['/api/me/dashboard', '/api/me/id-card', '/api/me/passport']) {
+    for (const path of [
+      '/api/me/home',
+      '/api/me/dashboard',
+      '/api/me/id-card',
+      '/api/me/passport',
+    ]) {
       await request(server).get(path).set('Cookie', cookies).expect(403);
     }
     await request(server).get('/api/membership/mine').set('Cookie', cookies).expect(200);
@@ -599,6 +605,165 @@ describe('Auth & Session Subsystem (E2E) (ARCH-05, ARCH-14, SEC-04, SEC-05, SEC-
     expect((await service.mine(other.id)).items).toHaveLength(2);
   }, 20000);
 
+  it('renews without an open drive and keeps previous receipts and membership until approval', async () => {
+    const service = app.get(MembershipService);
+    const member = await prisma.user.findUniqueOrThrow({ where: { email: 'new@example.org' } });
+    const officer = await prisma.user.findUniqueOrThrow({
+      where: { email: 'president@example.org' },
+    });
+    await prisma.driveWindow.update({
+      where: { type: 'membership' },
+      data: { isOpen: false, finishPending: false },
+    });
+    const plan = { paise: 15050, years: 2, method: 'cash' };
+    await expect(service.apply(member.id, plan)).rejects.toThrow();
+    const request = await service.apply(member.id, plan, true);
+    expect((await service.mine(member.id)).accepting).toBe(true);
+    await expect(service.apply(member.id, plan, true)).rejects.toThrow();
+    await service.action(officer.id, request.id, { kind: 'confirm', reference: 'renew-1' });
+    await expect(
+      service.action(officer.id, request.id, { kind: 'approve', expiry: '2099-01-01' }),
+    ).rejects.toThrow();
+    const approve = () =>
+      service.action(officer.id, request.id, { kind: 'approve', expiry: '2101-06-01' });
+    await Promise.all([approve(), approve()]);
+    expect(await service.ledger(officer.id)).toMatchObject({ available: 30100, reserved: 0 });
+    const history = await service.mine(member.id);
+    expect(history.items).toHaveLength(2);
+    expect(history.items[0]?.renewal).toBe(true);
+    await expect(
+      service.action(officer.id, history.items[1]!.id, {
+        kind: 'correct',
+        expiry: '2099-02-01',
+        reason: 'Old receipt',
+      }),
+    ).rejects.toThrow();
+    await prisma.driveWindow.update({
+      where: { type: 'membership' },
+      data: { isOpen: true, finishPending: true },
+    });
+  });
+  it('keeps interviews private across role changes, withdrawal, expiry and notification preferences', async () => {
+    const home = app.get(HomeService);
+    const president = await prisma.user.findUniqueOrThrow({
+      where: { email: 'president@example.org' },
+    });
+    async function person(code: string) {
+      const role = await prisma.role.upsert({
+        where: { code },
+        update: {},
+        create: { code, name: code, description: code },
+      });
+      const u = await prisma.user.create({
+        data: {
+          name: code,
+          email: code + '@example.org',
+          passwordHash: president.passwordHash,
+          status: 'active',
+          roleAssignments: { create: { roleId: role.id } },
+        },
+      });
+      return u.id;
+    }
+    const head = await person('core'),
+      executive = await person('subcore'),
+      vp = await person('vp');
+    const team = await prisma.committee.create({
+      data: { name: 'Review committee', code: 'review-p4', description: 'Team' },
+    });
+    await prisma.roleAssignment.updateMany({
+      where: { userId: { in: [head, executive] } },
+      data: { committeeId: team.id },
+    });
+    const task = await prisma.task.create({
+      data: {
+        title: 'Review banner',
+        status: 'review',
+        committeeId: team.id,
+        assignedToId: executive,
+        createdById: vp,
+      },
+    });
+    expect((await home.read(head)).reviews.map((t) => t.id)).toEqual([task.id]);
+    expect((await home.read(executive)).reviews).toHaveLength(0);
+    expect((await home.read(executive)).tasks.map((t) => t.id)).toEqual([task.id]);
+    expect((await home.read(vp)).reviews.map((t) => t.id)).toContain(task.id);
+    await prisma.task.delete({ where: { id: task.id } });
+    await prisma.committee.delete({ where: { id: team.id } });
+    const body = {
+      title: 'Head interview',
+      body: 'Private invitation',
+      audience: 'core',
+      expiresAt: new Date(Date.now() + 3600000).toISOString(),
+    };
+    await expect(home.change(head, body)).rejects.toThrow();
+    await expect(
+      home.change(vp, { ...body, expiresAt: '2000-01-01T00:00:00.000Z' }),
+    ).rejects.toThrow();
+    emailService.clearSentEmails();
+    const result = await home.change(vp, body);
+    if (!('id' in result)) throw Error('Expected notice');
+    expect(emailService.getLastSentEmail()?.to).toBe('core@example.org');
+    expect(emailService.getLastSentEmail()?.text).not.toContain(body.body);
+    expect((await home.read(head)).notices).toHaveLength(1);
+    expect((await home.read(executive)).notices).toHaveLength(0);
+    expect((await home.read(executive)).managed).toHaveLength(0);
+    await home.preferences(executive, { email: false, feed: false });
+    emailService.clearSentEmails();
+    await home.change(president.id, { ...body, title: 'Executive interview', audience: 'subcore' });
+    expect(emailService.getLastSentEmail()).toBeUndefined();
+    expect(await home.read(executive)).toMatchObject({
+      feed: false,
+      email: false,
+      notices: [{ title: 'Executive interview' }],
+    });
+    await prisma.roleAssignment.updateMany({
+      where: { userId: head },
+      data: { termEnd: new Date(Date.now() - 500) },
+    });
+    expect((await home.read(head)).notices).toHaveLength(0);
+    await home.change(president.id, null, result.id);
+    expect((await home.read(vp)).managed).toHaveLength(1);
+    await prisma.announcement.create({
+      data: {
+        actorId: president.id,
+        title: 'Expired',
+        body: 'Archived',
+        audience: 'subcore',
+        createdAt: new Date(Date.now() - 10000),
+        expiresAt: new Date(Date.now() - 1000),
+      },
+    });
+    expect((await home.read(executive)).notices.map((n) => n.title)).toEqual([
+      'Executive interview',
+    ]);
+    const settings = app.get(AuthorityService);
+    const prior =
+      (await prisma.accessRevision.findFirst({ orderBy: { version: 'desc' } }))?.version ?? 0;
+    async function applySetting(change: unknown) {
+      const version =
+        (await prisma.accessRevision.findFirst({ orderBy: { version: 'desc' } }))?.version ?? 0;
+      const batch = { version, changes: [change], reason: 'Check dashboard access' };
+      const preview = await settings.batch(president.id, batch);
+      if (!('digest' in preview)) throw Error('Expected preview');
+      await settings.batch(president.id, batch, preview.digest);
+    }
+    await applySetting({
+      kind: 'communications',
+      vpPublish: false,
+      feed: false,
+      email: false,
+      renewals: false,
+    });
+    await expect(home.change(vp, body)).rejects.toThrow();
+    expect((await home.read(vp)).canPublish).toBe(false);
+    const member = await prisma.user.findUniqueOrThrow({ where: { email: 'new@example.org' } });
+    await expect(
+      app.get(MembershipService).apply(member.id, { years: 2, paise: 15050, method: 'cash' }, true),
+    ).rejects.toThrow();
+    await applySetting({ kind: 'restore', version: prior });
+    expect((await home.read(vp)).canPublish).toBe(true);
+  });
   it('7. GET /api/auth/me rejects unauthenticated request with 401 UNAUTHENTICATED', async () => {
     const res = await request(app.getHttpServer()).get('/api/auth/me').expect(401);
 

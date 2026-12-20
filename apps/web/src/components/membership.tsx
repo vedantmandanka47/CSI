@@ -11,6 +11,7 @@ import { apiClient } from '@/lib/api-client';
 export type Plan = { years: number; paise: number };
 export type Purchase = Plan & {
   id: string;
+  renewal?: boolean;
   method: string;
   status: string;
   reference: string | null;
@@ -24,6 +25,7 @@ export type Purchase = Plan & {
   user?: { name: string; enrollmentNo: string } | null;
 };
 type Mine = {
+  renewal?: boolean;
   methods?: string;
   items: Purchase[];
   plans: Plan[];
@@ -121,6 +123,7 @@ export function Receipt({ item: a, name }: { item: Purchase; name: string }) {
   return (
     <div className="space-y-2 break-words">
       <p className="font-semibold capitalize">
+        {a.renewal ? 'Renewal · ' : ''}
         {a.status.replaceAll('_', ' ')} · {label(a)}
       </p>
       <p className="text-sm text-text-muted">
@@ -149,55 +152,80 @@ export function Receipt({ item: a, name }: { item: Purchase; name: string }) {
 export function Membership({ applicant = false, name }: { applicant?: boolean; name: string }) {
   const { data, feedback, reload } = useRecords<Mine>('/membership/mine');
   if (!data) return applicant ? feedback : null;
-  if (!applicant && !data.items.length) return null;
+  if (!applicant && !data.items.length && !data.renewal) return null;
   const canApply =
-    applicant &&
-    !data.items.some((a) => ['approved', 'paid', 'awaiting_payment'].includes(a.status));
+    (applicant || data.renewal) &&
+    !data.items.some(
+      (a) =>
+        a.status === 'paid' ||
+        a.status === 'awaiting_payment' ||
+        (applicant && a.status === 'approved'),
+    );
   return (
     <Card className="space-y-5">
-      <h2 className="text-xl font-semibold">Membership applications</h2>
+      <h2 className="text-xl font-semibold">
+        {applicant ? 'Membership applications' : 'Membership and receipts'}
+      </h2>
       {canApply &&
         (data.plans.length ? (
-          <Submit
-            path="/membership/apply"
-            label="Submit application"
-            reload={reload}
-            build={(f) => ({
-              ...data.plans[Number(f.get('plan'))],
-              method: f.get('method'),
-              enrollment: f.get('enrollment') ?? undefined,
-            })}
-          >
-            {data.enrollmentNo ? (
-              <p>Enrollment · {data.enrollmentNo}</p>
-            ) : (
-              <Input
-                id="enrollment"
-                name="enrollment"
-                label="Enrollment number"
-                pattern="[a-zA-Z0-9]{6,20}"
-                required
-              />
-            )}
-            <Select id="plan" label="Membership duration and fee" name="plan">
-              {data.plans.map((p, i) => (
-                <option key={p.years} value={i}>
-                  {label(p)}
-                </option>
-              ))}
-            </Select>
-            <Method id="method" methods={data.methods} />
-            <p className="text-sm">
-              Payment instructions appear after submission. The Treasurer confirms your payment
-              before leadership reviews your application.
-            </p>
-          </Submit>
+          <details open={applicant} className="space-y-4">
+            <summary className="cursor-pointer font-semibold text-primary">
+              {applicant ? 'Choose a membership plan' : 'Renew membership'}
+            </summary>
+            <Submit
+              path={applicant ? '/membership/apply' : '/membership/renew'}
+              label={applicant ? 'Submit application' : 'Request renewal'}
+              reload={reload}
+              build={(f) => ({
+                ...data.plans[Number(f.get('plan'))],
+                method: f.get('method'),
+                enrollment: f.get('enrollment') ?? undefined,
+              })}
+            >
+              {data.enrollmentNo ? (
+                <p>Enrollment · {data.enrollmentNo}</p>
+              ) : (
+                <Input
+                  id="enrollment"
+                  name="enrollment"
+                  label="Enrollment number"
+                  pattern="[a-zA-Z0-9]{6,20}"
+                  required
+                />
+              )}
+              <Select id="plan" label="Membership duration and fee" name="plan">
+                {data.plans.map((p, i) => (
+                  <option key={p.years} value={i}>
+                    {label(p)}
+                  </option>
+                ))}
+              </Select>
+              <Method id="method" methods={data.methods} />
+              <p className="text-sm">
+                Payment instructions appear after submission. The Treasurer confirms your payment
+                before leadership reviews your application.
+              </p>
+            </Submit>
+          </details>
         ) : (
-          <Notice>Applications are closed.</Notice>
+          <Notice>
+            {applicant ? 'Applications are closed.' : 'Contact leadership for renewal fees.'}
+          </Notice>
         ))}
       {data.items.map((a) => (
         <section className="space-y-3 border-t border-border pt-4" key={a.id}>
           <Receipt item={a} name={name} />
+          {a.status === 'paid' && (
+            <Notice>
+              Payment confirmed. The President or Vice President reviews your application next.
+            </Notice>
+          )}
+          {a.status === 'awaiting_payment' && data.accepting && (
+            <p>
+              The Treasurer will match your payment. If you have already paid, keep your reference
+              and do not pay twice.
+            </p>
+          )}
           {a.status === 'awaiting_payment' &&
             (!data.accepting ? (
               <Notice>
@@ -222,7 +250,8 @@ export function Membership({ applicant = false, name }: { applicant?: boolean; n
           )}
         </section>
       ))}
-      {applicant && (
+      {(applicant ||
+        data.items.some((a) => ['paid', 'awaiting_payment', 'refund_due'].includes(a.status))) && (
         <Button variant="secondary" onClick={() => window.location.reload()}>
           Refresh status
         </Button>

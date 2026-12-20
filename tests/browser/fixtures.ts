@@ -5,7 +5,18 @@ export { expect };
 export const email = 'student@example.test';
 export const password = 'ExampleOnly1!';
 export const code = '0123456789ABCDEF';
-type Role = 'applicant' | 'guest' | 'member' | 'committee' | 'president' | 'vp';
+type Role =
+  | 'faculty'
+  | 'mentor'
+  | 'treasurer'
+  | 'core'
+  | 'subcore'
+  | 'applicant'
+  | 'guest'
+  | 'member'
+  | 'committee'
+  | 'president'
+  | 'vp';
 type State = {
   role: Role;
   full: boolean;
@@ -81,6 +92,15 @@ export const test = base.extend<{ api: State }>({
         if (method === 'POST' && req.headers()['x-csrf-token'] !== 'fixture')
           return fail(403, 'Missing CSRF token');
         switch (key) {
+          case 'GET /me/home':
+            return reply({
+              notices: [],
+              tasks: [],
+              managed: [],
+              canPublish: api.role === 'president',
+              feed: true,
+              email: true,
+            });
           case 'GET /membership/mine':
             return reply({
               plans: [{ years: 2, paise: 15000 }],

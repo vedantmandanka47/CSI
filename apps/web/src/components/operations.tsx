@@ -52,6 +52,7 @@ export function OperationsPage({
 export function useRecords<T>(path: string, delay = 0) {
   const [record, setRecord] = useState<{ path: string; data?: T; error?: ApiError }>();
   const [revision, setRevision] = useState(0);
+  const refresh = useCallback(() => setRevision((n) => n + 1), []);
   const reload = useCallback(() => {
     setRecord(undefined);
     setRevision((n) => n + 1);
@@ -92,7 +93,7 @@ export function useRecords<T>(path: string, delay = 0) {
   ) : !result ? (
     <p role="status">Loading…</p>
   ) : null;
-  return { data: result?.data, error: result?.error, feedback, reload };
+  return { data: result?.data, error: result?.error, feedback, reload, refresh };
 }
 
 export function useAction() {

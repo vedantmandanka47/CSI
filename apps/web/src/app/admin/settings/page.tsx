@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import {
+  defaultCommunications,
   appointmentRoles,
   policyRoles,
   editablePermissions,
@@ -54,6 +55,7 @@ const title = (role: string) => titles[role] ?? role.charAt(0).toUpperCase() + r
 const sections = [
   'Appointments',
   'Membership',
+  'Communications',
   'Permissions',
   'Committees',
   'Bulk changes',
@@ -202,6 +204,48 @@ function Editor() {
                   onChange={(e) => setReason(e.target.value)}
                   hint="Use at least three characters. This is recorded in the revision history."
                 />
+              )}
+              {section === 'Communications' && (
+                <form
+                  className="space-y-4"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const f = new FormData(e.currentTarget);
+                    void preview([
+                      {
+                        kind: 'communications',
+                        email: f.has('email'),
+                        feed: f.has('feed'),
+                        vpPublish: f.has('vpPublish'),
+                        renewals: f.has('renewals'),
+                      },
+                    ]);
+                  }}
+                >
+                  <p>
+                    All options start enabled. Personal notification choices take priority over
+                    defaults. Account and membership notices always stay on. Pausing new renewals
+                    lets existing requests finish.
+                  </p>
+                  {(['email', 'feed', 'vpPublish', 'renewals'] as const).map((key) => (
+                    <label key={key} className="block">
+                      <input
+                        type="checkbox"
+                        name={key}
+                        defaultChecked={(policy.communications ?? defaultCommunications)[key]}
+                      />{' '}
+                      {
+                        {
+                          email: 'Announcement emails by default',
+                          feed: 'Show announcements on Home by default',
+                          vpPublish: 'Allow VP to publish and withdraw announcements',
+                          renewals: 'Allow members to request renewals',
+                        }[key]
+                      }
+                    </label>
+                  ))}
+                  <Button type="submit">Preview changes</Button>
+                </form>
               )}
               {section === 'Membership' && (
                 <>

@@ -20,6 +20,9 @@ export class MembershipController {
   @Post('apply') apply(@ReqUser() user: CurrentUser, @Body() body: unknown) {
     return this.service.apply(user.id, body);
   }
+  @Post('renew') renew(@ReqUser() user: CurrentUser, @Body() body: unknown) {
+    return this.service.apply(user.id, body, true);
+  }
   @Get('ledger') ledger(@ReqUser() user: CurrentUser) {
     return this.service.ledger(user.id);
   }

@@ -84,7 +84,7 @@ test('applicants can manage recovery and sessions without member records', async
 }) => {
   api.role = 'applicant';
   await page.goto('/dashboard');
-  await expect(page.getByText('Application pending')).toBeVisible();
+  await expect(page.getByText('Applicant',{exact:true})).toBeVisible();
   expect(api.calls).not.toContain('GET /me/dashboard');
   await expect(page.getByText('Show member ID')).toHaveCount(0);
   await expect(page.locator('a[href="/id-card"], a[href="/passport"]')).toHaveCount(0);
