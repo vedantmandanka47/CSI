@@ -58,6 +58,7 @@ const sections = [
   'Membership',
   'Communications',
   'Committee work',
+  'Finance',
   'Lifecycle',
   'Permissions',
   'Committees',
@@ -274,6 +275,32 @@ function Editor() {
                     />{' '}
                     Retain the audit identifier for one calendar month after deletion
                   </label>
+                  <Button type="submit">Preview changes</Button>
+                </form>
+              )}
+              {section === 'Finance' && (
+                <form
+                  key={version}
+                  className="space-y-4"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void preview([
+                      { kind: 'finance', carryForward: new FormData(e.currentTarget).has('carry') },
+                    ]);
+                  }}
+                >
+                  <label>
+                    <input
+                      type="checkbox"
+                      name="carry"
+                      defaultChecked={policy.carryForward ?? true}
+                    />{' '}
+                    Carry available funds into the next financial period
+                  </label>
+                  <p>
+                    Applies at the next close. Reserved payments remain separate and all prior
+                    statements stay available.
+                  </p>
                   <Button type="submit">Preview changes</Button>
                 </form>
               )}

@@ -194,6 +194,51 @@ export const test = base.extend<{ api: State }>({
           case 'POST /auth/logout':
             api.role = 'guest';
             return reply({});
+          case 'GET /finance': {
+            const access = {
+              detail: api.role !== 'mentor',
+              president: api.role === 'president',
+              review: api.role === 'vp' || api.role === 'president',
+              submit: api.role === 'treasurer',
+            };
+            const summary = {
+              opening: 0,
+              available: 125000,
+              reserved: 20000,
+              refunded: 0,
+              income: 25000,
+              membership: 100000,
+              pledged: 50000,
+              received: 0,
+              expenses: 0,
+              adjustments: 0,
+            };
+            if (!access.detail) return reply({ access, summary });
+            return reply({
+              access,
+              summary,
+              carry: true,
+              periods: [],
+              fees: [],
+              events: [{ id, title: 'Lab', startsAt: event.starts_at, budget: 4000, spent: 0 }],
+              entries: [
+                {
+                  id,
+                  description: 'Supplies',
+                  kind: 'expense',
+                  eventId: id,
+                  paise: 5000,
+                  adjusted: 5000,
+                  overrun: 1000,
+                  state: 'overrun',
+                  createdAt: event.starts_at,
+                  mime: 'image/png',
+                },
+              ],
+            });
+          }
+          case 'POST /finance':
+            return reply({ state: 'submitted' });
           case 'GET /event-planning':
             return reply({
               rights: {

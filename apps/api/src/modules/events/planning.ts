@@ -204,7 +204,26 @@ export class PlanningController {
       select: { venueId: true, startsAt: true, endsAt: true },
       orderBy: { startsAt: 'asc' },
     });
-    return { rights: r, venues, calendar, plans };
+    const budgets = r.lead
+      ? await this.db.financeEntry.findMany({
+          where: {
+            eventId: { in: plans.flatMap((p) => p.events.map((e) => e.id)) },
+            kind: 'budget',
+            state: { in: ['pending', 'approved'] },
+          },
+          select: { eventId: true, paise: true, state: true, description: true },
+          orderBy: { createdAt: 'desc' },
+        })
+      : [];
+    return {
+      rights: r,
+      venues,
+      calendar,
+      plans: plans.map((p) => ({
+        ...p,
+        events: p.events.map((e) => ({ ...e, budget: budgets.find((b) => b.eventId === e.id) })),
+      })),
+    };
   }
   @Post() async act(@ReqUser() user: CurrentUser, @Body() raw: unknown) {
     const parsed = command.safeParse(raw);

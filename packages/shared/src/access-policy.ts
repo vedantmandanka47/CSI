@@ -59,6 +59,7 @@ export const accessPolicySchema = z
       .object({ methods: z.enum(['both', 'cash', 'gpay']), invites: z.boolean() })
       .strict()
       .optional(),
+    carryForward: z.boolean().optional(),
     communications: communications.optional(),
     lifecycle: lifecycle.optional(),
     work: z.array(workRule).max(200).optional(),
@@ -74,6 +75,7 @@ export const accessPolicySchema = z
 export type AccessPolicy = z.infer<typeof accessPolicySchema>;
 export const defaultAccess: AccessPolicy = { rules: [], uploadsOff: [], hiddenCommittees: [] };
 export const changeSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('finance'), carryForward: z.boolean() }).strict(),
   workRule.extend({ kind: z.literal('work') }),
   lifecycle.extend({ kind: z.literal('lifecycle') }),
   communications.extend({ kind: z.literal('communications') }),

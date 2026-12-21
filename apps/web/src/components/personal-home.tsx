@@ -172,7 +172,7 @@ export function PersonalHome() {
               'Ready for approval': data.decisions,
               'Awaiting payment': data.payments,
               'Refunds due': data.refunds,
-              Available: money(data.available),
+              'Approved fees': money(data.available),
               Reserved: data.reserved !== undefined ? money(data.reserved) : undefined,
               'Membership drive':
                 data.driveOpen === undefined ? undefined : data.driveOpen ? 'Open' : 'Closed',
@@ -210,6 +210,9 @@ export function PersonalHome() {
         <Link href="/dashboard">Home</Link>
         {work && <a href="#work">My work</a>}
         <Link href="/events">Events</Link>
+        {user?.roles.some((role) =>
+          ['president', 'vp', 'treasurer', 'faculty', 'mentor'].includes(role),
+        ) && <Link href="/admin/finance">Branch finances</Link>}
         {user?.roles.some((role) => ['core', 'president', 'faculty', 'vp'].includes(role)) && (
           <Link href="/admin/event-planning">Event planning</Link>
         )}

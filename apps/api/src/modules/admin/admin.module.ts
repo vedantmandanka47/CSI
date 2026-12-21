@@ -1,3 +1,4 @@
+import {FinanceController} from './finance.js';
 import {MembershipController} from './membership.controller.js';
 import {MembershipService} from './membership.service.js';
 import {AuthorityService} from './authority.service.js';
@@ -11,7 +12,7 @@ import { PrismaModule } from '../../infra/prisma/prisma.module.js';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [MembershipController, AuthorityController, DrivesController, MembersController],
+  controllers: [FinanceController, MembershipController, AuthorityController, DrivesController, MembersController],
   providers: [MembershipService, AuthorityService, DriveWindowsService, MemberAdminService],
   exports: [DriveWindowsService, MemberAdminService],
 })

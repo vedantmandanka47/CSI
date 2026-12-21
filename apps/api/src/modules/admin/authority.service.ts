@@ -159,6 +159,16 @@ export class AuthorityService {
               );
               break;
             }
+            case 'finance': {
+              unique('finance');
+              policy.carryForward = item.carryForward;
+              descriptions.push(
+                item.carryForward
+                  ? 'Carry the closing balance into the next period.'
+                  : 'Start the next period at zero. Keep the closing statement.',
+              );
+              break;
+            }
             case 'work': {
               unique('work:' + item.id);
               const c = await tx.committee.findUnique({ where: { id: item.id } });

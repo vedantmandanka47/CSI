@@ -18,6 +18,10 @@ The web platform for the **Computer Society of India Student Branch** at G H Pat
 
 The API checks permissions and committee tenure. Available actions depend on the signed-in user's assignments.
 
+### Branch finances
+
+Open [Branch finances](docs/V1_FINANCE.md) from the dashboard for event budgets, sponsor commitments, receipt review, adjustments and annual statements. The membership payments page shows fee totals. The finance page shows what the branch can spend.
+
 ### Event calendar
 
 Use [Event planning](docs/V1_EVENTS.md) from the dashboard to propose events, review recurring dates and publish confirmed bookings. Registration for new events happens on the organizer’s external site.

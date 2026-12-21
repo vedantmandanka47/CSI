@@ -1,3 +1,7 @@
+import { randomUUID } from 'node:crypto';
+import { unzipSync, strFromU8 } from 'fflate';
+import { PDFDocument, PDFRawStream } from 'pdf-lib';
+import { inflateSync } from 'node:zlib';
 import { Lifecycle } from '../../apps/api/src/modules/maintenance/lifecycle.js';
 import { EmailService } from '../../apps/api/src/infra/email/email.service.js';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -36,6 +40,7 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
   let techMemberCookie: string;
   let logisticsMemberCookie: string;
   let presidentCookie: string;
+  let treasurerCookie: string, mentorCookie: string;
   let advisorCookie: string, vpCookie: string;
   let standardMemberCookie: string;
 
@@ -206,6 +211,8 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
     };
     advisorCookie = await appoint('faculty');
     vpCookie = await appoint('vp');
+    treasurerCookie = await appoint('treasurer');
+    mentorCookie = await appoint('mentor');
 
     const standardMember = await createUserSession('member@gcet.edu.in', 'Regular Member', [
       { roleId: memberRole.id },
@@ -458,6 +465,132 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
     } finally {
       spy.mockRestore();
     }
+  });
+  it('reconciles budgets, sponsor payments, extra approval, corrections and closing statements', async () => {
+    const server = app.getHttpServer(),
+      url = '/api/finance';
+    const read = (cookie = treasurerCookie, path = '') =>
+      request(server)
+        .get(url + path)
+        .set('Cookie', cookie);
+    const post = (data: object, cookie = treasurerCookie) =>
+      request(server)
+        .post(url)
+        .set('Cookie', [cookie, csrfCookie])
+        .set('X-CSRF-Token', csrfToken)
+        .send(data);
+    const review = (id: string, step = 'approve', extra = {}, cookie = vpCookie) =>
+      post({ action: 'review', id, step, ...extra }, cookie);
+    const initial = (await read().expect(200)).body;
+    const eventId = (
+      await prisma.event.findFirstOrThrow({
+        where: { title: 'Recurring workshop', state: 'draft' },
+      })
+    ).id;
+    const submit = async (kind: string, paise: number, more = {}) => {
+      const id = randomUUID(),
+        cmd = { action: 'submit', id, kind, paise, description: 'Workshop finance', ...more };
+      await post(cmd).expect(201);
+      await post(cmd).expect(409);
+      return id;
+    };
+    const summary = async () => (await read().expect(200)).body.summary;
+    await read(techLeadCookie).expect(403);
+    const base = {
+      action: 'submit',
+      kind: 'budget',
+      eventId,
+      id: randomUUID(),
+      paise: 4000,
+      description: 'Supplies',
+    };
+    await post(base, advisorCookie).expect(403);
+    await post(base, presidentCookie).expect(403);
+    await post({ ...base, kind: 'expense' }).expect(400);
+    const budget = await submit('budget', 4000, { eventId });
+    await review(budget, 'approve', {}, treasurerCookie).expect(403);
+    await review(budget).expect(201);
+    await review(budget).expect(409);
+    const pledge = await submit('pledge', 20000, { eventId });
+    await review(pledge).expect(201);
+    const start = initial.summary.available;
+    expect((await summary()).available).toBe(start);
+    const money = await submit('receipt', 15000, { originalId: pledge });
+    expect((await summary()).available).toBe(start);
+    await review(money).expect(201);
+    const excess = await submit('receipt', 6000, { originalId: pledge });
+    await review(excess).expect(400);
+    await review(excess, 'reject', { reason: 'Above pledge' }).expect(201);
+    const file = Buffer.from('%PDF-1.4 test receipt').toString('base64');
+    const blocked = await submit('expense', start + 15001, { eventId, file });
+    await review(blocked).expect(409);
+    await review(blocked, 'reject', { reason: 'Insufficient available funds' }).expect(201);
+    const expense = await submit('expense', 5000, { eventId, file });
+    await read(mentorCookie, '/receipts/' + expense).expect(403);
+    await read(advisorCookie, '/receipts/' + expense).expect(200);
+    await review(expense, 'authorize', { overrun: 1000, reason: 'Too early' }).expect(409);
+    expect((await review(expense).expect(201)).body.state).toBe('overrun');
+    expect((await summary()).available).toBe(start + 15000);
+    await review(expense).expect(409);
+    await review(
+      expense,
+      'authorize',
+      { overrun: 1000, reason: 'Extra supplies' },
+      presidentCookie,
+    ).expect(201);
+    await post({ ...base, kind: 'adjustment', originalId: expense, paise: 100 }).expect(400);
+    const correction = await submit('adjustment', -300, { originalId: expense });
+    await review(correction).expect(201);
+    expect((await prisma.financeEntry.findUniqueOrThrow({ where: { id: expense } })).paise).toBe(
+      5000,
+    );
+    const total = start + 10300;
+    const mentor = (await read(mentorCookie).expect(200)).body;
+    expect(mentor.summary.available).toBe(total);
+    expect(mentor.entries).toBeUndefined();
+    expect(mentor.events).toBeUndefined();
+    await read(mentorCookie, '/report/pdf').expect(403);
+    const csv = await read(treasurerCookie, '/report/csv').expect(200);
+    expect(csv.text).toContain('"Available balance",' + (total / 100).toFixed(2));
+    const pdf = await read(treasurerCookie, '/report/pdf').expect(200);
+    const document = await PDFDocument.load(pdf.body);
+    const printed = document.context
+      .enumerateIndirectObjects()
+      .flatMap(([, obj]) =>
+        obj instanceof PDFRawStream ? [inflateSync(obj.contents).toString('latin1')] : [],
+      )
+      .join(' ');
+    const amountHex = Buffer.from((total / 100).toFixed(2))
+      .toString('hex')
+      .toUpperCase();
+    const labelHex = Buffer.from('Available balance').toString('hex').toUpperCase();
+    expect(printed).toMatch(new RegExp('<' + labelHex + '> Tj[^<]*<' + amountHex + '> Tj'));
+
+    const xlsx = await read(treasurerCookie, '/report/xlsx')
+      .buffer(true)
+      .parse((res, done) => {
+        const buffers: Buffer[] = [];
+        res.on('data', (b) => buffers.push(Buffer.from(b)));
+        res.on('end', () => done(null, Buffer.concat(buffers)));
+      })
+      .expect(200);
+    const sheet = strFromU8(unzipSync(xlsx.body)['xl/worksheets/sheet1.xml']!);
+    expect(sheet).toContain('<c r="B11"><v>' + (total / 100).toFixed(2) + '</v></c>');
+    const close = {
+      action: 'close',
+      label: 'Year ' + randomUUID(),
+      available: total,
+      previous: initial.periods[0]?.id ?? null,
+      carry: initial.carry,
+    };
+    await post(close, vpCookie).expect(403);
+    const period = await post(close, presidentCookie).expect(201);
+    await post(close, presidentCookie).expect(409);
+    expect((await summary()).opening).toBe(initial.carry ? total : 0);
+    expect((await summary()).available).toBe(initial.carry ? total : 0);
+    expect((await read(treasurerCookie, '/report/csv?period=' + period.body.id)).text).toContain(
+      '"Available balance",' + (total / 100).toFixed(2),
+    );
   });
   afterAll(async () => {
     await app.close();

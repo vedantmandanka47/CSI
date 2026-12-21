@@ -130,11 +130,14 @@ function LedgerView() {
   );
   return (
     <>
+      <ButtonLink href="/admin/finance" variant="secondary">
+        Branch finances
+      </ButtonLink>
       {message && <Notice>{message}</Notice>}
       <div className="grid gap-3 sm:grid-cols-3">
         {(['available', 'reserved', 'refunded'] as const).map((k) => (
           <Card key={k}>
-            <p className="capitalize text-text-muted">{k}</p>
+            <p className="capitalize text-text-muted">{k === 'available' ? 'Approved fees' : k}</p>
             <p className="text-2xl font-semibold">{money(data[k])}</p>
           </Card>
         ))}

@@ -27,6 +27,7 @@ type Details = {
   requestedBy: string;
 };
 type Occurrence = {
+  budget?: { paise: number; state: string; description: string };
   id: string;
   revision: number;
   slug: string;
@@ -460,6 +461,18 @@ function DatePanel({
           'Tentative hold · Private'
         )}
       </p>
+      {data.rights.lead && (
+        <Link className="block underline" href={'/admin/finance?event=' + e.id}>
+          {e.budget
+            ? 'Budget · ' +
+              e.budget.state +
+              ' · INR ' +
+              (e.budget.paise / 100).toFixed(2) +
+              ' · ' +
+              e.budget.description
+            : 'View event finances'}
+        </Link>
+      )}
       {e.confirmation && <p>Approval reference · {e.confirmation}</p>}
       {e.outreach && (
         <Notice>
