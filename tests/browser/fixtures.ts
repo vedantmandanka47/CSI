@@ -79,7 +79,13 @@ export const test = base.extend<{ api: State }>({
                   'self.dashboard',
                   'self.idcard',
                   ...(api.role === 'president'
-                    ? ['settings.edit', 'roster.manage', 'drive.toggle']
+                    ? [
+                        'settings.edit',
+                        'roster.manage',
+                        'drive.toggle',
+                        'attendance.take',
+                        'attendance.manage',
+                      ]
                     : []),
                 ],
         };
@@ -296,6 +302,34 @@ export const test = base.extend<{ api: State }>({
               url.searchParams.get('status') !== 'past';
             return reply(list(found ? [detail] : []));
           }
+          case 'GET /events/' + id + '/attendance-sessions':
+            return reply({ data: [] });
+          case 'GET /attendance/events/' + id:
+            return reply({
+              rights: {
+                manage: true,
+                review: true,
+                download: true,
+                allowed: ['name'],
+                mode: 'list',
+                revision: 1,
+              },
+              verified: 2,
+              imported: 5,
+              choices: ['name', 'email'],
+              pending: [
+                { name: 'Guest One', type: 'guest', date: event.starts_at, id, session: 'Doors' },
+              ],
+              records: [],
+            });
+          case 'POST /attendance/events/' + id:
+            return reply({
+              count: 1,
+              sample: [{ email: 'guest@example.org', enrollment: '' }],
+              digest: 'preview',
+            });
+          case 'POST /events/' + id + '/guest-pass':
+            return reply({ message: 'Sent' });
           case 'GET /events/robotics-lab':
             return reply({ data: detail });
           case 'POST /events/' + id + '/register':

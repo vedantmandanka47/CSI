@@ -415,8 +415,21 @@ export class PlanningController {
           }
         }
         const saved = await tx.event.update({ where: { id: event.id }, data: update });
-        if (data.action === 'cancel' || data.action === 'postpone')
+        if (data.action === 'cancel' || data.action === 'postpone') {
+          await tx.attendanceSession.updateMany({
+            where: { eventId: event.id },
+            data: { isOpen: false },
+          });
+          await tx.eventGuest.updateMany({
+            where: { eventId: event.id },
+            data: { passIssued: null, passHash: null, passExpires: null },
+          });
+          await tx.attendanceRoster.updateMany({
+            where: { eventId: event.id },
+            data: { identities: [], revision: { increment: 1 } },
+          });
           await queueChange(tx, event, saved);
+        }
         return audit(event.id, {
           revision: saved.revision,
           ...('reason' in data ? { reason: data.reason } : {}),

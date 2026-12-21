@@ -43,6 +43,20 @@ export const defaultLifecycle = {
   auditMonth: true,
   backupHour: 2,
 };
+const attendance = z
+  .object({
+    guestPasses: z.boolean(),
+    offlineSync: z.boolean(),
+    imports: z.boolean(),
+    exports: z.boolean(),
+  })
+  .strict();
+export const defaultAttendance = {
+  guestPasses: true,
+  offlineSync: true,
+  imports: true,
+  exports: true,
+};
 const workRule = z
   .object({
     id: uuid,
@@ -59,6 +73,7 @@ export const accessPolicySchema = z
       .object({ methods: z.enum(['both', 'cash', 'gpay']), invites: z.boolean() })
       .strict()
       .optional(),
+    attendance: attendance.optional(),
     carryForward: z.boolean().optional(),
     communications: communications.optional(),
     lifecycle: lifecycle.optional(),
@@ -75,6 +90,7 @@ export const accessPolicySchema = z
 export type AccessPolicy = z.infer<typeof accessPolicySchema>;
 export const defaultAccess: AccessPolicy = { rules: [], uploadsOff: [], hiddenCommittees: [] };
 export const changeSchema = z.discriminatedUnion('kind', [
+  attendance.extend({ kind: z.literal('attendance') }),
   z.object({ kind: z.literal('finance'), carryForward: z.boolean() }).strict(),
   workRule.extend({ kind: z.literal('work') }),
   lifecycle.extend({ kind: z.literal('lifecycle') }),

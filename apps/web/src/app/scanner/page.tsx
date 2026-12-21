@@ -151,8 +151,12 @@ function Station({ operator, manage }: { operator: string; manage: boolean }) {
       setFeedback({ error: true, message: 'Open the scanner over HTTPS for secure check-in.' });
       return;
     }
-    if (qr && !/^csi_pass\.[\w-]+\.[\w-]+$/.test(payload)) {
-      setFeedback({ error: true, message: 'Use the rotating QR code on the member ID.' });
+    if (
+      qr &&
+      !/^csi_guest\.[a-f0-9]{64}$/.test(payload) &&
+      !/^csi_pass\.[\w-]+\.[\w-]+$/.test(payload)
+    ) {
+      setFeedback({ error: true, message: 'Use a member ID or guest pass QR code.' });
       return;
     }
     const op: AttendanceSyncOperationInput = {
@@ -180,7 +184,10 @@ function Station({ operator, manage }: { operator: string; manage: boolean }) {
         if (data?.status !== AttendanceStatus.VERIFIED) {
           setFeedback({
             error: true,
-            message: 'Check-in could not be confirmed. Review attendance before retrying.',
+            message:
+              data?.status === AttendanceStatus.FLAGGED_CONFLICT
+                ? 'Registration mismatch. Saved for review.'
+                : 'Check-in could not be confirmed. Review attendance before retrying.',
           });
           return;
         }

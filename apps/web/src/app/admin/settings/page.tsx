@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import {
+  defaultAttendance,
   defaultLifecycle,
   defaultCommunications,
   appointmentRoles,
@@ -58,6 +59,7 @@ const sections = [
   'Membership',
   'Communications',
   'Committee work',
+  'Attendance',
   'Finance',
   'Lifecycle',
   'Permissions',
@@ -275,6 +277,60 @@ function Editor() {
                     />{' '}
                     Retain the audit identifier for one calendar month after deletion
                   </label>
+                  <Button type="submit">Preview changes</Button>
+                </form>
+              )}
+              {section === 'Attendance' && (
+                <form
+                  key={version}
+                  className="space-y-4"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const f = new FormData(e.currentTarget);
+                    void preview([
+                      {
+                        kind: 'attendance',
+                        guestPasses: f.has('guestPasses'),
+                        offlineSync: f.has('offlineSync'),
+                        imports: f.has('imports'),
+                        exports: f.has('exports'),
+                      },
+                    ]);
+                  }}
+                >
+                  <p>
+                    All four options start enabled. Changes apply across events and preserve
+                    recorded attendance. Disabling guest passes also blocks existing guest codes.
+                    Sync queued scans before turning off offline sync.
+                  </p>
+                  {(
+                    [
+                      ['guestPasses', 'Issue and accept guest passes'],
+                      ['offlineSync', 'Accept offline check-ins'],
+                      ['imports', 'Import registration lists'],
+                      ['exports', 'Download attendee spreadsheets'],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <label className="block" key={key}>
+                      <input
+                        type="checkbox"
+                        name={key}
+                        defaultChecked={(policy.attendance ?? defaultAttendance)[key]}
+                      />{' '}
+                      {label}
+                    </label>
+                  ))}
+                  <p>
+                    Choose the check-in method in{' '}
+                    <a className="underline" href="/admin/event-planning">
+                      Event planning
+                    </a>{' '}
+                    and allowed fields in{' '}
+                    <a className="underline" href="/admin/attendance">
+                      Attendance
+                    </a>
+                    .
+                  </p>
                   <Button type="submit">Preview changes</Button>
                 </form>
               )}

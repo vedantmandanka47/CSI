@@ -210,6 +210,10 @@ export function PersonalHome() {
         <Link href="/dashboard">Home</Link>
         {work && <a href="#work">My work</a>}
         <Link href="/events">Events</Link>
+        {(user?.permissions.includes('attendance.take') ||
+          user?.roles.some((r) => r === 'faculty' || r === 'mentor')) && (
+          <Link href="/admin/attendance">Attendance</Link>
+        )}
         {user?.roles.some((role) =>
           ['president', 'vp', 'treasurer', 'faculty', 'mentor'].includes(role),
         ) && <Link href="/admin/finance">Branch finances</Link>}

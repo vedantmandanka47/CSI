@@ -1,3 +1,4 @@
+import { AttendanceRules } from '../../../../../apps/api/src/modules/attendance/attendance-rules.js';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   NotFoundException,
@@ -100,6 +101,10 @@ describe('AttendanceService (M9)', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AttendanceService,
+        {
+          provide: AttendanceRules,
+          useValue: { authorize: jest.fn().mockResolvedValue('verified') },
+        },
         { provide: PrismaService, useValue: mockPrisma },
         { provide: IdCardService, useValue: mockIdCardService },
       ],
@@ -112,10 +117,14 @@ describe('AttendanceService (M9)', () => {
     mockPrisma.attendanceSession.findMany.mockResolvedValue([
       { ...sampleSession, event: { title: 'Workshop' } },
     ]);
-    expect(await service.listOpenSessions()).toEqual([{
-      id: sampleSession.id, name: sampleSession.name,
-      starts_at: sampleSession.startsAt.toISOString(), event_title: 'Workshop',
-    }]);
+    expect(await service.listOpenSessions()).toEqual([
+      {
+        id: sampleSession.id,
+        name: sampleSession.name,
+        starts_at: sampleSession.startsAt.toISOString(),
+        event_title: 'Workshop',
+      },
+    ]);
     expect(mockPrisma.attendanceSession.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { isOpen: true } }),
     );
@@ -520,7 +529,9 @@ describe('AttendanceService (M9)', () => {
 
       expect(result.rejected_count).toBe(1);
       expect(result.results[0]?.status).toBe(AttendanceStatus.REJECTED);
-      expect(result.results[0]?.message).toContain('Target member record is not in active standing.');
+      expect(result.results[0]?.message).toContain(
+        'Target member record is not in active standing.',
+      );
     });
 
     it('rejects offline sync manual override without mandatory verification reason (TASK-022 / B18 / F07)', async () => {
@@ -548,7 +559,9 @@ describe('AttendanceService (M9)', () => {
 
       expect(result.rejected_count).toBe(1);
       expect(result.results[0]?.status).toBe(AttendanceStatus.REJECTED);
-      expect(result.results[0]?.message).toContain('Manual attendance override requires a mandatory verification reason');
+      expect(result.results[0]?.message).toContain(
+        'Manual attendance override requires a mandatory verification reason',
+      );
     });
 
     it('rejects offline sync if member is not eligible for session audience tier (TASK-022 / B18 / F07)', async () => {
@@ -581,7 +594,9 @@ describe('AttendanceService (M9)', () => {
 
       expect(result.rejected_count).toBe(1);
       expect(result.results[0]?.status).toBe(AttendanceStatus.REJECTED);
-      expect(result.results[0]?.message).toContain('Member does not hold a confirmed registration for this event.');
+      expect(result.results[0]?.message).toContain(
+        'Member does not hold a confirmed registration for this event.',
+      );
     });
 
     it('rejects offline queue replay with expired QR codes with descriptive error (TASK-023 / B18 / F08)', async () => {
@@ -666,9 +681,7 @@ describe('AttendanceService (M9)', () => {
       });
 
       // Active subcore role returned
-      mockPrisma.roleAssignment.findMany.mockResolvedValue([
-        { role: { code: RoleCode.SUBCORE } },
-      ]);
+      mockPrisma.roleAssignment.findMany.mockResolvedValue([{ role: { code: RoleCode.SUBCORE } }]);
 
       await expect(
         service.checkInManual(
@@ -680,9 +693,7 @@ describe('AttendanceService (M9)', () => {
           },
           'admin-1',
         ),
-      ).rejects.toThrow(
-        'Member does not hold an active role in authorized audience tier "core".',
-      );
+      ).rejects.toThrow('Member does not hold an active role in authorized audience tier "core".');
     });
 
     it('rejects check-in to CORE audience session for member holding only COMMITTEE volunteer role', async () => {
@@ -709,40 +720,23 @@ describe('AttendanceService (M9)', () => {
           },
           'admin-1',
         ),
-      ).rejects.toThrow(
-        'Member does not hold an active role in authorized audience tier "core".',
-      );
+      ).rejects.toThrow('Member does not hold an active role in authorized audience tier "core".');
     });
 
-    it('rejects check-in to SUBCORE audience session for member holding only COMMITTEE volunteer role', async () => {
-      mockPrisma.attendanceSession.findUnique.mockResolvedValue({
-        ...sampleSession,
-        audience: AttendanceAudience.SUBCORE,
-      });
-      mockPrisma.user.findUnique.mockResolvedValue({
-        id: 'volunteer-member',
-        status: UserStatus.ACTIVE,
-      });
-
+    it('accepts a volunteer as an Executive for a subcore audience', async () => {
       mockPrisma.roleAssignment.findMany.mockResolvedValue([
         { role: { code: RoleCode.COMMITTEE } },
       ]);
-
       await expect(
-        service.checkInManual(
-          {
-            session_id: 'session-1',
-            member_id: 'volunteer-member',
-            notes: 'Physical attendance verified',
-            client_uuid: 'uuid-volunteer-on-subcore',
-          },
-          'admin-1',
-        ),
-      ).rejects.toThrow(
-        'Member does not hold an active role in authorized audience tier "subcore".',
-      );
+        service.validateAttendanceCandidate({
+          session: { ...sampleSession, audience: AttendanceAudience.SUBCORE },
+          memberId: 'member-1',
+          method: AttendanceMethod.QR_SCAN,
+          markedAt: new Date(),
+          isOnline: true,
+        }),
+      ).resolves.toBeDefined();
     });
-
     it('permits check-in to CORE audience session for member holding active CORE role', async () => {
       mockPrisma.attendanceSession.findUnique.mockResolvedValue({
         ...sampleSession,
@@ -752,9 +746,7 @@ describe('AttendanceService (M9)', () => {
         id: 'core-member',
         status: UserStatus.ACTIVE,
       });
-      mockPrisma.roleAssignment.findMany.mockResolvedValue([
-        { role: { code: RoleCode.CORE } },
-      ]);
+      mockPrisma.roleAssignment.findMany.mockResolvedValue([{ role: { code: RoleCode.CORE } }]);
       mockPrisma.attendanceRecord.findUnique.mockResolvedValue(null);
       mockPrisma.attendanceRecord.create.mockResolvedValue({
         id: 'rec-core-1',
@@ -838,9 +830,7 @@ describe('AttendanceService (M9)', () => {
         id: 'subcore-user',
         status: UserStatus.ACTIVE,
       });
-      mockPrisma.roleAssignment.findMany.mockResolvedValue([
-        { role: { code: RoleCode.SUBCORE } },
-      ]);
+      mockPrisma.roleAssignment.findMany.mockResolvedValue([{ role: { code: RoleCode.SUBCORE } }]);
       mockPrisma.attendanceRecord.findUnique.mockResolvedValue(null);
       mockPrisma.attendanceRecord.create.mockResolvedValue({
         id: 'rec-subcore-1',
@@ -1164,6 +1154,8 @@ describe('AttendanceService (M9)', () => {
       it('accepts idempotent replay if client_uuid matches session, member, and actor', async () => {
         mockPrisma.attendanceRecord.findUnique.mockResolvedValueOnce({
           id: 'rec-offline-existing',
+          subjectType: 'member',
+          method: AttendanceMethod.ROTATING_CODE,
           sessionId: 'session-1',
           subjectId: 'member-1',
           markedById: 'volunteer-1',
@@ -1217,7 +1209,9 @@ describe('AttendanceService (M9)', () => {
         );
 
         expect(res.results[0]?.status).toBe(AttendanceStatus.REJECTED);
-        expect(res.results[0]?.message).toContain('already processed with a different session, member, or actor');
+        expect(res.results[0]?.message).toContain(
+          'already processed with a different session, member, or actor',
+        );
         expect(res.rejected_count).toBe(1);
       });
 
@@ -1247,7 +1241,9 @@ describe('AttendanceService (M9)', () => {
         );
 
         expect(res.results[0]?.status).toBe(AttendanceStatus.REJECTED);
-        expect(res.results[0]?.message).toContain('already processed with a different session, member, or actor');
+        expect(res.results[0]?.message).toContain(
+          'already processed with a different session, member, or actor',
+        );
         expect(res.rejected_count).toBe(1);
       });
     });

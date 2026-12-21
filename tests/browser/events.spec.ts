@@ -92,3 +92,47 @@ test('faculty can propose without booking or registration controls', async ({ pa
   await expect(page.getByRole('button', { name: 'Registration settings' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Postpone date' })).toHaveCount(0);
 });
+
+test('guest pass email and private QR work on mobile without registration', async ({
+  page,
+  api,
+}) => {
+  api.external = true;
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/events/robotics-lab');
+  await page.getByText('Get a guest attendance pass').click();
+  for (const [name, value] of Object.entries({
+    name: 'Guest Person',
+    email: 'guest@example.org',
+    college: 'GCET',
+    phone: '9876543210',
+  }))
+    await page.locator('#pass-' + name).fill(value);
+  await page.getByLabel(/I agree to CSI/).check();
+  await page.getByRole('button', { name: 'Email my pass' }).click();
+  await expect(page.getByText(/Check your inbox/)).toBeVisible();
+  expect(api.registration).toBeNull();
+  await page.goto('/events/robotics-lab#guest-pass=csi_guest.' + 'a'.repeat(64));
+  await page.reload();
+  await expect(page.getByAltText('Guest attendance QR')).toBeVisible();
+});
+test('President can preview a list, inspect a mismatch and choose export columns', async ({
+  page,
+  api,
+}) => {
+  api.role = 'president';
+  await page.goto('/admin/attendance');
+  await page.getByText('Import registration list').click();
+  await page.getByLabel('Preview file').setInputFiles({
+    name: 'list.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('email\nguest@example.org'),
+  });
+  await expect(page.getByText('guest@example.org')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Replace registration list' })).toBeVisible();
+  await page.getByRole('button', { name: 'Review', exact: true }).click();
+  await expect(page.getByLabel('Reason for decision')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Configure export fields' }).click();
+  await expect(page.getByRole('dialog').getByLabel('email')).not.toBeChecked();
+});

@@ -592,6 +592,151 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
       '"Available balance",' + (total / 100).toFixed(2),
     );
   });
+  it('separates roster imports, reviewed member check-ins, guest scans and limited exports', async () => {
+    const server = app.getHttpServer();
+    const post = (path: string, data: object, cookie = presidentCookie) =>
+      request(server)
+        .post('/api/' + path)
+        .set('Cookie', [cookie, csrfCookie])
+        .set('X-CSRF-Token', csrfToken)
+        .send(data);
+    const plan = await prisma.eventPlan.create({
+      data: { author: techMemberId, committeeId: techCommitteeId, details: {}, state: 'approved' },
+    });
+    const startsAt = new Date(Date.now() - 3600000),
+      endsAt = new Date(Date.now() + 3600000);
+    const { id } = await prisma.event.create({
+      data: {
+        venueId: (await prisma.venue.create({ data: { name: 'Lab', capacity: 50 } })).id,
+        title: 'Attendance lab',
+        slug: 'attendance-lab',
+        description: 'Test',
+        planId: plan.id,
+        startsAt,
+        endsAt,
+        state: 'published',
+        checkIn: 'list',
+        confirmation: 'confirmed',
+        registrationUrl: 'https://example.org',
+      },
+    });
+    const path = 'attendance/events/' + id;
+    const read = (cookie: string, suffix = '') =>
+      request(server)
+        .get('/api/' + path + suffix)
+        .set('Cookie', cookie);
+    const session_id = (
+      await post('events/' + id + '/attendance-sessions', {
+        name: 'Doors',
+        starts_at: startsAt.toISOString(),
+        ends_at: endsAt.toISOString(),
+      }).expect(201)
+    ).body.data.id;
+    const email = 'visitor@example.org';
+    const file = {
+      action: 'list',
+      name: 'list.csv',
+      data: Buffer.from('email\n' + email).toString('base64'),
+      revision: 0,
+    };
+    const preview = (await post(path, file, vpCookie).expect(201)).body;
+    expect(preview.count).toBe(1);
+    await post(path, { ...file, digest: preview.digest }).expect(201);
+    expect((await read(presidentCookie).expect(200)).body.verified).toBe(0);
+    const mark = async (email: string, cookie: string, status: number) =>
+      post(
+        'attendance/check-in/manual',
+        {
+          session_id,
+          client_uuid: randomUUID(),
+          member_id: (await prisma.user.findUniqueOrThrow({ where: { email } })).id,
+          notes: 'Checked identity at entrance',
+        },
+        cookie,
+      ).expect(status);
+    await mark('president@gcet.edu.in', presidentCookie, 403);
+    await mark('tech.lead@gcet.edu.in', treasurerCookie, 403);
+    const record = (await mark('member@gcet.edu.in', techMemberCookie, 200)).body.data;
+    expect(record.status).toBe('flagged_conflict');
+    const resolve = {
+      action: 'resolve',
+      id: record.id,
+      reason: 'Checked on site',
+      verified: true,
+      accept: true,
+    };
+    await post(path, resolve, techMemberCookie).expect(403);
+    await post(path, resolve, treasurerCookie).expect(201);
+    await post(path, resolve, treasurerCookie).expect(409);
+    const spy = jest.spyOn(app.get(EmailService), 'sendMail').mockResolvedValue(true);
+    try {
+      await post('events/' + id + '/guest-pass', {
+        email,
+        name: 'Visiting Guest',
+        college: 'GCET',
+        phone: '9876543210',
+        consent_data_processing: true,
+      }).expect(201);
+      const payload = spy.mock.calls
+        .find(([m]) => m.to === email)?.[0]
+        .text?.match(/csi_guest\.[a-f0-9]{64}/)?.[0];
+      expect(payload).toBeDefined();
+      const op = {
+        session_id,
+        method: 'qr_scan',
+        client_uuid: randomUUID(),
+        client_marked_at: new Date().toISOString(),
+        payload,
+      };
+      for (let i = 0; i < 2; i++)
+        expect(
+          (await post('attendance/sync', { operations: [op] }, techMemberCookie).expect(200)).body
+            .data.results[0].status,
+        ).toBe('verified');
+      await post(
+        'attendance/check-in/qr',
+        { session_id, qr_token: payload, client_uuid: randomUUID() },
+        techMemberCookie,
+      ).expect(409);
+    } finally {
+      spy.mockRestore();
+    }
+    expect((await read(advisorCookie).expect(200)).body.records).toHaveLength(2);
+    expect((await read(mentorCookie).expect(200)).body.records).toEqual([]);
+    await read(presidentCookie, '/export/csv?fields=email').expect(403);
+    const fields = { action: 'fields', fields: ['name', 'email'], revision: 1 };
+    await post(path, fields, vpCookie).expect(403);
+    await post(path, fields).expect(201);
+    expect((await read(vpCookie, '/export/csv?fields=email').expect(200)).text).toContain(email);
+    await read(techMemberCookie, '/export/xlsx').expect(403);
+    await read(presidentCookie, '/export/xlsx').expect(200);
+    const prior =
+      (await prisma.accessRevision.findFirst({ orderBy: { version: 'desc' } }))?.version ?? 0;
+    const update = async (version: number, change: object) => {
+      const batch = { version, reason: 'Attendance controls test', changes: [change] };
+      await post('admin/settings/preview', batch, vpCookie).expect(403);
+      const { digest } = (await post('admin/settings/preview', batch).expect(201)).body;
+      return (await post('admin/settings/apply', { batch, digest }).expect(201)).body.version;
+    };
+    const next = await update(prior, {
+      kind: 'attendance',
+      guestPasses: false,
+      offlineSync: false,
+      exports: false,
+      imports: false,
+    });
+    await read(presidentCookie, '/export/xlsx').expect(403);
+    await post(path, file, vpCookie).expect(403);
+    await post('events/' + id + '/guest-pass', {
+      email,
+      name: 'Visiting Guest',
+      college: 'GCET',
+      phone: '9876543210',
+      consent_data_processing: true,
+    }).expect(400);
+    await update(next, { kind: 'restore', version: prior });
+    await read(presidentCookie, '/export/xlsx').expect(200);
+  });
   afterAll(async () => {
     await app.close();
   });

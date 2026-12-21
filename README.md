@@ -24,6 +24,8 @@ Open [Branch finances](docs/V1_FINANCE.md) from the dashboard for event budgets,
 
 ### Event calendar
 
+Open [Attendance](docs/V1_ATTENDANCE.md) at `/admin/attendance` to preview registration lists, run sessions, review check-ins or download approved columns. Guests can request a temporary QR on the public event page.
+
 Use [Event planning](docs/V1_EVENTS.md) from the dashboard to propose events, review recurring dates and publish confirmed bookings. Registration for new events happens on the organizer’s external site.
 
 ![Desktop event calendar showing search, category filters and a workshop registration card](tests/browser/references/calendar-1440.png)

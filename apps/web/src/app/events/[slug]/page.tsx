@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { registrationAvailable } from '@/lib/event-navigation';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { GuestPass } from './guest-pass';
 import { PublicEventDetail, RegistrationStatus } from '@csi/shared';
 import { Input } from '@/components/ui/field';
 import { Button, ButtonLink } from '@/components/ui/button';
@@ -352,6 +353,7 @@ export default function EventDetailPage() {
                     Register with organizer ↗
                   </a>
                 )}
+                <GuestPass id={event.id} end={event.ends_at} />
               </div>
             ) : user?.applicant ? (
               <Notice>Member registration is available after membership approval.</Notice>

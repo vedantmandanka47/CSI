@@ -159,6 +159,23 @@ export class AuthorityService {
               );
               break;
             }
+            case 'attendance': {
+              unique('attendance');
+              const { guestPasses, offlineSync, imports, exports } = item;
+              policy.attendance = { guestPasses, offlineSync, imports, exports };
+              descriptions.push(
+                'Guest passes ' +
+                  (guestPasses ? 'on' : 'off') +
+                  ', offline sync ' +
+                  (offlineSync ? 'on' : 'off') +
+                  ', registration imports ' +
+                  (imports ? 'on' : 'off') +
+                  ', attendee exports ' +
+                  (exports ? 'on' : 'off') +
+                  '.',
+              );
+              break;
+            }
             case 'finance': {
               unique('finance');
               policy.carryForward = item.carryForward;
