@@ -39,7 +39,7 @@ export function EventCard({ event, featured, heading: Heading = 'h2' }: EventCar
         </div>}
         <div className="flex items-center gap-2">
           <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {open && !event.is_full ? `${event.remaining_capacity} of ${event.capacity} seats left` : `Capacity: ${event.capacity}`}
+          {!event.external && open && !event.is_full ? `${event.remaining_capacity} of ${event.capacity} seats left` : `Capacity: ${event.capacity}`}
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">

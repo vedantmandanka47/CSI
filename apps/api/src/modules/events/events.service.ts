@@ -24,6 +24,7 @@ import {
 } from '@csi/shared';
 
 interface LockedEventRow {
+  plan_id?: string | null;
   id: string;
   capacity: number;
   state: string;
@@ -48,6 +49,7 @@ function registrationOpen(
 }
 
 function assertRegistrationOpen(event: LockedEventRow, now: Date) {
+  if(event.plan_id) throw new BadRequestException('Registration is managed by the external organizer.');
   if (!acceptsRegistration(event.state)) {
     throw new BadRequestException({
       code: ErrorCode.EVENT_NOT_LIVE,
@@ -206,6 +208,7 @@ export class EventsService {
         remaining_capacity: remainingCapacity,
         is_full: isFull,
         is_registration_open: isRegistrationOpen,
+      ...(event.planId ? {external:true,registration_url:isRegistrationOpen?event.registrationUrl:null,eligibility:event.eligibility,walk_ins:event.walkIns,skills:event.skills}:{}),
       };
     });
 
@@ -296,6 +299,7 @@ export class EventsService {
       remaining_capacity: remainingCapacity,
       is_full: isFull,
       is_registration_open: isRegistrationOpen,
+      ...(event.planId ? {external:true,registration_url:isRegistrationOpen?event.registrationUrl:null,eligibility:event.eligibility,walk_ins:event.walkIns,skills:event.skills}:{}),
       user_registration_status: userRegistrationStatus,
     };
   }
@@ -308,7 +312,7 @@ export class EventsService {
     return this.prisma.$transaction(async (tx) => {
       // 1. Lock event row
       const lockedRows = (await tx.$queryRaw`
-        SELECT id, capacity, state, registration_opens_at, registration_closes_at, starts_at, ends_at
+        SELECT id, capacity, state, plan_id, registration_opens_at, registration_closes_at, starts_at, ends_at
         FROM events
         WHERE id = ${eventId}::uuid
         FOR UPDATE;
@@ -429,7 +433,7 @@ export class EventsService {
     return this.prisma.$transaction(async (tx) => {
       // 1. Lock event row
       const lockedRows = (await tx.$queryRaw`
-        SELECT id, capacity, state, registration_opens_at, registration_closes_at, ends_at
+        SELECT id, capacity, state, plan_id, registration_opens_at, registration_closes_at, ends_at
         FROM events
         WHERE id = ${eventId}::uuid
         FOR UPDATE;

@@ -173,6 +173,12 @@ export class HomeService {
       canPublish,
       managed,
       notices,
+      schedule: await this.db.eventNotice.findMany({
+        where: { userId: id, createdAt: { gt: new Date(+now - 30 * 86400000) } },
+        select: { id: true, message: true },
+        orderBy: { createdAt: 'desc' },
+        take: 30,
+      }),
       tasks: tasks.map((t) => ({
         ...t,
         overdue:

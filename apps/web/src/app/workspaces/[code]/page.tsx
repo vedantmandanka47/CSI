@@ -138,11 +138,15 @@ function Workspace({ path }: { path: string }) {
             <Card className="space-y-3">
               <SectionHeader title="Branch events" actionHref="/events" actionLabel="All events" />
               {recentEvents.length ? (
-                recentEvents.map((e) => (
+                recentEvents.slice(0, 8).map((e) => (
                   <p key={e.id}>
-                    <Link href={'/events/' + e.slug} className="font-semibold underline">
-                      {e.title}
-                    </Link>{' '}
+                    {e.state === 'draft' ? (
+                      <strong>{e.title} · Private</strong>
+                    ) : (
+                      <Link href={'/events/' + e.slug} className="font-semibold underline">
+                        {e.title}
+                      </Link>
+                    )}{' '}
                     · {memberDate(e.startsAt)}
                   </p>
                 ))
@@ -158,9 +162,16 @@ function Workspace({ path }: { path: string }) {
           <SectionHeader title="Recent events" actionHref="/events" actionLabel="All events" />
           {recentEvents.length ? (
             recentEvents.map((e) => (
-              <Link className="block py-3 underline" key={e.slug} href={'/events/' + e.slug}>
-                {e.title}
-              </Link>
+              <p key={e.id} className="py-3">
+                {e.state === 'draft' ? (
+                  <strong>{e.title} · Private</strong>
+                ) : (
+                  <Link className="underline" href={'/events/' + e.slug}>
+                    {e.title}
+                  </Link>
+                )}{' '}
+                · {memberDate(e.startsAt)}
+              </p>
             ))
           ) : (
             <p>No recent events.</p>

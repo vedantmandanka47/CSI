@@ -20,6 +20,8 @@ The API checks permissions and committee tenure. Available actions depend on the
 
 ### Event calendar
 
+Use [Event planning](docs/V1_EVENTS.md) from the dashboard to propose events, review recurring dates and publish confirmed bookings. Registration for new events happens on the organizer’s external site.
+
 ![Desktop event calendar showing search, category filters and a workshop registration card](tests/browser/references/calendar-1440.png)
 
 The [mobile view](tests/browser/references/calendar-360.png) and desktop screenshot use synthetic event data from the browser tests.

@@ -359,13 +359,12 @@ export class WorkspacesService {
     // Retrieve recent and upcoming events
     const events = await this.prisma.event.findMany({
       where: {
-        state: { not: 'cancelled' },
+        state: { not: 'cancelled' },endsAt:{gte:new Date(+now-30*86400000)},
       },
       include: {
         venue: true,
       },
-      orderBy: { startsAt: 'desc' },
-      take: 8,
+      orderBy: { startsAt: 'asc' },
     });
 
     const recentEvents: CommitteeWorkspaceEvent[] = events.map((e) => ({

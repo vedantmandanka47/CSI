@@ -36,6 +36,7 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
   let techMemberCookie: string;
   let logisticsMemberCookie: string;
   let presidentCookie: string;
+  let advisorCookie: string, vpCookie: string;
   let standardMemberCookie: string;
 
   // Committees
@@ -199,6 +200,12 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
       { roleId: presidentRole.id },
     ]);
     presidentCookie = president.cookie;
+    const appoint = async (code: string) => {
+      const role = await prisma.role.create({ data: { code, name: code, description: code } });
+      return (await createUserSession(code + '@example.org', code, [{ roleId: role.id }])).cookie;
+    };
+    advisorCookie = await appoint('faculty');
+    vpCookie = await appoint('vp');
 
     const standardMember = await createUserSession('member@gcet.edu.in', 'Regular Member', [
       { roleId: memberRole.id },
@@ -308,6 +315,149 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
         'completed',
       );
     });
+  });
+  it('reviews a series, reserves atomically and notifies only the changed occurrence', async () => {
+    const path = '/api/event-planning',
+      server = app.getHttpServer();
+    const post = (data: object, cookie = presidentCookie, url = path) =>
+      request(server)
+        .post(url)
+        .set('Cookie', [cookie, csrfCookie])
+        .set('X-CSRF-Token', csrfToken)
+        .send(data);
+    await request(server).get(path).set('Cookie', techMemberCookie).expect(403);
+    const venue = await prisma.venue.create({ data: { name: 'Planning test hall', capacity: 40 } });
+    const now = Date.now(),
+      at = (days: number) => new Date(now + days * 86400000).toISOString();
+    const details = {
+      title: 'Recurring workshop',
+      category: 'workshop',
+      start: at(3),
+      end: at(3.1),
+      description: 'Learn robotics',
+      venueId: venue.id,
+      skills: ['Robotics'],
+      count: 2,
+      interval: 7,
+      workflow: ['Request letter'],
+      sponsors: '',
+      guests: '',
+      questions: '',
+      requestedBy: '',
+    };
+    const {
+      body: { id },
+    } = await post(
+      { action: 'propose', committeeId: techCommitteeId, details },
+      techLeadCookie,
+    ).expect(201);
+    await post(
+      {
+        action: 'propose',
+        committeeId: techCommitteeId,
+        details: { ...details, requestedBy: 'Guest professor' },
+      },
+      advisorCookie,
+    ).expect(201);
+    await post({ action: 'review', id, step: 'endorse' }, advisorCookie).expect(403);
+    await post({ action: 'review', id, step: 'approve' }).expect(403);
+    await post({ action: 'review', id, step: 'endorse' }, techLeadCookie).expect(201);
+    await post({ action: 'review', id, step: 'approve' }, vpCookie).expect(201);
+    await post({ action: 'hold', id }, techLeadCookie).expect(403);
+    const conflict = await prisma.event.create({
+      data: {
+        title: 'Other booking',
+        slug: 'other-booking',
+        description: 'Booked',
+        venueId: venue.id,
+        startsAt: new Date(at(10)),
+        endsAt: new Date(at(10.2)),
+      },
+    });
+    await post({ action: 'hold', id }).expect(409);
+    expect(await prisma.event.count({ where: { planId: id } })).toBe(0);
+    await prisma.event.delete({ where: { id: conflict.id } });
+    await post({ action: 'hold', id }).expect(201);
+    await post({ action: 'hold', id }).expect(409);
+    const occurrences = await prisma.event.findMany({
+      where: { planId: id },
+      orderBy: { startsAt: 'asc' },
+    });
+    expect(occurrences).toHaveLength(2);
+    const first = occurrences[0]!,
+      next = occurrences[1]!,
+      detail = '/api/events/' + first.slug;
+    const change = (action: string, revision: number, more = {}) =>
+      post({ action, id: first.id, revision, ...more });
+    await change('publish', 0).expect(409);
+    await change('confirm', 0, { reference: 'College approval' }).expect(201);
+    await request(server).get(detail).expect(404);
+    await request(server)
+      .get('/api/events/' + first.id + '/ics')
+      .expect(404);
+    const setup = {
+      url: 'https://example.org/register',
+      eligibility: 'Students',
+      capacity: 30,
+      opens: at(-1),
+      closes: at(2),
+      walkIns: false,
+      checkIn: 'list',
+    };
+    await change('registration', 1, { ...setup, url: 'http://example.org' }).expect(400);
+    await post({ action: 'registration', id: first.id, revision: 1, ...setup }, vpCookie).expect(
+      403,
+    );
+    await change('registration', 1, setup).expect(201);
+    await change('publish', 2).expect(201);
+    const published = await request(server).get(detail).expect(200);
+    expect(published.body.data).toMatchObject({
+      external: true,
+      registration_url: setup.url,
+      skills: details.skills,
+    });
+    expect(published.body.data.confirmation).toBeUndefined();
+    await post({}, techMemberCookie, '/api/events/' + first.id + '/register').expect(400);
+    await post(
+      {
+        name: 'Test Guest',
+        email: 'guest@example.org',
+        college: 'GCET',
+        phone: '9876543210',
+        consent_data_processing: true,
+      },
+      techMemberCookie,
+      '/api/events/' + first.id + '/guests',
+    ).expect(400);
+    await post(
+      { title: 'Event preparation', eventId: first.id, assignedToId: techMemberId },
+      presidentCookie,
+      '/api/workspaces/technical/tasks',
+    ).expect(201);
+    const moved = { venueId: venue.id, start: at(4), end: at(4.1), reason: 'New timetable' };
+    const spy = jest.spyOn(app.get(EmailService), 'sendMail').mockResolvedValue(true);
+    try {
+      await change('postpone', 3, moved).expect(201);
+      await change('postpone', 3, moved).expect(409);
+      await request(server).get(detail).expect(404);
+      const updated = await prisma.event.findUniqueOrThrow({ where: { id: first.id } });
+      expect(updated).toMatchObject({
+        confirmation: null,
+        state: 'draft',
+        outreach: true,
+        registrationUrl: null,
+      });
+      expect(await prisma.event.findUnique({ where: { id: next.id } })).toEqual(next);
+      expect(await prisma.eventNotice.findMany({ where: { eventId: first.id } })).toEqual([
+        expect.objectContaining({ userId: techMemberId, sent: true }),
+      ]);
+      expect(spy).toHaveBeenCalledTimes(1);
+      await change('cancel', 4, { reason: 'Unavailable' }).expect(201);
+      await change('outreach', 5).expect(201);
+      expect(await prisma.eventNotice.count({ where: { eventId: first.id } })).toBe(2);
+    } finally {
+      spy.mockRestore();
+    }
   });
   afterAll(async () => {
     await app.close();

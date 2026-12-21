@@ -51,6 +51,7 @@ export async function erase(tx: Tx, id: string, at: Date, keep: boolean, dir?: s
   });
   const authors = { where: { createdById: id }, data: { createdById: former } };
   await tx.task.updateMany(authors);
+  await tx.eventPlan.updateMany({where:{author:id},data:{author:former}});
   await tx.taskComment.updateMany({ where: { author: id }, data: { author: former } });
   await tx.workVersion.updateMany({ where: { author: id }, data: { author: former } });
   await tx.$executeRaw`UPDATE work_versions SET decisions=(

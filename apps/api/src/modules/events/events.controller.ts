@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Put,
+  GoneException,
   Param,
   ParseUUIDPipe,
   Query,
@@ -19,8 +20,7 @@ import { VenuesService } from '../venues/venues.service.js';
 import {
   EventListQuerySchema,
   GuestRegisterSchema,
-  CreateEventSchema,
-  UpdateEventSchema,
+
   CheckConflictSchema,
   PermissionCode,
   CurrentUser,
@@ -77,7 +77,7 @@ export class EventsController {
       'Content-Disposition',
       buildContentDispositionHeader('csi-gcet-events.ics', 'inline'),
     );
-    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.setHeader('Cache-Control', 'no-store');
     return res.send(icsContent);
   }
 
@@ -97,7 +97,7 @@ export class EventsController {
       'Content-Disposition',
       buildContentDispositionHeader(`${slug}.ics`, 'attachment'),
     );
-    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.setHeader('Cache-Control', 'no-store');
     return res.send(ics);
   }
 
@@ -198,48 +198,16 @@ export class EventsController {
     return { data };
   }
 
-  /**
-   * Create an event with venue booking and mathematical conflict prevention (Core/Admin)
-   */
+  // Keep explicit failures for old clients so they cannot bypass venue or review gates.
   @Post()
   @RequirePermission(PermissionCode.EVENT_CREATE)
-  async createEvent(
-    @Body() rawBody: unknown,
-    @ReqUser() currentUser: CurrentUser,
-  ) {
-    const parseResult = CreateEventSchema.safeParse(rawBody);
-    if (!parseResult.success) {
-      throw new BadRequestException({
-        code: 'VALIDATION_ERROR',
-        message: 'Invalid event creation payload.',
-        fields: parseResult.error.flatten().fieldErrors,
-      });
-    }
-
-    const data = await this.eventsService.createEvent(parseResult.data, currentUser.id);
-    return { data };
+  createEvent() {
+    throw new GoneException('Use Event planning to propose and reserve an event.');
   }
 
-  /**
-   * Update an event's schedule, venue, or details with conflict checks (Core/Admin)
-   */
   @Put(':id')
   @RequirePermission(PermissionCode.EVENT_EDIT)
-  async updateEvent(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() rawBody: unknown,
-    @ReqUser() currentUser: CurrentUser,
-  ) {
-    const parseResult = UpdateEventSchema.safeParse(rawBody);
-    if (!parseResult.success) {
-      throw new BadRequestException({
-        code: 'VALIDATION_ERROR',
-        message: 'Invalid event update payload.',
-        fields: parseResult.error.flatten().fieldErrors,
-      });
-    }
-
-    const data = await this.eventsService.updateEvent(id, parseResult.data, currentUser.id);
-    return { data };
+  updateEvent() {
+    throw new GoneException('Use Event planning to change an occurrence.');
   }
 }

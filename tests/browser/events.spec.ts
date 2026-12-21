@@ -55,3 +55,40 @@ for (const full of [false, true]) {
     },
   );
 }
+
+test('external events show organizer link without local signup or invented seat counts', async ({
+  page,
+  api,
+}) => {
+  api.external = true;
+  await page.goto('/events/robotics-lab');
+  await expect(page.getByRole('link', { name: /Register with organizer/ })).toHaveAttribute(
+    'href',
+    'https://example.org/sign-up',
+  );
+  await expect(page.getByText('GCET students')).toBeVisible();
+  await expect(page.getByText(/seats filled/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Register as Guest' })).toHaveCount(0);
+});
+test('college approval stays private until registration is configured and leadership publishes', async ({
+  page,
+  api,
+}) => {
+  api.role = 'president';
+  await page.goto('/admin/event-planning');
+  await expect(page.getByText(/College confirmed/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Publish event' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Registration settings' }).click();
+  await expect(page.getByLabel('External registration URL')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Use as template' }).click();
+  await expect(page.getByLabel('Workflow')).toHaveValue('Prepare letter');
+  await expect(page.getByLabel('Occurrences')).toHaveValue('2');
+});
+test('faculty can propose without booking or registration controls', async ({ page, api }) => {
+  api.role = 'faculty';
+  await page.goto('/admin/event-planning');
+  await expect(page.getByRole('button', { name: 'New proposal' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Registration settings' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Postpone date' })).toHaveCount(0);
+});

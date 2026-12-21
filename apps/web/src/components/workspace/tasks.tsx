@@ -43,7 +43,7 @@ export function Tasks({
   members: CommitteeMemberItem[];
   library?: LibraryData;
   refresh: () => void;
-  events: { id: string; title: string }[];
+  events: { id: string; title: string; startsAt: string }[];
 }) {
   const url = path + '/tasks';
   const [status, setStatus] = useState('');

@@ -32,7 +32,7 @@ export class CalendarController {
       'Content-Disposition',
       buildContentDispositionHeader('csi-gcet-feed.ics', 'inline'),
     );
-    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.setHeader('Cache-Control', 'no-store');
     return res.send(icsContent);
   }
 }

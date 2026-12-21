@@ -46,26 +46,32 @@ export default function EventDetailPage() {
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const fetchEvent = useCallback(async (signal?: AbortSignal) => {
-    if (!slug) return;
-    setIsLoading(true);
-    setFailed(false);
-    setMissing(false);
+  const fetchEvent = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!slug) return;
+      setIsLoading(true);
+      setFailed(false);
+      setMissing(false);
 
-    try {
-      const res = await apiClient.get<{ data: PublicEventDetail }>(`/events/${encodeURIComponent(slug)}`, {
-        signal,
-        cache: 'no-store',
-      });
-      if (!signal?.aborted) setEvent(res.data);
-    } catch (err: unknown) {
-      if (signal?.aborted) return;
-      setMissing(err instanceof ApiError && err.status === 404);
-      setFailed(true);
-    } finally {
-      if (!signal?.aborted) setIsLoading(false);
-    }
-  }, [slug]);
+      try {
+        const res = await apiClient.get<{ data: PublicEventDetail }>(
+          `/events/${encodeURIComponent(slug)}`,
+          {
+            signal,
+            cache: 'no-store',
+          },
+        );
+        if (!signal?.aborted) setEvent(res.data);
+      } catch (err: unknown) {
+        if (signal?.aborted) return;
+        setMissing(err instanceof ApiError && err.status === 404);
+        setFailed(true);
+      } finally {
+        if (!signal?.aborted) setIsLoading(false);
+      }
+    },
+    [slug],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -169,13 +175,19 @@ export default function EventDetailPage() {
   if (failed || !event) {
     return (
       <div className="mx-auto max-w-6xl space-y-4 px-4 py-16 text-center">
-        <h1 className="font-display text-2xl font-bold">{missing ? 'Event not found' : 'Event unavailable'}</h1>
+        <h1 className="font-display text-2xl font-bold">
+          {missing ? 'Event not found' : 'Event unavailable'}
+        </h1>
         <p role="alert" className="text-sm text-text-muted">
-          {missing ? 'Check the link or look for another event.' : 'We couldn’t load the event details. Please try again.'}
+          {missing
+            ? 'Check the link or look for another event.'
+            : 'We couldn’t load the event details. Please try again.'}
         </p>
         <div className="flex flex-wrap justify-center gap-3">
           {!missing && <Button onClick={() => void fetchEvent()}>Try again</Button>}
-          <ButtonLink href="/events" variant="secondary">Back to calendar</ButtonLink>
+          <ButtonLink href="/events" variant="secondary">
+            Back to calendar
+          </ButtonLink>
         </div>
       </div>
     );
@@ -267,16 +279,20 @@ export default function EventDetailPage() {
               <div>
                 <span className="block font-semibold text-text">Seats</span>
                 <span className="text-xs text-text-muted">
-                  {event.registered_count} / {event.capacity} seats filled
+                  {event.external
+                    ? 'Capacity ' + event.capacity
+                    : event.registered_count + ' / ' + event.capacity + ' seats filled'}
                 </span>
-                <div className="mt-1.5 h-1.5 w-full bg-border rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-primary"
-                    style={{
-                      width: `${Math.min(100, (event.registered_count / event.capacity) * 100)}%`,
-                    }}
-                  />
-                </div>
+                {!event.external && (
+                  <div className="mt-1.5 h-1.5 w-full bg-border rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-primary"
+                      style={{
+                        width: `${Math.min(100, (event.registered_count / event.capacity) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -291,6 +307,11 @@ export default function EventDetailPage() {
             <h2 className="font-display text-lg font-bold text-text">Event Overview</h2>
             <div className="prose prose-sm max-w-none text-text-muted leading-relaxed whitespace-pre-line text-sm sm:text-base">
               {event.description}
+              {event.skills?.length ? (
+                <p className="mt-4">
+                  <strong>Skills covered</strong> · {event.skills.join(', ')}
+                </p>
+              ) : null}
             </div>
           </div>
         </div>
@@ -307,7 +328,34 @@ export default function EventDetailPage() {
             {actionError && <Notice error>{actionError}</Notice>}
 
             {/* Authenticated Flow */}
-            {user?.applicant ? <Notice>Member registration is available after membership approval.</Notice> : isAuthenticated ? (
+            {event.external ? (
+              <div className="space-y-4">
+                <p>{event.eligibility}</p>
+                <p>{event.walk_ins ? 'Walk-ins welcome.' : 'Advance registration required.'}</p>
+                <p className="text-sm text-text-muted">
+                  The organizer handles individual and team registration, availability and
+                  waitlists.
+                </p>
+                {event.registration_opens_at && (
+                  <p>Opens {new Date(event.registration_opens_at).toLocaleString()}</p>
+                )}
+                {event.registration_closes_at && (
+                  <p>Closes {new Date(event.registration_closes_at).toLocaleString()}</p>
+                )}
+                {canRegister && event.registration_url && (
+                  <a
+                    className="block rounded-lg bg-primary text-white text-center p-3 font-bold"
+                    href={event.registration_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Register with organizer ↗
+                  </a>
+                )}
+              </div>
+            ) : user?.applicant ? (
+              <Notice>Member registration is available after membership approval.</Notice>
+            ) : isAuthenticated ? (
               <div className="space-y-4">
                 {event.user_registration_status === RegistrationStatus.REGISTERED ? (
                   <div className="rounded-lg border border-success/20 bg-success/10 p-4 space-y-3">
@@ -316,8 +364,8 @@ export default function EventDetailPage() {
                       Registration Confirmed
                     </div>
                     <p className="text-xs text-text-muted">
-                      You are confirmed to attend as a member of CSI GCET. Present your membership QR code at the
-                      entrance session.
+                      You are confirmed to attend as a member of CSI GCET. Present your membership
+                      QR code at the entrance session.
                     </p>
                     <button
                       type="button"
@@ -335,8 +383,8 @@ export default function EventDetailPage() {
                       Waitlisted
                     </div>
                     <p className="text-xs text-text-muted">
-                      You are currently on the waitlist. If a registered attendee cancels, you will be automatically
-                      promoted.
+                      You are currently on the waitlist. If a registered attendee cancels, you will
+                      be automatically promoted.
                     </p>
                     <button
                       type="button"
@@ -351,7 +399,9 @@ export default function EventDetailPage() {
                   <div className="space-y-3">
                     <div className="rounded-lg border-[1.5px] border-border bg-surface-raised p-3 text-xs space-y-1">
                       <span className="font-semibold text-text">Member Account:</span>
-                      <p className="text-text-muted">{user?.full_name} ({user?.email})</p>
+                      <p className="text-text-muted">
+                        {user?.full_name} ({user?.email})
+                      </p>
                     </div>
 
                     <button
@@ -365,7 +415,9 @@ export default function EventDetailPage() {
                           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                           Processing...
                         </>
-                      ) : !canRegister ? 'Registration closed' : event.is_full ? (
+                      ) : !canRegister ? (
+                        'Registration closed'
+                      ) : event.is_full ? (
                         'Join Member Waitlist'
                       ) : (
                         'Register as Member'
@@ -379,19 +431,57 @@ export default function EventDetailPage() {
                 <ButtonLink href={`/login?redirect=/events/${event.slug}`} className="w-full">
                   Sign in as a member
                 </ButtonLink>
-                <form onSubmit={handleGuestRegister} className="space-y-4 border-t border-border pt-5">
+                <form
+                  onSubmit={handleGuestRegister}
+                  className="space-y-4 border-t border-border pt-5"
+                >
                   <h3 className="font-display text-lg font-bold">Register as a guest</h3>
-                  <Input id="guest-name" label="Full name" required minLength={2} maxLength={100}
-                    autoComplete="name" value={guestName} onChange={(e) => setGuestName(e.target.value)}
-                    error={fieldErrors.name?.[0]} />
-                  <Input id="guest-email" label="Email" type="email" required autoComplete="email"
-                    value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} error={fieldErrors.email?.[0]} />
-                  <Input id="guest-college" label="College" required minLength={2} maxLength={150}
-                    autoComplete="organization" value={guestCollege} onChange={(e) => setGuestCollege(e.target.value)}
-                    error={fieldErrors.college?.[0]} />
-                  <Input id="guest-phone" label="Phone" type="tel" required autoComplete="tel"
-                    minLength={8} maxLength={20} pattern="[0-9+ \-]{8,20}" hint="Use digits, spaces, a plus sign or hyphens."
-                    value={guestPhone} onChange={(e) => setGuestPhone(e.target.value)} error={fieldErrors.phone?.[0]} />
+                  <Input
+                    id="guest-name"
+                    label="Full name"
+                    required
+                    minLength={2}
+                    maxLength={100}
+                    autoComplete="name"
+                    value={guestName}
+                    onChange={(e) => setGuestName(e.target.value)}
+                    error={fieldErrors.name?.[0]}
+                  />
+                  <Input
+                    id="guest-email"
+                    label="Email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={guestEmail}
+                    onChange={(e) => setGuestEmail(e.target.value)}
+                    error={fieldErrors.email?.[0]}
+                  />
+                  <Input
+                    id="guest-college"
+                    label="College"
+                    required
+                    minLength={2}
+                    maxLength={150}
+                    autoComplete="organization"
+                    value={guestCollege}
+                    onChange={(e) => setGuestCollege(e.target.value)}
+                    error={fieldErrors.college?.[0]}
+                  />
+                  <Input
+                    id="guest-phone"
+                    label="Phone"
+                    type="tel"
+                    required
+                    autoComplete="tel"
+                    minLength={8}
+                    maxLength={20}
+                    pattern="[0-9+ \-]{8,20}"
+                    hint="Use digits, spaces, a plus sign or hyphens."
+                    value={guestPhone}
+                    onChange={(e) => setGuestPhone(e.target.value)}
+                    error={fieldErrors.phone?.[0]}
+                  />
                   <div className="flex items-start gap-2 pt-1">
                     <input
                       id="guest-consent"
@@ -401,9 +491,12 @@ export default function EventDetailPage() {
                       onChange={(e) => setGuestConsent(e.target.checked)}
                       className="mt-0.5 h-3.5 w-3.5 rounded border-border text-primary focus:ring-primary"
                     />
-                    <label htmlFor="guest-consent" className="text-xs text-text-muted leading-tight">
-                      I consent to CSI GCET Student Branch processing my contact details for this event in accordance
-                      with our{' '}
+                    <label
+                      htmlFor="guest-consent"
+                      className="text-xs text-text-muted leading-tight"
+                    >
+                      I consent to CSI GCET Student Branch processing my contact details for this
+                      event in accordance with our{' '}
                       <Link href="/privacy" className="underline text-primary">
                         Privacy Policy
                       </Link>
@@ -411,8 +504,13 @@ export default function EventDetailPage() {
                     </label>
                   </div>
 
-                  <Button type="submit" className="w-full" isLoading={isSubmitting} loadingText="Submitting…"
-                    disabled={!guestConsent || !canRegister}>
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    isLoading={isSubmitting}
+                    loadingText="Submitting…"
+                    disabled={!guestConsent || !canRegister}
+                  >
                     {event.is_full ? 'Join Guest Waitlist' : 'Register as Guest'}
                   </Button>
                 </form>

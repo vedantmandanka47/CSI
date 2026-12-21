@@ -1,3 +1,4 @@
+import {deliverChanges} from '../events/event-notices.js';
 import {
   Authenticated,
   NoStore,
@@ -369,6 +370,7 @@ export class Lifecycle {
     }
     try {
       await this.remindTasks(now);
+      await deliverChanges(this.db,this.mail);
     } catch {
       failed = true;
       log.error('Task reminder processing failed');

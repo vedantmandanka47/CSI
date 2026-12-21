@@ -20,6 +20,7 @@ type Role =
 type State = {
   role: Role;
   full: boolean;
+  external?: boolean;
   outage: boolean;
   registration: 'registered' | 'waitlisted' | null;
   calls: string[];
@@ -84,6 +85,15 @@ export const test = base.extend<{ api: State }>({
         };
         const detail = {
           ...event,
+          ...(api.external
+            ? {
+                external: true,
+                registration_url: 'https://example.org/sign-up',
+                eligibility: 'GCET students',
+                skills: ['Robotics'],
+                walk_ins: false,
+              }
+            : {}),
           is_full: api.full,
           registered_count: api.full ? 40 : 5,
           remaining_capacity: api.full ? 0 : 35,
@@ -184,6 +194,53 @@ export const test = base.extend<{ api: State }>({
           case 'POST /auth/logout':
             api.role = 'guest';
             return reply({});
+          case 'GET /event-planning':
+            return reply({
+              rights: {
+                lead: api.role === 'president',
+                canPropose: true,
+                canReserve: api.role === 'president',
+                canEdit: api.role === 'president',
+                president: api.role === 'president',
+                faculty: api.role === 'faculty',
+                heads: [],
+                committees: [{ id, name: 'Technology' }],
+              },
+              venues: [{ id, name: 'Lab', capacity: 40 }],
+              calendar: [],
+              plans: [
+                {
+                  id,
+                  committeeId: id,
+                  state: 'approved',
+                  details: {
+                    title: event.title,
+                    description: event.description,
+                    category: 'workshop',
+                    venueId: id,
+                    start: event.starts_at,
+                    end: event.ends_at,
+                    count: 2,
+                    interval: 7,
+                    workflow: ['Prepare letter'],
+                    skills: ['Robotics'],
+                  },
+                  events: [
+                    {
+                      id,
+                      venueId: id,
+                      state: 'draft',
+                      revision: 1,
+                      startsAt: event.starts_at,
+                      endsAt: event.ends_at,
+                      completedSteps: [],
+                      confirmation: 'Approved by college',
+                      capacity: 40,
+                    },
+                  ],
+                },
+              ],
+            });
           case 'GET /events': {
             if (api.outage) return fail(503, 'Calendar unavailable');
             const term = url.searchParams.get('q')?.toLowerCase() ?? '';

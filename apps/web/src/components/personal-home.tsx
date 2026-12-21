@@ -19,6 +19,7 @@ type Announcement = {
   audience: string;
 };
 type Home = {
+  schedule?: { id: string; message: string }[];
   reviews?: { id: string; title: string; committee: { code: string; name: string } }[];
   email: boolean;
   feed: boolean;
@@ -209,9 +210,13 @@ export function PersonalHome() {
         <Link href="/dashboard">Home</Link>
         {work && <a href="#work">My work</a>}
         <Link href="/events">Events</Link>
+        {user?.roles.some((role) => ['core', 'president', 'faculty', 'vp'].includes(role)) && (
+          <Link href="/admin/event-planning">Event planning</Link>
+        )}
         {work && <Link href="/workspaces">Committees</Link>}
         <Link href="/account">More</Link>
       </nav>
+      {(data.feed || inbox) && data.schedule?.map((n) => <Notice key={n.id}>{n.message}</Notice>)}
       {work && (
         <section id="work">
           <Card className="space-y-3">
