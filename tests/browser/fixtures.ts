@@ -262,6 +262,36 @@ export const test = base.extend<{ api: State }>({
           case 'POST /auth/logout':
             api.role = 'guest';
             return reply({});
+          case 'GET /admin/handover':
+            return reply({
+              termId: id,
+              digest: 'a'.repeat(64),
+              president: api.role === 'president',
+              people: [],
+              history: [],
+              pendingFiles: 0,
+              report: {
+                term: '2026',
+                ran: 0,
+                available: 10000,
+                reserved: 0,
+                opening: 10000,
+                pending: 0,
+                items: [
+                  {
+                    id,
+                    title: 'Workshop',
+                    state: 'published',
+                    unfinished: true,
+                    carry: false,
+                    documents: 2,
+                    count: 0,
+                  },
+                ],
+              },
+            });
+          case 'POST /admin/handover':
+            return reply({ saved: true });
           case 'GET /finance': {
             const access = {
               detail: api.role !== 'mentor',

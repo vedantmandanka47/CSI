@@ -102,7 +102,7 @@ export class AssetsService {
       const event = await this.prisma.event.findUnique({
         where: { id: input.eventId },
       });
-      if (!event) {
+      if (!event || event.filesClosed) {
         throw new NotFoundException({
           code: ErrorCode.EVENT_NOT_FOUND,
           message: `Event '${input.eventId}' not found`,
@@ -112,7 +112,7 @@ export class AssetsService {
 
     if (input.taskId) {
       const task = await this.prisma.task.findFirst({
-        where: { id: input.taskId, committeeId: committee.id },
+        where: { id: input.taskId, committeeId: committee.id,OR:[{eventId:null},{event:{filesClosed:false}}] },
       });
       if (!task) {
         throw new NotFoundException({
@@ -136,6 +136,17 @@ export class AssetsService {
 
     try {
       const asset = await this.prisma.$transaction(async (tx) => {
+        if (input.eventId || input.taskId) {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(74281903)`;
+          const linked = input.taskId ? await tx.task.findFirstOrThrow({
+            where: { id: input.taskId, committeeId: committee.id },
+          }) : null;
+          if (linked?.eventId && input.eventId && linked.eventId !== input.eventId)
+            throw new BadRequestException('Task belongs to another event.');
+          const eventId = input.eventId ?? linked?.eventId;
+          if (eventId && !(await tx.event.count({ where: { id: eventId, filesClosed: false } })))
+            throw new NotFoundException('Event is closed.');
+        }
         const created = await tx.committeeAsset.create({
           data: {
             id: assetId,

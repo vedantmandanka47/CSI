@@ -9,7 +9,8 @@ import {
   type RolloverExecutionResponse,
 } from '@csi/shared';
 import { apiClient } from '@/lib/api-client';
-import { useAction } from '@/components/operations';
+import { YearSummary, type Annual } from './handover';
+import { useAction, useRecords } from '@/components/operations';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Notice } from '@/components/ui/feedback';
@@ -33,6 +34,7 @@ export function Rollover({
   const [archive, setArchive] = useState(true);
   const [graduate, setGraduate] = useState(true);
   const [preview, setPreview] = useState<RolloverPreviewResponse>();
+  const year = useRecords<Annual>(preview?.fromTerm?.id ? '/admin/handover' : '');
   const [confirming, setConfirming] = useState(false);
   const [confirmation, setConfirmation] = useState('');
   const [summary, setSummary] = useState<RolloverExecutionResponse['summary']>();
@@ -151,13 +153,7 @@ export function Rollover({
                 <Input name="userId" id="appointee" label="User UUID" required />
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Select id="role" name="role" label="Role" defaultValue={RoleCode.CORE}>
-                    {[
-                      RoleCode.PRESIDENT,
-                      RoleCode.VP,
-                      RoleCode.CORE,
-                      RoleCode.SUBCORE,
-                      RoleCode.COMMITTEE,
-                    ].map((r) => (
+                    {[RoleCode.VP, RoleCode.CORE, RoleCode.SUBCORE, RoleCode.COMMITTEE].map((r) => (
                       <option key={r}>{r}</option>
                     ))}
                   </Select>
@@ -220,11 +216,39 @@ export function Rollover({
               {!confirming ? (
                 <>
                   <Review preview={preview} />
+                  {preview.fromTerm && (
+                    <>
+                      {year.feedback}
+                      {year.data && <YearSummary data={year.data} />}
+                      <p>
+                        <a
+                          className="underline"
+                          href="/admin/handover"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Review events and download files
+                        </a>
+                        . After saving changes, edit the plan and preview again.
+                      </p>
+                    </>
+                  )}
                   <div className="flex flex-wrap gap-3">
                     <Button variant="secondary" onClick={() => setPreview(undefined)}>
                       Edit plan
                     </Button>
-                    <Button disabled={!preview.canExecute} onClick={() => setConfirming(true)}>
+                    <Button
+                      disabled={
+                        !preview.canExecute ||
+                        Boolean(
+                          preview.fromTerm &&
+                            (!year.data ||
+                              year.data.termId !== preview.fromTerm.id ||
+                              year.data.report.pending),
+                        )
+                      }
+                      onClick={() => setConfirming(true)}
+                    >
                       Continue to confirmation
                     </Button>
                   </div>
@@ -248,6 +272,14 @@ export function Rollover({
                           {
                             ...request,
                             fromTermId: preview.fromTerm?.id,
+                            handover: preview.fromTerm
+                              ? {
+                                  digest: year.data?.digest,
+                                  archived: form.has('archived'),
+                                  successor:
+                                    form.get('successor') === 'keep' ? null : form.get('successor'),
+                                }
+                              : undefined,
                             confirmationCode: confirmation,
                             password: form.get('password'),
                             notes: notes || undefined,
@@ -257,11 +289,45 @@ export function Rollover({
                           throw new Error(
                             'Rollover was not confirmed. Check the history before retrying.',
                           );
+                        if (form.has('successor') && form.get('successor') !== 'keep') {
+                          window.location.replace('/login');
+                          return;
+                        }
                         setSummary(response.summary);
                         completed();
                       });
                     }}
                   >
+                    {preview.fromTerm && year.data && (
+                      <>
+                        <YearSummary data={year.data} />
+                        <Select
+                          id="successor"
+                          name="successor"
+                          label="Presidency"
+                          required
+                          defaultValue=""
+                        >
+                          <option value="">Choose the transition</option>
+                          <option value="keep">Retain current presidency (term only)</option>
+                          {year.data.people.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.name} · {p.email}
+                            </option>
+                          ))}
+                        </Select>
+                        <p>
+                          A new President takes office immediately through the next term end.
+                          Outgoing officers become Mentors and must sign in again.
+                        </p>
+                        <label className="flex items-start gap-2">
+                          <input type="checkbox" name="archived" required />I archived required
+                          records in the official CSI Drive and authorize permanent deletion of
+                          shared files, task comments and imported rosters for events marked for
+                          cleanup.
+                        </label>
+                      </>
+                    )}
                     <Textarea
                       id="notes"
                       name="notes"

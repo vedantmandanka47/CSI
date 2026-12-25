@@ -1,3 +1,4 @@
+jest.mock('../../../../../apps/api/src/modules/terms/handover.js',()=>({closeYear:jest.fn().mockResolvedValue([])}));
 import { Test, TestingModule } from '@nestjs/testing';
 import { RolloverService } from '../../../../../apps/api/src/modules/terms/rollover.service.js';
 import { PrismaService } from '../../../../../apps/api/src/infra/prisma/prisma.service.js';

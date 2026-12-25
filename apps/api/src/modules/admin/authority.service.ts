@@ -437,55 +437,89 @@ export class AuthorityService {
     if (actor === userId) invalid('You cannot appoint yourself.');
     return this.db.$transaction(async (tx) => {
       await lock(tx, actor, emergency);
-      const now = new Date(),
-        termEnd = new Date(end);
-      if (termEnd <= now) invalid('Select a future tenure end.');
-      const recipient = await tx.user.findFirst({
-        where: {
-          id: userId,
-          status: 'active',
-          applicant: false,
-          roleAssignments: { some: { role: { code: 'member' }, ...current(now) } },
-        },
-      });
-      if (!recipient) invalid('Successor must be an active member.');
-      const role = await tx.role.findUniqueOrThrow({ where: { code: 'president' } });
-      const outgoing = await tx.roleAssignment.findFirst({
-        where: { roleId: role.id, ...current(now) },
-      });
-      if (outgoing?.userId === userId) invalid('Choose a different President.');
-      if (await tx.roleAssignment.findFirst({ where: { roleId: role.id, termStart: { gt: now } } }))
-        invalid('Resolve scheduled presidency first.');
-      if (outgoing) {
-        await tx.roleAssignment.update({ where: { id: outgoing.id }, data: { termEnd: now } });
-        const mentor = await tx.role.findUniqueOrThrow({ where: { code: 'mentor' } });
-        await tx.roleAssignment.create({
-          data: { userId: outgoing.userId, roleId: mentor.id, termStart: now, termEnd },
-        });
-      }
-      await tx.roleAssignment.updateMany({
-        where: { userId, role: { code: 'vp' }, ...current(now) },
-        data: { termEnd: now },
-      });
-      await tx.roleAssignment.create({
-        data: { userId, roleId: role.id, termStart: now, termEnd },
-      });
-      await tx.session.updateMany({
-        where: {
-          userId: { in: [userId, ...(outgoing ? [outgoing.userId] : [])] },
-          revokedAt: null,
-        },
-        data: { revokedAt: now },
-      });
-      const previous = await latest(tx);
-      await record(
-        tx,
-        actor,
-        reason,
-        [{ kind: 'handover', userId, emergency, end }],
-        policyOf(previous?.policy),
-      );
+      await transferOffice(tx, actor, userId, end, reason, emergency);
       return { message: 'Presidency transferred. The incoming President must sign in again.' };
     });
   }
+}
+
+export async function transferOffice(
+  tx: Tx,
+  actor: string,
+  userId: string,
+  end: string,
+  reason: string,
+  emergency: boolean,
+) {
+  if (actor === userId) invalid('You cannot appoint yourself.');
+  const now = new Date(),
+    termEnd = new Date(end);
+  if (termEnd <= now) invalid('Select a future tenure end.');
+  const recipient = await tx.user.findFirst({
+    where: {
+      id: userId,
+      OR: [{ membershipExpiresAt: null }, { membershipExpiresAt: { gt: now } }],
+      status: 'active',
+      applicant: false,
+      roleAssignments: { some: { role: { code: 'member' }, ...current(now) } },
+    },
+  });
+  if (!recipient) invalid('Successor must be an active member.');
+  const role = await tx.role.findUniqueOrThrow({ where: { code: 'president' } });
+  const outgoing = await tx.roleAssignment.findFirst({
+    where: { roleId: role.id, ...current(now) },
+  });
+  if (outgoing?.userId === userId) invalid('Choose a different President.');
+  if (await tx.roleAssignment.findFirst({ where: { roleId: role.id, termStart: { gt: now } } }))
+    invalid('Resolve scheduled presidency first.');
+  const former = await tx.roleAssignment.findMany({
+    where: {
+      ...current(now),
+      role: { code: { in: emergency ? ['president'] : ['president', 'vp'] } },
+    },
+    select: { userId: true },
+  });
+  const officers = [...new Set(former.map((a) => a.userId))].filter((id) => id !== userId);
+  const mentors = await tx.roleAssignment.findMany({
+    where: { role: { code: { in: ['mentor', 'admin'] } }, ...current(now) },
+    select: { userId: true },
+  });
+  await tx.roleAssignment.updateMany({
+    where: { role: { code: { in: ['mentor', 'admin'] } }, ...current(now) },
+    data: { termEnd: now },
+  });
+  await tx.roleAssignment.updateMany({
+    where: { userId: { in: officers }, role: { code: { not: 'member' } }, ...current(now) },
+    data: { termEnd: now },
+  });
+  if (officers.length) {
+    const mentor = await tx.role.findUniqueOrThrow({ where: { code: 'mentor' } });
+    await tx.roleAssignment.createMany({
+      data: officers.map((userId) => ({ userId, roleId: mentor.id, termStart: now, termEnd })),
+    });
+  }
+  await tx.roleAssignment.updateMany({
+    where: { userId, role: { code: 'vp' }, ...current(now) },
+    data: { termEnd: now },
+  });
+  await tx.roleAssignment.create({
+    data: { userId, roleId: role.id, termStart: now, termEnd },
+  });
+  await tx.session.updateMany({
+    where: {
+      userId: { in: [userId, ...officers, ...mentors.map((m) => m.userId)] },
+      revokedAt: null,
+    },
+    data: { revokedAt: now },
+  });
+  const previous = await latest(tx);
+  await record(
+    tx,
+    actor,
+    reason,
+    [{ kind: 'handover', userId, emergency, end }],
+    policyOf(previous?.policy),
+  );
+
+  return officers;
 }

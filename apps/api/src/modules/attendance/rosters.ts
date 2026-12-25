@@ -259,6 +259,8 @@ export class RostersController {
         return { status };
       }
       if (data.action === 'fields' ? !r.president : !r.manage) denied();
+      if (await tx.event.count({where:{id,filesClosed:true}}))
+        throw new ConflictException('Event records were closed during annual handover.');
       if (data.revision !== r.revision)
         throw new ConflictException('List settings changed. Refresh before saving.');
       if (data.action === 'list') {

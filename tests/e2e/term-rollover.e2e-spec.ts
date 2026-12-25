@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -537,11 +538,45 @@ describe('Annual Term Rollover & Archival (E2E) (M17)', () => {
     });
 
     it('successfully executes annual rollover atomically in database transaction', async () => {
+      const server = app.getHttpServer();
+      const held = await prisma.event.findUniqueOrThrow({where:{slug:'annual-tech-summit-2026'}});
+      const next = await prisma.event.create({data:{
+        title:'Workshop', slug:'carry-workshop', description:'Lab', category:'conference',
+        state:'published', startsAt:held.startsAt, endsAt:held.endsAt,
+      }});
+      const task = await prisma.task.create({data:{eventId:next.id, committeeId:techCommitteeId,
+        title:'Set up', status:'in_progress', priority:'high', createdById:techLeadUserId}});
+      const attach = async (eventId:string) => {
+        const file = await prisma.workFile.create({data:{name:'plan.txt',mime:'text/plain',bytes:Buffer.from('agenda')}});
+        await prisma.workVersion.create({data:{eventId,series:randomUUID(),number:1,committeeId:techCommitteeId,
+          kind:'submission',section:'reports',title:'Plan',body:'Meeting',author:techLeadUserId,fileId:file.id}});
+        return file.id;
+      };
+      const kept = await attach(next.id), removed = await attach(held.id);
+      const path = '/api/admin/handover';
+      const review = () => request(server).get(path).set('Cookie',[presidentCookie]).expect(200);
+      await request(server).get(path).set('Cookie',[memberCookie]).expect(403);
+      const initial = await review();
+      expect(initial.body.report.ran).toBe(1);
+      const select = (events:string[]) => request(server).post(path).set('Cookie',[presidentCookie,csrfCookie])
+        .set('X-CSRF-Token',csrfToken).send({events,digest:initial.body.digest});
+      await select([held.id]).expect(409);
+      await select([next.id]).expect(201);
+      await select([]).expect(409);
+      const execute = (handover?: object) => request(server).post('/api/admin/rollover/execute')
+        .set('Cookie',[presidentCookie,csrfCookie]).set('X-CSRF-Token',csrfToken)
+        .send({fromTermId,toTermId,confirmationCode:'CONFIRM_ROLLOVER_2027-2028',password:'M17SecurePass!2026',handover});
+      await execute().expect(400);
+      await execute({digest:initial.body.digest,archived:true,successor:null}).expect(409);
+      expect(await prisma.workFile.findUnique({where:{id:removed}})).toBeTruthy();
+      const updated = await review();
+      await request(server).get(path+'/archive/'+held.id).set('Cookie',[presidentCookie]).expect(200).expect('Content-Type',/zip/);
       const res = await request(app.getHttpServer())
         .post('/api/admin/rollover/execute')
         .set('Cookie', [presidentCookie, csrfCookie])
         .set('X-CSRF-Token', csrfToken)
         .send({
+          handover:{digest:updated.body.digest,archived:true,successor:null},
           fromTermId,
           toTermId,
           confirmationCode: 'CONFIRM_ROLLOVER_2027-2028',
@@ -594,8 +629,12 @@ describe('Annual Term Rollover & Archival (E2E) (M17)', () => {
         where: { committeeId: techCommitteeId },
       });
       for (const t of tasks) {
-        expect(t.status).toBe('cancelled');
+        expect(t.status).toBe(t.id===task.id?'in_progress':'cancelled');
       }
+      expect(await prisma.workFile.findUnique({where:{id:removed}})).toBeNull();
+      expect(await prisma.workFile.findUnique({where:{id:kept}})).toBeTruthy();
+      expect((await prisma.event.findUniqueOrThrow({where:{id:next.id}})).handoverTerm).toBe(toTermId);
+      await request(server).get(path+'/report/'+fromTermId).set('Cookie',[presidentCookie]).expect(200).expect(/Workshop/);
 
       // Verify immutable audit log recorded
       const rolloverLog = await prisma.auditLog.findFirst({

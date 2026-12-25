@@ -1,3 +1,4 @@
+import { closeYear } from './handover.js';
 import {
   Injectable,
   NotFoundException,
@@ -173,9 +174,9 @@ export class RolloverService {
     const openTasks = fromTerm
       ? await this.prisma.task.findMany({
           where: {
-            status: { in: ['todo', 'in_progress', 'in_review'] },
+            status: { in: ['todo', 'in_progress', 'in_review', 'review'] },
             createdAt: { lte: fromTerm.endDate },
-            OR: [{ eventId: null }, { event: { startsAt: { lte: fromTerm.endDate } } }],
+            OR: [{ eventId: null }, { event: {transferWork: false, startsAt: { lte: fromTerm.endDate } } }],
           },
           include: {
             committee: true,
@@ -188,7 +189,7 @@ export class RolloverService {
           where: {
             status: 'in_progress',
             createdAt: { lte: fromTerm.endDate },
-            OR: [{ eventId: null }, { event: { startsAt: { lte: fromTerm.endDate } } }],
+            OR: [{ eventId: null }, { event: {transferWork: false, startsAt: { lte: fromTerm.endDate } } }],
           },
           include: {
             checklist: true,
@@ -202,7 +203,7 @@ export class RolloverService {
           where: {
             status: { in: ['draft', 'in_review'] },
             createdAt: { lte: fromTerm.endDate },
-            OR: [{ eventId: null }, { event: { startsAt: { lte: fromTerm.endDate } } }],
+            OR: [{ eventId: null }, { event: {transferWork: false, startsAt: { lte: fromTerm.endDate } } }],
           },
           include: {
             committee: true,
@@ -465,7 +466,7 @@ export class RolloverService {
       const user = await this.prisma.user.findUnique({
         where: { id: appt.userId },
       });
-      if (!user || user.applicant || user.status !== UserStatus.ACTIVE) {
+      if (!user || user.applicant || (user.membershipExpiresAt&&user.membershipExpiresAt<=new Date())|| user.status !== UserStatus.ACTIVE) {
         throw new BadRequestException({
           code: ErrorCode.ROLLOVER_APPOINTMENT_INVALID,
           message: `User "${appt.userId}" is invalid or not in active status`,
@@ -547,16 +548,20 @@ export class RolloverService {
         });
       }
 
+      let carried: string[] = [];
       if (fromTerm) {
         const lockedFromTerm = await tx.academicTerm.findUnique({
           where: { id: fromTerm.id },
         });
-        if (!lockedFromTerm || lockedFromTerm.status === TermStatus.ARCHIVED) {
+        if (!lockedFromTerm || !lockedFromTerm.isCurrent || lockedFromTerm.status === TermStatus.ARCHIVED) {
           throw new ConflictException({
             code: ErrorCode.ROLLOVER_ALREADY_EXECUTED,
             message: `Outgoing academic term "${fromTerm.code}" is already archived`,
           });
         }
+        carried = await closeYear(tx, lockedFromTerm, lockedToTerm, actorId, params);
+      } else if (await tx.academicTerm.findFirst({ where: { isCurrent: true } })) {
+        throw new ConflictException('A term was activated. Preview the rollover again.');
       }
 
       let outgoingRolesClosedCount = 0;
@@ -634,9 +639,9 @@ export class RolloverService {
           const openTaskIds = (
             await tx.task.findMany({
               where: {
-                status: { in: ['todo', 'in_progress', 'in_review'] },
+                status: { in: ['todo', 'in_progress', 'in_review', 'review'] },
                 createdAt: { lte: fromTerm.endDate },
-                OR: [{ eventId: null }, { event: { startsAt: { lte: fromTerm.endDate } } }],
+                OR: [{ eventId: null }, {eventId:{notIn:carried},event:{startsAt:{lte:fromTerm.endDate}}}],
               },
               select: { id: true },
             })

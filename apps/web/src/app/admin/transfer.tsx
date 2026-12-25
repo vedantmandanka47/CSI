@@ -39,7 +39,8 @@ export function Transfer({
     >
       <p>
         The transfer takes effect immediately. Both Presidents must sign in again. The outgoing
-        President becomes a Mentor.
+        President becomes a Mentor.{' '}
+        {!emergency && 'Outgoing Vice Presidents also become Mentors unless taking the presidency.'}
       </p>
       <Select label="Incoming President" id="successor" name="successor" required>
         <option value="">Select an active member</option>

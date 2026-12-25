@@ -212,6 +212,9 @@ model Venue {
 }
 
 model Event {
+ handoverTerm String? @map("handover_term") @db.Uuid
+ transferWork Boolean @default(false) @map("transfer_work")
+ filesClosed Boolean @default(false) @map("files_closed")
   documents WorkVersion[]
   awardsEnabled Boolean @default(false) @map("awards_enabled")
   awardsStarted Boolean @default(false) @map("awards_started")
@@ -650,6 +653,7 @@ model CommitteeAsset {
 }
 
 model AcademicTerm {
+ report AnnualReport?
   id            String         @id @default(uuid()) @db.Uuid
   name          String         @db.VarChar(100)
   code          String         @unique @db.VarChar(50)
@@ -935,4 +939,15 @@ model AwardSeal {
  fingerprint String @id
  status String @default("valid")
  @@map("award_seals")
+}
+
+model AnnualReport {
+ termId String @id @map("term_id") @db.Uuid
+ term AcademicTerm @relation(fields:[termId],references:[id],onDelete:Cascade)
+ summary Json
+ @@map("annual_reports")
+}
+model AssetRemoval {
+ path String @id
+ @@map("asset_removals")
 }

@@ -220,6 +220,9 @@ export function PersonalHome() {
         {user?.roles.some((role) =>
           ['president', 'vp', 'treasurer', 'faculty', 'mentor'].includes(role),
         ) && <Link href="/admin/finance">Branch finances</Link>}
+        {user?.roles.some((role) => ['vp', 'president'].includes(role)) && (
+          <Link href="/admin/handover">Annual handover</Link>
+        )}
         {user?.roles.some((role) => ['core', 'president', 'faculty', 'vp'].includes(role)) && (
           <Link href="/admin/event-planning">Event planning</Link>
         )}

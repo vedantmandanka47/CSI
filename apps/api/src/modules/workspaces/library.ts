@@ -167,7 +167,7 @@ export class Library {
     return {
       rights: r,
       events: await this.db.event.findMany({
-        where: { state: { not: 'cancelled' }, planId: { not: null } },
+        where: { filesClosed: false, state: { not: 'cancelled' }, planId: { not: null } },
         select: { id: true, title: true, startsAt: true, posterUrl: true },
         orderBy: { startsAt: 'desc' },
       }),
@@ -265,7 +265,10 @@ export class Library {
             await tx.workFile.create({ data: { name: f.name, mime, bytes }, select: { id: true } })
           ).id;
         };
-        const task = async (id: string) => tx.task.findFirstOrThrow({ where: { id, committeeId } });
+        const task = async (id: string) =>
+          tx.task.findFirstOrThrow({
+            where: { id, committeeId, OR: [{ eventId: null }, { event: { filesClosed: false } }] },
+          });
         const version = async (id: string) => {
           const v = await tx.workVersion.findFirst({
             where: { id, committeeId },
@@ -349,7 +352,12 @@ export class Library {
           if (
             eventId &&
             !(await tx.event.count({
-              where: { id: eventId, state: { not: 'cancelled' }, planId: { not: null } },
+              where: {
+                id: eventId,
+                filesClosed: false,
+                state: { not: 'cancelled' },
+                planId: { not: null },
+              },
             }))
           )
             conflict();

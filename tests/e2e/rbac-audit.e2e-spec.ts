@@ -1,3 +1,4 @@
+import { AuthorityService } from '../../apps/api/src/modules/admin/authority.service.js';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -956,6 +957,14 @@ describe('RBAC & Audit Trail Subsystem (E2E) (ARCH-05, ARCH-06, SEC-23)', () => 
       where: { role: { code: 'president' }, termEnd: { gt: new Date() } },
     });
     expect(current.map((a) => a.userId)).toEqual([memberUserId]);
+    await prisma.roleAssignment.create({data:{userId:adminUserId,roleId:memberRoleId}});
+    await app.get(AuthorityService).transfer(memberUserId, {...transfer,userId:adminUserId}, false);
+    await settings(vpCookie).expect(401);
+    const mentors = await prisma.roleAssignment.findMany({
+      where:{role:{code:'mentor'},termEnd:{gt:new Date()}},
+    });
+    expect(mentors.map(m=>m.userId).sort()).toEqual([memberUserId,vp.id].sort());
+    expect(mentors.every(m=>m.termEnd?.getTime()===Date.parse(end))).toBe(true);
   });
 
   afterAll(async () => {

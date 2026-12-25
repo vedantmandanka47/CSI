@@ -101,7 +101,7 @@ export class TasksService {
       const event = await this.prisma.event.findUnique({
         where: { id: input.eventId },
       });
-      if (!event) {
+      if (!event || event.filesClosed) {
         throw new NotFoundException({
           code: ErrorCode.EVENT_NOT_FOUND,
           message: `Event '${input.eventId}' not found`,
@@ -110,6 +110,11 @@ export class TasksService {
     }
 
     const task = await this.prisma.$transaction(async (tx) => {
+      if (input.eventId) {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(74281903)`;
+        if (!(await tx.event.count({ where: { id: input.eventId, filesClosed: false } })))
+          throw new NotFoundException('Event is closed.');
+      }
       const created = await tx.task.create({
         data: {
           committeeId: committee.id,
@@ -402,6 +407,12 @@ export class TasksService {
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
+      if (input.eventId !== undefined && input.eventId !== existing.eventId) {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(74281903)`;
+        const ids = [existing.eventId, input.eventId].filter((id): id is string => !!id);
+        if (await tx.event.count({ where: { id: { in: ids }, filesClosed: true } }))
+          throw new BadRequestException('Cannot move work into or out of a closed event.');
+      }
       const saved = await tx.task.update({
         where: { id: taskId, updatedAt: existing.updatedAt },
         data: {

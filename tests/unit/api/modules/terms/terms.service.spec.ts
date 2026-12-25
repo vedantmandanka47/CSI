@@ -175,6 +175,12 @@ describe('TermsService', () => {
     });
   });
 
+  it('protects archived terms and their annual reports', async () => {
+    prisma.academicTerm.findUnique.mockResolvedValue({ ...mockTerm, status: TermStatus.ARCHIVED });
+    await expect(service.deleteTerm('admin-uuid', mockTerm.id)).rejects.toThrow(BadRequestException);
+    await expect(service.updateTerm('admin-uuid', mockTerm.id, { name: 'Changed' })).rejects.toThrow(BadRequestException);
+  });
+
   describe('deleteTerm', () => {
     it('deletes draft term and logs audit entry', async () => {
       prisma.academicTerm.findUnique.mockResolvedValue(mockTerm);
@@ -183,7 +189,7 @@ describe('TermsService', () => {
       const result = await service.deleteTerm('admin-uuid', mockTerm.id);
       expect(result.success).toBe(true);
       expect(prisma.academicTerm.delete).toHaveBeenCalledWith({
-        where: { id: mockTerm.id },
+        where: { id: mockTerm.id, status: TermStatus.DRAFT, isCurrent: false },
       });
       expect(prisma.auditLog.create).toHaveBeenCalledWith(
         expect.objectContaining({
