@@ -46,6 +46,9 @@ export const defaultLifecycle = {
 const certificates = z
   .object({ uploads: z.boolean(), delivery: z.boolean(), maxMB: z.number().int().min(1).max(8) })
   .strict();
+const documents = z
+  .object({ days: z.number().int().min(1).max(7), photos: z.boolean(), artwork: z.boolean() })
+  .strict();
 const achievements = z.object({ dashboard: z.boolean(), corrections: z.boolean() }).strict();
 const attendance = z
   .object({
@@ -78,6 +81,7 @@ export const accessPolicySchema = z
       .strict()
       .optional(),
     certificates: certificates.optional(),
+    documents: documents.optional(),
     achievements: achievements.optional(),
     attendance: attendance.optional(),
     carryForward: z.boolean().optional(),
@@ -97,6 +101,7 @@ export type AccessPolicy = z.infer<typeof accessPolicySchema>;
 export const defaultAccess: AccessPolicy = { rules: [], uploadsOff: [], hiddenCommittees: [] };
 export const changeSchema = z.discriminatedUnion('kind', [
   certificates.extend({ kind: z.literal('certificates') }),
+  documents.extend({ kind: z.literal('documents') }),
   achievements.extend({ kind: z.literal('achievements') }),
   attendance.extend({ kind: z.literal('attendance') }),
   z.object({ kind: z.literal('finance'), carryForward: z.boolean() }).strict(),

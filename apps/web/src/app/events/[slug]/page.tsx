@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { registrationAvailable } from '@/lib/event-navigation';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { Artwork } from '@/components/events/artwork';
 import { GuestPass } from './guest-pass';
 import { PublicEventDetail, RegistrationStatus } from '@csi/shared';
 import { Input } from '@/components/ui/field';
@@ -300,6 +301,7 @@ export default function EventDetailPage() {
         </div>
       </div>
 
+      <Artwork url={event.poster_url} title={event.title} />
       {/* Description & Registration Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left: Detailed Overview */}

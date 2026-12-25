@@ -177,6 +177,20 @@ export class AuthorityService {
               );
               break;
             }
+            case 'documents': {
+              unique('documents');
+              policy.documents = { days: item.days, photos: item.photos, artwork: item.artwork };
+              descriptions.push(
+                'New Motion files expire after ' +
+                  item.days +
+                  ' days. Photo sharing ' +
+                  (item.photos ? 'on' : 'off') +
+                  ', public artwork ' +
+                  (item.artwork ? 'on' : 'off') +
+                  '.',
+              );
+              break;
+            }
             case 'achievements': {
               unique('achievements');
               policy.achievements = { dashboard: item.dashboard, corrections: item.corrections };

@@ -28,6 +28,8 @@ Members can review verified events and announced skills on their dashboard. The 
 
 Use [Certificate tasks](docs/V1_CERTIFICATES.md) to review externally designed PDFs, deliver signed copies and manage replacements. Members download their PDFs from the dashboard. Anyone can check an original file at `/verify`. Deployment requires OpenSSL and a configured CSI signer.
 
+Open [Event documents](docs/V1_COMMITTEE.md#event-documents-and-media) at `/documents` for approved files shared with your role. Motion photos, reels and videos expire within seven days of upload. Download archival copies before the displayed deadline.
+
 Open [Attendance](docs/V1_ATTENDANCE.md) at `/admin/attendance` to preview registration lists, run sessions, review check-ins or download approved columns. Guests can request a temporary QR on the public event page.
 
 Use [Event planning](docs/V1_EVENTS.md) from the dashboard to propose events, review recurring dates and publish confirmed bookings. Registration for new events happens on the organizer’s external site.

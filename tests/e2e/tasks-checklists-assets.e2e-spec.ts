@@ -1,3 +1,4 @@
+import { purgeMotion } from '../../apps/api/src/modules/workspaces/documents.js';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -1008,7 +1009,9 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
       await issue(valid.id);
       const signed = (await read(valid.id)).pdf;
       const archive = unzipSync(await app.get(Lifecycle)['build'](address.id));
-      expect(Buffer.from(archive['Certificates/' + valid.id + '.pdf']!)).toEqual(Buffer.from(signed!));
+      expect(Buffer.from(archive['Certificates/' + valid.id + '.pdf']!)).toEqual(
+        Buffer.from(signed!),
+      );
       await prisma.$transaction((tx) => erase(tx, address.id, new Date(), false));
       await verify(signed, 'valid');
     } finally {
@@ -1019,6 +1022,161 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
       }
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+  it('scopes event documents, restores drafts and removes expired Motion payloads', async () => {
+    const server = app.getHttpServer();
+    const plan = await prisma.eventPlan.create({
+      data: { author: techMemberId, committeeId: techCommitteeId, details: {}, state: 'approved' },
+    });
+    const event = await prisma.event.create({
+      data: {
+        title: 'Media lab',
+        slug: 'media-lab',
+        description: 'Test',
+        venueId: (await prisma.venue.create({ data: { name: 'Media', capacity: 20 } })).id,
+        planId: plan.id,
+        state: 'published',
+        startsAt: new Date(),
+        endsAt: new Date(Date.now() + 3600000),
+        confirmation: 'Booked',
+        registrationUrl: 'https://example.org',
+      },
+    });
+    const teams = await Promise.all(
+      ['graphics', 'motion', 'documentation'].map((code) =>
+        prisma.committee.create({ data: { code, name: code, description: code } }),
+      ),
+    );
+    const role = await prisma.role.findUniqueOrThrow({ where: { code: 'committee' } });
+    const appointment = await prisma.roleAssignment.create({
+      data: {
+        committeeId: teams[0]!.id,
+        roleId: role.id,
+        userId: techMemberId,
+        termStart: new Date(Date.now() - 60000),
+      },
+    });
+    const path = (code: string) => '/api/workspaces/' + code + '/library';
+    const send = (code: string, data: object, cookie = presidentCookie) =>
+      request(server)
+        .post(path(code))
+        .set('Cookie', [cookie, csrfCookie])
+        .set('X-CSRF-Token', csrfToken)
+        .send(data);
+    const read = (url: string, cookie = presidentCookie) =>
+      request(server).get(url).set('Cookie', cookie);
+    const download = (id: string, cookie: string) =>
+      read('/api/documents/' + id + '/download', cookie);
+    const image = {
+      name: 'photo.jpg',
+      data: Buffer.from([255, 216, 255, 224, 1, 2]).toString('base64'),
+    };
+    const release = async (code: string, category: string, file: typeof image) => {
+      const {
+        body: { id },
+      } = await send(code, {
+        action: 'save',
+        kind: 'submission',
+        eventId: event.id,
+        category,
+        title: 'Event file',
+        section: 'Event',
+        body: '',
+        file,
+      }).expect(201);
+      await download(id, advisorCookie).expect(404);
+      for (const step of ['submit', 'endorse', 'approve'])
+        await send(code, { action: 'decide', step, id }).expect(201);
+      return id as string;
+    };
+    const report = await release('documentation', 'report', {
+      name: 'report.pdf',
+      data: Buffer.from('%PDF-test').toString('base64'),
+    });
+    await download(report, mentorCookie).expect(404);
+    await download(report, advisorCookie).expect(200);
+    await download(report, presidentCookie).expect(200);
+    await download(report, vpCookie).expect(200);
+    const grant = { id: report, action: 'share', enabled: true };
+    await send('documentation', grant, vpCookie).expect(403);
+    await send('documentation', grant).expect(201);
+    await download(report, mentorCookie).expect(200);
+    await download(report, standardMemberCookie).expect(404);
+    await send(
+      'documentation',
+      { action: 'decide', step: 'withdraw', id: report },
+      vpCookie,
+    ).expect(201);
+    await download(report, mentorCookie).expect(404);
+    const restored = (
+      await send('documentation', { action: 'decide', step: 'restore', id: report }).expect(201)
+    ).body.id;
+    expect(await prisma.workVersion.findUnique({ where: { id: restored } })).toMatchObject({
+      state: 'draft',
+      number: 2,
+      mentorAccess: false,
+      eventId: event.id,
+    });
+    await download(restored, mentorCookie).expect(404);
+    const art = await release('graphics', 'artwork', image);
+    const url = '/api/documents/artwork/' + art;
+    await request(server).get(url).expect(404);
+    await send('graphics', { ...grant, id: art }, vpCookie).expect(201);
+    await request(server)
+      .get(url)
+      .expect(200)
+      .expect('Cache-Control', /no-store/);
+    await send('graphics', { action: 'decide', step: 'withdraw', id: art }).expect(201);
+    await request(server).get(url).expect(404);
+    const photo = await release('motion', 'photo', image);
+    const reel = await release('motion', 'reel', {
+      name: 'clip.mp4',
+      data: Buffer.from('0000ftypisom00000000000').toString('base64'),
+    });
+    await download(photo, techMemberCookie).expect(200);
+    await download(reel, techMemberCookie).expect(404);
+    const baseline =
+      (await prisma.accessRevision.findFirst({ orderBy: { version: 'desc' } }))?.version ?? 0;
+    const apply = (cookie: string, data: object, endpoint: string) =>
+      request(server)
+        .post(endpoint)
+        .set('Cookie', [cookie, csrfCookie])
+        .set('X-CSRF-Token', csrfToken)
+        .send(data);
+    const settings = async (version: number, change: object) => {
+      const batch = { version, reason: 'Review document settings', changes: [change] };
+      await apply(vpCookie, batch, '/api/admin/settings/preview').expect(403);
+      const { digest } = (
+        await apply(presidentCookie, batch, '/api/admin/settings/preview').expect(201)
+      ).body;
+      return (
+        await apply(presidentCookie, { batch, digest }, '/api/admin/settings/apply').expect(201)
+      ).body.version;
+    };
+    const disabled = await settings(baseline, {
+      kind: 'documents',
+      photos: false,
+      artwork: false,
+      days: 1,
+    });
+    await download(photo, techMemberCookie).expect(404);
+    await settings(disabled, { kind: 'restore', version: baseline });
+    await download(photo, techMemberCookie).expect(200);
+    await download(photo, mentorCookie).expect(404);
+    const versions = await prisma.workVersion.findMany({
+      where: { id: { in: [photo, reel] } },
+      include: { file: true },
+    });
+    const ids = versions.map((v) => v.fileId!);
+    expect(versions.every((v) => v.file?.bytes.length === 0 && v.file.expiresAt)).toBe(true);
+    const link = path('motion') + '/files/' + ids[0];
+    await read(link).expect(200);
+    await purgeMotion(prisma, new Date(Date.now() + 8 * 86400000));
+    expect(await prisma.motionPayload.count({ where: { id: { in: ids } } })).toBe(0);
+    expect(await prisma.workFile.count({ where: { id: { in: ids } } })).toBe(0);
+    await read(link).expect(404);
+    await download(photo, techMemberCookie).expect(404);
+    await prisma.roleAssignment.delete({ where: { id: appointment.id } });
   });
   afterAll(async () => {
     await app.close();

@@ -97,6 +97,7 @@ export class AssetsService {
       committeeCode,
     );
 
+    if(committeeCode==='motion')throw new BadRequestException('Use Motion library submissions for time-limited media.');
     if (input.eventId) {
       const event = await this.prisma.event.findUnique({
         where: { id: input.eventId },

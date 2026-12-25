@@ -1251,7 +1251,7 @@ export async function runBackup(options: BackupOptions): Promise<BackupManifest>
 
   execFileSync(
     'pg_dump',
-    ['-h', host, '-p', port, '-U', username, '-Fc', '-f', dumpFilePath, options.database],
+    ['-h', host, '-p', port, '-U', username, '-Fc', '--exclude-table-data=*.motion_payloads', '-f', dumpFilePath, options.database],
     {
       env: { ...process.env, PGPASSWORD: password },
       stdio: 'pipe',

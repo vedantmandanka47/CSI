@@ -70,6 +70,7 @@ export async function backup(dir: string, now: Date, hour: number) {
       '-Fc',
       ...(schema === 'public' ? [] : ['--schema', schema]),
       '--exclude-table-data=' + schema + '.member_recovery',
+      '--exclude-table-data=' + schema + '.motion_payloads',
       '-f',
       temp,
     ],

@@ -1,3 +1,4 @@
+import { defaults, pictures, poster, streamFile } from './documents.js';
 import {
   BadRequestException,
   Body,
@@ -10,7 +11,6 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
-  StreamableFile,
 } from '@nestjs/common';
 import { Prisma, WorkVersion } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
@@ -18,7 +18,6 @@ import { z } from 'zod';
 import { CurrentUser, PermissionCode, effectiveAccess, RoleCode } from '@csi/shared';
 import { Authenticated, NoStore, ReqUser } from '../../common/decorators/index.js';
 import { currentPolicy } from '../../common/utils/account-access.js';
-import { buildContentDispositionHeader } from '../../common/utils/content-disposition.util.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { WorkspaceAssetStorageService } from './workspace-asset-storage.service.js';
 
@@ -48,9 +47,18 @@ const input = z.discriminatedUnion('action', [
     section: z.string().trim().min(1).max(90),
     body: z.string().max(60000),
     base: uuid.optional(),
+    eventId: uuid.optional(),
+    category: z
+      .enum(['general', 'report', 'proposal', 'letter', 'artwork', 'photo', 'video', 'reel'])
+      .default('general'),
     taskId: uuid.optional(),
     file,
     remove: z.boolean().optional(),
+  }),
+  z.object({
+    action: z.literal('share'),
+    id: uuid,
+    enabled: z.boolean(),
   }),
   z.object({
     action: z.literal('decide'),
@@ -59,7 +67,7 @@ const input = z.discriminatedUnion('action', [
     note: z.string().trim().max(1500).default(''),
   }),
 ]);
-const meta = { select: { name: true, mime: true, id: true } };
+const meta = { select: { name: true, mime: true, id: true, expiresAt: true } };
 const denied = (): never => {
   throw new ForbiddenException('This action requires a current appointment in this committee.');
 };
@@ -115,7 +123,7 @@ export async function access(tx: Tx, actor: string, code: string) {
     president ||
     (!policy.uploadsOff.includes(id) &&
       effectiveAccess(codes, actor, policy).includes(PermissionCode.ASSETS_UPLOAD));
-  return { id, head, edit, lead, upload, rule, president };
+  return { id, head, edit, lead, upload, rule, president, documents: policy.documents ?? defaults };
 }
 type Rights = Awaited<ReturnType<typeof access>>;
 const enabled = (r: Rights, kind: string) =>
@@ -158,6 +166,11 @@ export class Library {
     });
     return {
       rights: r,
+      events: await this.db.event.findMany({
+        where: { state: { not: 'cancelled' }, planId: { not: null } },
+        select: { id: true, title: true, startsAt: true, posterUrl: true },
+        orderBy: { startsAt: 'desc' },
+      }),
       assignments: await this.db.task.findMany({
         where: { committeeId: r.id },
         select: {
@@ -174,11 +187,13 @@ export class Library {
         .filter((v) => readable(r, actor, v))
         .map((v) => ({
           ...v,
+          file: v.file?.expiresAt && v.file.expiresAt <= new Date() ? null : v.file,
           editable: canEdit(r, actor, v),
           decisions: r.lead || r.edit || actor === v.author ? v.decisions : [],
         })),
       comments: comments.map((c) => ({
         ...c,
+        file: c.file?.expiresAt && c.file.expiresAt <= new Date() ? null : c.file,
         name: authors.find((u) => u.id === c.author)?.name ?? 'Former contributor',
       })),
     };
@@ -195,13 +210,8 @@ export class Library {
     )
       throw new NotFoundException();
     const f = await this.db.workFile.findUniqueOrThrow({ where: { id } });
-    const inline = ['image/png', 'image/jpeg', 'image/webp', 'audio/mpeg', 'audio/wav'].includes(
-      f.mime,
-    );
-    return new StreamableFile(f.bytes, {
-      type: f.mime,
-      disposition: inline ? 'inline' : buildContentDispositionHeader(f.name, 'attachment'),
-    });
+    const inline = [...pictures, 'video/mp4', 'audio/mpeg', 'audio/wav'].includes(f.mime);
+    return streamFile(this.db, f, inline);
   }
   async change(actor: string, code: string, raw: unknown) {
     const parsed = input.safeParse(raw);
@@ -222,13 +232,35 @@ export class Library {
               afterJson: { committeeId, role },
             },
           });
-        const store = async (f: z.infer<typeof file>) => {
+        const store = async (f: z.infer<typeof file>, category = 'general') => {
           if (!f) return null;
           if (!r.upload) denied();
           const bytes = Buffer.from(f.data, 'base64');
           if (bytes.length > r.rule.maxMB * 1024 * 1024)
             throw new BadRequestException('File exceeds committee limit.');
-          const mime = this.storage.validateFormat(bytes, f.name);
+          const video =
+            code === 'motion' &&
+            /\.mp4$/i.test(f.name) &&
+            bytes.length > 16 &&
+            bytes.toString('ascii', 4, 8) === 'ftyp';
+          const mime = video ? 'video/mp4' : this.storage.validateFormat(bytes, f.name);
+          if (
+            (['photo', 'artwork'].includes(category) && !pictures.includes(mime)) ||
+            (['reel', 'video'].includes(category) && !video) ||
+            (['report', 'proposal', 'letter'].includes(category) && mime !== 'application/pdf')
+          )
+            throw new BadRequestException(
+              'Use PDF for documents, JPEG, PNG or WebP for images and MP4 for videos.',
+            );
+          if (code === 'motion' && (video || mime.startsWith('image/'))) {
+            const expiresAt = new Date(Date.now() + r.documents.days * 86400000);
+            const frow = await tx.workFile.create({
+              data: { name: f.name, mime, expiresAt, bytes: Buffer.alloc(0) },
+              select: { id: true },
+            });
+            await tx.motionPayload.create({ data: { id: frow.id, bytes } });
+            return frow.id;
+          }
           return (
             await tx.workFile.create({ data: { name: f.name, mime, bytes }, select: { id: true } })
           ).id;
@@ -237,11 +269,41 @@ export class Library {
         const version = async (id: string) => {
           const v = await tx.workVersion.findFirst({
             where: { id, committeeId },
-            include: { task: { select: { assignedToId: true } } },
+            include: { file: meta, task: { select: { assignedToId: true } } },
           });
           if (!v || !readable(r, actor, v)) throw new NotFoundException();
+          if (v.file?.expiresAt && v.file.expiresAt <= new Date()) conflict();
           return v;
         };
+        if (data.action === 'share') {
+          const v = await version(data.id);
+          if (v.state !== 'published' || !v.eventId || !v.fileId) conflict();
+          if (v.category === 'report') {
+            if (!r.president) denied();
+            await tx.workVersion.update({
+              where: { id: v.id },
+              data: { mentorAccess: data.enabled },
+            });
+          } else if (v.category === 'artwork' && v.eventId) {
+            if (!r.lead || (!r.documents.artwork && data.enabled)) denied();
+            if (!data.enabled)
+              await tx.event.updateMany({
+                where: { id: v.eventId, posterUrl: poster(v.id) },
+                data: { posterUrl: null },
+              });
+            else
+              await tx.event.update({
+                where: { id: v.eventId },
+                data: { posterUrl: poster(v.id) },
+              });
+          } else denied();
+          await audit(
+            v.id,
+            (data.enabled ? 'share_' : 'unshare_') + v.category,
+            r.president ? 'president' : 'vp',
+          );
+          return { id: v.id };
+        }
         if (data.action === 'comment') {
           await task(data.taskId);
           if (!data.body && !data.file)
@@ -273,7 +335,24 @@ export class Library {
           if (source && !source.taskId && !canEdit(r, actor, source)) denied();
           if (source && data.action === 'save' && last?.id !== source.id) conflict();
           const values = data.action === 'save' ? data : source!;
-          const { kind, title, section, body } = values;
+          const { kind, title, section, body, category } = values;
+          const eventId = source?.eventId ?? values.eventId ?? null;
+          if (source && category !== source.category) conflict();
+          if (category !== 'general') {
+            const required = ['report', 'proposal', 'letter'].includes(category)
+              ? 'documentation'
+              : category === 'artwork'
+                ? 'graphics'
+                : 'motion';
+            if (code !== required || kind !== 'submission' || !eventId) denied();
+          }
+          if (
+            eventId &&
+            !(await tx.event.count({
+              where: { id: eventId, state: { not: 'cancelled' }, planId: { not: null } },
+            }))
+          )
+            conflict();
           if (!enabled(r, kind) || (kind !== 'submission' && !r.edit)) denied();
           if (source && kind !== source.kind) conflict();
           const taskId = source ? source.taskId : (values.taskId ?? null);
@@ -286,13 +365,16 @@ export class Library {
               t.status === 'cancelled'
             )
               denied();
+            if (eventId && t.eventId && t.eventId !== eventId) conflict();
             if (!source && (await tx.workVersion.count({ where: { taskId } }))) conflict();
           }
           let fileId = source?.fileId ?? null;
           if (data.action === 'save') {
             if (data.remove) fileId = null;
-            if (data.file) fileId = await store(data.file);
+            if (data.file) fileId = await store(data.file, category);
           }
+          if (category !== 'general' && !fileId)
+            throw new BadRequestException('Attach the finished event file.');
           if (body.includes('{{file}}') && (!fileId || body.split('{{file}}').length > 2))
             throw new BadRequestException('Use one file marker with an attachment.');
           if (!body.trim() && !fileId) throw new BadRequestException('Add text or a file.');
@@ -301,6 +383,8 @@ export class Library {
             data: {
               author: actor,
               kind,
+              category,
+              eventId,
               title,
               section,
               body,
@@ -359,6 +443,20 @@ export class Library {
           !source.fileId
         )
           throw new BadRequestException('Return this work for a required file.');
+        if (
+          source.eventId &&
+          source.category === 'artwork' &&
+          ['published', 'withdrawn'].includes(state)
+        ) {
+          const current = await tx.workVersion.findFirst({
+            where: { series: source.series, state: 'published' },
+          });
+          if (current)
+            await tx.event.updateMany({
+              where: { id: source.eventId, posterUrl: poster(current.id) },
+              data: { posterUrl: null },
+            });
+        }
         if (state === 'published')
           await tx.workVersion.updateMany({
             where: { series: source.series, state: 'published' },

@@ -144,6 +144,20 @@ export const test = base.extend<{ api: State }>({
                 },
               ],
             });
+          case 'GET /documents':
+            return reply([
+              {
+                id,
+                title: 'Robot workshop',
+                number: 2,
+                category: 'photo',
+                event: { title: 'Robotics lab', startsAt: event.starts_at },
+                file: {
+                  name: 'robot.jpg',
+                  expiresAt: new Date(Date.now() + 86400000).toISOString(),
+                },
+              },
+            ]);
           case 'GET /me/home':
             return reply({
               awards: api.role === 'member' ? [{ id, event: { title: 'Design lab' } }] : [],

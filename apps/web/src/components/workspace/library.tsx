@@ -10,9 +10,18 @@ import { Input, Textarea, Select } from '@/components/ui/field';
 import { apiClient } from '@/lib/api-client';
 import { readFile } from './assets';
 
-type Attachment = { preview?: string; id: string; name: string; mime: string };
+type Attachment = {
+  expiresAt?: string | null;
+  preview?: string;
+  id: string;
+  name: string;
+  mime: string;
+};
 type Kind = 'guide' | 'template' | 'submission';
 type Version = {
+  eventId?: string;
+  category?: string;
+  mentorAccess?: boolean;
   id: string;
   series: string;
   number: number;
@@ -27,6 +36,7 @@ type Version = {
   decisions: { role: string; step: string; note: string; at: string }[];
 };
 export type LibraryData = {
+  events?: { id: string; title: string; startsAt: string; posterUrl: string | null }[];
   assignments: {
     id: string;
     title: string;
@@ -37,6 +47,8 @@ export type LibraryData = {
     assignedTo: { name: string } | null;
   }[];
   rights: {
+    president?: boolean;
+    documents?: { days: number; artwork: boolean; photos: boolean };
     head: boolean;
     lead: boolean;
     edit: boolean;
@@ -61,11 +73,29 @@ async function attachment(form: FormData, max: number) {
   return { name: f.name, data: await readFile(f) };
 }
 function Media({ path, file }: { path: string; file?: Attachment }) {
+  const [now, tick] = useState(Date.now);
+  useEffect(() => {
+    if (!file?.expiresAt) return;
+    const timer = setTimeout(
+      () => tick(Date.now()),
+      Math.max(0, Date.parse(file.expiresAt) - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [file?.expiresAt]);
   if (!file) return null;
+  if (file.expiresAt && Date.parse(file.expiresAt) <= now) return <p>Media expired</p>;
   const url = file.preview ?? '/api' + path + '/library/files/' + file.id;
   return (
     <div className="space-y-2 py-2">
-      {file.mime.startsWith('audio/') ? (
+      {file.expiresAt && (
+        <p>
+          Download before {new Date(file.expiresAt).toLocaleString()}. This file and preview expire
+          together.
+        </p>
+      )}
+      {file.mime === 'video/mp4' ? (
+        <video className="max-w-full" controls preload="none" src={url} />
+      ) : file.mime.startsWith('audio/') ? (
         <audio className="max-w-full" controls preload="none" src={url} />
       ) : ['image/png', 'image/jpeg', 'image/webp'].includes(file.mime) ? (
         <Image
@@ -180,6 +210,17 @@ export function Library({
     r = data.rights,
     url = path + '/library',
     base = draft === 'new' ? undefined : draft;
+  const code = path.split('/').pop() ?? '';
+  const types: Record<string, string[]> = {
+    graphics: ['artwork'],
+    documentation: ['report', 'proposal', 'letter'],
+    motion: ['photo', 'reel', 'video'],
+  };
+  const share = (id: string, enabled: boolean) =>
+    void action.run(async () => {
+      await apiClient.post(url, { action: 'share', id, enabled });
+      refresh();
+    }, 'Access updated.');
   const tasks = data.assignments ?? [];
   const versions = data.versions.filter((v) => v.kind === kind);
   const categories = [
@@ -232,6 +273,12 @@ export function Library({
           </Button>
         )}
       </div>
+      {code === 'motion' && (
+        <p>
+          Motion images and videos expire {r.documents?.days ?? 7} days after upload. Download
+          originals before the deadline.
+        </p>
+      )}
       {action.feedback}
       {draft && (
         <Card>
@@ -247,6 +294,8 @@ export function Library({
                   kind,
                   title: f.get('title'),
                   section: f.get('section'),
+                  eventId: base?.eventId || f.get('eventId') || undefined,
+                  category: base?.category || f.get('category') || 'general',
                   body,
                   base: base?.id,
                   taskId: f.get('task') || undefined,
@@ -281,6 +330,35 @@ export function Library({
             </Select>
             {kind === 'submission' && (
               <>
+                {!base && types[code] && (
+                  <>
+                    <Select id="work-category" name="category" label="Deliverable">
+                      <option value="general">General submission</option>
+                      {types[code]?.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </Select>
+                    <Select id="work-event" name="eventId" label="Event">
+                      <option value="">No event</option>
+                      {data.events?.map((e) => (
+                        <option key={e.id} value={e.id}>
+                          {e.title} · {new Date(e.startsAt).toLocaleDateString()}
+                        </option>
+                      ))}
+                    </Select>
+                    <p>
+                      Choose an event for{' '}
+                      {code === 'documentation'
+                        ? 'externally prepared PDF reports, proposals and letters'
+                        : code === 'graphics'
+                          ? 'JPEG, PNG or WebP artwork'
+                          : 'JPEG, PNG or WebP photos and MP4 reels or videos'}
+                      .
+                    </p>
+                  </>
+                )}
                 {r.rule.fileRequired && <p>A file is required before submission.</p>}
                 {!base && (
                   <Select label="Official assignment" id="work-task" name="task">
@@ -384,6 +462,32 @@ export function Library({
               {tasks.find((t) => t.id === v.taskId)?.title}
             </p>
             <h3 className="font-display text-xl font-bold">{v.title}</h3>
+            {v.eventId && (
+              <p>
+                {data.events?.find((e) => e.id === v.eventId)?.title} · {v.category}
+              </p>
+            )}
+            {v.state === 'published' && v.category === 'report' && r.president && (
+              <Button disabled={action.busy} onClick={() => share(v.id, !v.mentorAccess)}>
+                {v.mentorAccess ? 'Remove Mentor access' : 'Allow Mentors to download'}
+              </Button>
+            )}
+            {v.state === 'published' &&
+              v.category === 'artwork' &&
+              r.lead &&
+              (() => {
+                const live = data.events?.some(
+                  (e) => e.posterUrl === '/api/documents/artwork/' + v.id,
+                );
+                return (
+                  <Button
+                    disabled={action.busy || (!live && !r.documents?.artwork)}
+                    onClick={() => share(v.id, !live)}
+                  >
+                    {live ? 'Remove public artwork' : 'Publish on event page'}
+                  </Button>
+                );
+              })()}
             <Render path={path} body={v.body} file={v.file} />
             <a
               className="inline-block underline text-sm"

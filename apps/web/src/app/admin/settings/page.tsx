@@ -61,6 +61,7 @@ const sections = [
   'Committee work',
   'Attendance',
   'Certificates',
+  'Documents',
   'Achievements',
   'Finance',
   'Lifecycle',
@@ -332,6 +333,56 @@ function Editor() {
                       Certificate tasks
                     </a>
                     .
+                  </p>
+                  {submit}
+                </form>
+              )}
+              {section === 'Documents' && (
+                <form
+                  key={version}
+                  className="space-y-4"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const f = new FormData(e.currentTarget);
+                    void preview([
+                      {
+                        kind: 'documents',
+                        photos: f.has('photos'),
+                        artwork: f.has('artwork'),
+                        days: Number(f.get('days')),
+                      },
+                    ]);
+                  }}
+                >
+                  <label className="block">
+                    <input
+                      type="checkbox"
+                      name="photos"
+                      defaultChecked={policy.documents?.photos ?? true}
+                    />{' '}
+                    Share approved event photos with Design and Documentation
+                  </label>
+                  <label className="block">
+                    <input
+                      type="checkbox"
+                      name="artwork"
+                      defaultChecked={policy.documents?.artwork ?? true}
+                    />{' '}
+                    Allow public event artwork selected by leadership
+                  </label>
+                  <Input
+                    id="days"
+                    name="days"
+                    type="number"
+                    min={1}
+                    max={7}
+                    required
+                    label="Days to keep new Motion uploads"
+                    defaultValue={policy.documents?.days ?? 7}
+                  />
+                  <p>
+                    Existing deadlines stay fixed. Both switches start enabled. Choose Mentor access
+                    separately on each approved report in the Documentation workspace.
                   </p>
                   {submit}
                 </form>

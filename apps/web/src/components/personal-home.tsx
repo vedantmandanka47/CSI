@@ -225,6 +225,9 @@ export function PersonalHome() {
         )}
         {work && <Link href="/workspaces">Committees</Link>}
         <Link href="/account">More</Link>
+        {(work || user?.roles.some((role) => role === 'mentor' || role === 'faculty')) && (
+          <Link href="/documents">Event documents</Link>
+        )}
         {data.awardsAccess && <Link href="/admin/certificates">Certificate tasks</Link>}
       </nav>
       {!!data.awards?.length && (

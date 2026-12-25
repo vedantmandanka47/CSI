@@ -38,7 +38,11 @@ export function Assets({ path, rights }: { path: string; rights: WorkspaceRights
   return (
     <>
       <SectionHeader title="Media assets" />
-      {rights.upload && <Button onClick={() => setDialog('upload')}>Upload asset</Button>}
+      {path.endsWith('/motion') ? (
+        <Notice>Use Submissions to upload event photos and videos with an expiry deadline.</Notice>
+      ) : (
+        rights.upload && <Button onClick={() => setDialog('upload')}>Upload asset</Button>
+      )}
       {feedback}
       {message && <Notice>{message}</Notice>}
       {data && !data.assets.length && <EmptyState title="No assets yet" />}

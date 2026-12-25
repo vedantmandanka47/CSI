@@ -1,3 +1,4 @@
+import {Artwork} from '../events/artwork';
 import type { PublicEventSummary } from '@csi/shared';
 import { Calendar, CalendarPlus, MapPin, Users } from 'lucide-react';
 import { registrationAvailable } from '@/lib/event-navigation';
@@ -25,6 +26,7 @@ export function EventCard({ event, featured, heading: Heading = 'h2' }: EventCar
         </span>
         <Badge variant={!open ? 'default' : event.is_full ? 'accent' : 'success'}>{status}</Badge>
       </div>
+      <Artwork url={event.poster_url} title={event.title}/>
       <div className="space-y-2">
         <Heading className="font-display text-xl font-bold tracking-tight">{event.title}</Heading>
         {!featured && <p className="line-clamp-3 text-sm leading-relaxed text-text-muted">{event.description}</p>}
