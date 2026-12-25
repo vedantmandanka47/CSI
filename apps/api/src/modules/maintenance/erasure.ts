@@ -10,6 +10,7 @@ export async function redact(tx: Tx, id: string, keep: boolean) {
 export async function erase(tx: Tx, id: string, at: Date, keep: boolean, dir?: string) {
   const user = await tx.user.findUnique({ where: { id } });
   if (!user || id === former) return;
+  await tx.award.deleteMany({ where: { subject: id, guest: false } });
   const files: string[] = [];
   const certs = await tx.certificate.findMany({ where: { recipientId: id } });
   for (const cert of certs) {

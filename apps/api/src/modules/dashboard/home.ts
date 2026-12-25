@@ -60,7 +60,11 @@ async function access(tx: Prisma.TransactionClient, id: string) {
       membershipExpiresAt: true,
       roleAssignments: {
         where: active(now),
-        select: { role: { select: { code: true } }, committeeId: true },
+        select: {
+          role: { select: { code: true } },
+          committeeId: true,
+          committee: { select: { code: true } },
+        },
       },
     },
   });
@@ -89,6 +93,15 @@ async function access(tx: Prisma.TransactionClient, id: string) {
       : [],
   );
   return {
+    awardsAccess:
+      leadership ||
+      user.roleAssignments.some(
+        (a) =>
+          a.committee?.code === 'graphics' &&
+          teams.includes(a.committeeId!) &&
+          ['core', 'subcore', 'committee'].includes(a.role.code) &&
+          roles.some((r) => r === a.role.code),
+      ),
     showReport: policy.achievements?.dashboard ?? true,
     roles,
     teams,
@@ -115,6 +128,7 @@ export class HomeService {
   ) {}
   async read(id: string) {
     const {
+      awardsAccess,
       showReport,
       roles,
       teams,
@@ -180,6 +194,11 @@ export class HomeService {
     const total = (status: string) => counts.find((x) => x.status === status)?._sum.paise ?? 0;
     const count = (status: string) => counts.find((x) => x.status === status)?._count ?? 0;
     return {
+      awardsAccess,
+      awards: await this.db.award.findMany({
+        where: { subject: id, guest: false, pdf: { not: null } },
+        select: { id: true, event: { select: { title: true } } },
+      }),
       achievements: showReport ? await achievements(this.db, id) : undefined,
       email,
       feed,

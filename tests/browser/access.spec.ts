@@ -76,6 +76,10 @@ test('mobile menu restores focus and skip link bypasses the header', async ({ pa
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
   await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Signed certificate PDF')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Verify PDF' })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(page.getByLabel('Verification code')).toBeFocused();
   await menu.press('Enter');
   await page.keyboard.press('Tab');

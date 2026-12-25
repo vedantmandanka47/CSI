@@ -92,6 +92,7 @@ export class RetentionService {
       select: { id: true },
     });
 
+    await this.prisma.award.deleteMany({ where: { guest: true, eventId: { in: eventIds } } });
     let anonymizedCount = 0;
     for (const guest of guestRecords) {
       await this.prisma.eventGuest.update({

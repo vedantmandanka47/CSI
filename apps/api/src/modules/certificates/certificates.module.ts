@@ -1,3 +1,4 @@
+import { AwardsController } from './awards.js';
 import { Module, forwardRef } from '@nestjs/common';
 import { FontManagerService } from './templates/font-manager.service.js';
 import { AssetManagerService } from './templates/asset-manager.service.js';
@@ -21,6 +22,7 @@ import { PassportsModule } from '../passports/passports.module.js';
 @Module({
   imports: [PrismaModule, forwardRef(() => PassportsModule)],
   controllers: [
+    AwardsController,
     CertificatesController,
     MeCertificatesController,
     PublicVerificationController,

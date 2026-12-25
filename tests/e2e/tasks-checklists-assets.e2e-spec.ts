@@ -1,3 +1,8 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { erase } from '../../apps/api/src/modules/maintenance/erasure.js';
 import { ParticipantResolverService } from '../../apps/api/src/modules/certificates/issuance/participant-resolver.service.js';
 import { randomUUID } from 'node:crypto';
 import { unzipSync, strFromU8 } from 'fflate';
@@ -807,6 +812,213 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
     await post(path, correction(rejected[0], true)).expect(201);
     expect(await home()).toHaveLength(1);
     expect(await eligible()).toHaveLength(1);
+  });
+  it('locks issuance, retries signing, handles late attendance and preserves detached status after erasure', async () => {
+    const server = app.getHttpServer();
+    const plan = await prisma.eventPlan.create({
+      data: { author: techMemberId, committeeId: techCommitteeId, details: {}, state: 'approved' },
+    });
+    const event = await prisma.event.create({
+      data: {
+        title: 'Design lab',
+        slug: 'design-lab',
+        description: 'Test',
+        venueId: (await prisma.venue.create({ data: { name: 'Studio', capacity: 40 } })).id,
+        planId: plan.id,
+        state: 'published',
+        startsAt: new Date(),
+        endsAt: new Date(Date.now() + 3600000),
+        confirmation: 'Booked',
+        registrationUrl: 'https://example.org',
+      },
+    });
+    const eventId = event.id;
+    const member = await prisma.user.create({
+      data: { name: 'Late member', email: 'late@example.org', passwordHash: '!', status: 'active' },
+    });
+    const guest = await prisma.eventGuest.create({
+      data: {
+        eventId,
+        email: 'guestlab@example.org',
+        name: 'Guest',
+        phone: '9999999999',
+        college: 'GCET',
+        consentAt: new Date(),
+      },
+    });
+    const session = await prisma.attendanceSession.create({
+      data: {
+        eventId,
+        name: 'Door',
+        totpSecret: randomUUID(),
+        startsAt: event.startsAt,
+        endsAt: event.endsAt,
+        createdById: techMemberId,
+      },
+    });
+    const check = (subjectId: string, subjectType: string, sessionId = session.id) =>
+      prisma.attendanceRecord.create({
+        data: {
+          eventId,
+          sessionId,
+          subjectType,
+          subjectId,
+          clientUuid: randomUUID(),
+          markedById: techMemberId,
+        },
+      });
+    await check(guest.id, 'guest');
+    const url = '/api/awards/' + eventId;
+    const post = (data: object, cookie = presidentCookie, path = url) =>
+      request(server)
+        .post(path)
+        .set('Cookie', [cookie, csrfCookie])
+        .set('X-CSRF-Token', csrfToken)
+        .send(data);
+    const toggle = { action: 'toggle', enabled: true };
+    await post(toggle, vpCookie).expect(403);
+    await post(toggle).expect(201);
+    await post({ action: 'start' }).expect(201);
+    await post({ ...toggle, enabled: false }).expect(409);
+    await check(member.id, 'member');
+    const other = await prisma.attendanceSession.create({
+      data: {
+        eventId,
+        name: 'Closing',
+        totpSecret: randomUUID(),
+        startsAt: event.startsAt,
+        endsAt: event.endsAt,
+        createdById: techMemberId,
+      },
+    });
+    await check(member.id, 'member', other.id);
+    expect(await prisma.award.count({ where: { eventId } })).toBe(2);
+    expect(await prisma.eventNotice.count({ where: { eventId, revision: { lt: 0 } } })).toBe(1);
+    const task = await prisma.award.findFirstOrThrow({ where: { eventId, late: true } });
+    const dir = mkdtempSync(join(tmpdir(), 'csi-test-'));
+    const prior = { ...process.env };
+    const mail = jest.spyOn(app.get(EmailService), 'sendMail').mockResolvedValue(true);
+    try {
+      const key = join(dir, 'key.pem'),
+        cert = join(dir, 'cert.pem');
+      execFileSync(
+        'openssl',
+        [
+          'req',
+          '-new',
+          '-newkey',
+          'rsa:2048',
+          '-nodes',
+          '-x509',
+          '-subj',
+          '/CN=Test',
+          '-days',
+          '1',
+          '-keyout',
+          key,
+          '-out',
+          cert,
+        ],
+        { stdio: 'ignore' },
+      );
+      process.env.CSI_PDF_KEY = key;
+      process.env.CSI_PDF_CERT = cert;
+      process.env.CSI_PDF_TRUST = cert;
+      const doc = await PDFDocument.create();
+      doc.addPage().drawText('Participation');
+      const file = Buffer.from(await doc.save()).toString('base64');
+      const act = async (id: string, action: string, cookie = presidentCookie, status = 201) => {
+        const { version } = await prisma.award.findUniqueOrThrow({ where: { id } });
+        await post({ id, version, action, file, reason: 'Issued in error' }, cookie).expect(status);
+      };
+      const issue = async (id: string) => {
+        await act(id, 'upload');
+        await act(id, 'approve', vpCookie, 409);
+        await act(id, 'endorse', techLeadCookie, 403);
+        await act(id, 'endorse');
+        await act(id, 'approve', vpCookie);
+      };
+      const read = async (id: string) => prisma.award.findUniqueOrThrow({ where: { id } });
+      const verify = async (pdf: Uint8Array | null, status: string) => {
+        expect(
+          (
+            await post(
+              { file: Buffer.from(pdf!).toString('base64') },
+              '',
+              '/api/awards/verify',
+            ).expect(201)
+          ).body.status,
+        ).toBe(status);
+      };
+      const base = await prisma.award.findFirstOrThrow({ where: { eventId, guest: true } });
+      const baseline =
+        (await prisma.accessRevision.findFirst({ orderBy: { version: 'desc' } }))?.version ?? 0;
+      const configure = async (version: number, change: object) => {
+        const batch = { version, reason: 'Check award controls', changes: [change] };
+        await post(batch, vpCookie, '/api/admin/settings/preview').expect(403);
+        const { digest } = (
+          await post(batch, presidentCookie, '/api/admin/settings/preview').expect(201)
+        ).body;
+        return (
+          await post({ batch, digest }, presidentCookie, '/api/admin/settings/apply').expect(201)
+        ).body.version;
+      };
+      const paused = await configure(baseline, {
+        kind: 'certificates',
+        uploads: false,
+        delivery: false,
+        maxMB: 1,
+      });
+      await act(base.id, 'upload', presidentCookie, 403);
+      await configure(paused, { kind: 'restore', version: baseline });
+      await issue(base.id);
+      expect((await read(base.id)).delivered).toBe(true);
+      delete process.env.CSI_PDF_KEY;
+      await issue(task.id);
+      expect((await read(task.id)).stage).toBe('approved');
+      process.env.CSI_PDF_KEY = key;
+      mail.mockResolvedValueOnce(false);
+      await act(task.id, 'retry');
+      const original = (await read(task.id)).pdf;
+      expect(original).toBeTruthy();
+      await act(task.id, 'retry');
+      expect((await read(task.id)).pdf).toEqual(original);
+      await verify(original, 'valid');
+      await verify(Buffer.concat([original!, Buffer.from('changed')]), 'invalid');
+      await issue(task.id);
+      const second = (await read(task.id)).pdf;
+      await verify(original, 'replaced');
+      await verify(second, 'valid');
+      await act(task.id, 'revoke', techLeadCookie, 403);
+      await act(task.id, 'revoke', vpCookie);
+      await prisma.$transaction((tx) => erase(tx, member.id, new Date(), false));
+      expect(await prisma.award.count({ where: { subject: member.id } })).toBe(0);
+      await verify(original, 'replaced');
+      await verify(second, 'revoked');
+      const address = await prisma.user.create({
+        data: {
+          name: 'Valid member',
+          email: 'valid@example.org',
+          passwordHash: '!',
+          status: 'active',
+        },
+      });
+      await check(address.id, 'member');
+      const valid = await prisma.award.findFirstOrThrow({ where: { subject: address.id } });
+      await issue(valid.id);
+      const signed = (await read(valid.id)).pdf;
+      const archive = unzipSync(await app.get(Lifecycle)['build'](address.id));
+      expect(Buffer.from(archive['Certificates/' + valid.id + '.pdf']!)).toEqual(Buffer.from(signed!));
+      await prisma.$transaction((tx) => erase(tx, address.id, new Date(), false));
+      await verify(signed, 'valid');
+    } finally {
+      mail.mockRestore();
+      for (const k of ['CSI_PDF_KEY', 'CSI_PDF_CERT', 'CSI_PDF_TRUST']) {
+        if (prior[k]) process.env[k] = prior[k];
+        else delete process.env[k];
+      }
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
   afterAll(async () => {
     await app.close();

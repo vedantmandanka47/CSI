@@ -10,6 +10,7 @@ describe('RetentionService (DPDP Privacy & AUD-PRIV-01)', () => {
     passwordResetToken: { deleteMany: jest.Mock };
     idempotencyKey: { deleteMany: jest.Mock };
     event: { findMany: jest.Mock };
+    award: { deleteMany: jest.Mock };
     attendanceRoster: { updateMany: jest.Mock };
     eventGuest: { findMany: jest.Mock; update: jest.Mock };
     auditLog: { create: jest.Mock };
@@ -22,6 +23,7 @@ describe('RetentionService (DPDP Privacy & AUD-PRIV-01)', () => {
       passwordResetToken: { deleteMany: jest.fn().mockResolvedValue({ count: 2 }) },
       idempotencyKey: { deleteMany: jest.fn().mockResolvedValue({ count: 4 }) },
       event: { findMany: jest.fn().mockResolvedValue([{ id: 'event-old-1' }]) },
+      award: { deleteMany: jest.fn() },
       attendanceRoster: { updateMany: jest.fn() },
       eventGuest: {
         findMany: jest.fn().mockResolvedValue([{ id: 'guest-1' }, { id: 'guest-2' }]),

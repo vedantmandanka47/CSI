@@ -60,6 +60,7 @@ const sections = [
   'Communications',
   'Committee work',
   'Attendance',
+  'Certificates',
   'Achievements',
   'Finance',
   'Lifecycle',
@@ -279,6 +280,60 @@ function Editor() {
                     Retain the audit identifier for one calendar month after deletion
                   </label>
                   <Button type="submit">Preview changes</Button>
+                </form>
+              )}
+              {section === 'Certificates' && (
+                <form
+                  key={version}
+                  className="space-y-4"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const f = new FormData(e.currentTarget);
+                    void preview([
+                      {
+                        kind: 'certificates',
+                        uploads: f.has('uploads'),
+                        delivery: f.has('delivery'),
+                        maxMB: Number(f.get('maxMB')),
+                      },
+                    ]);
+                  }}
+                >
+                  <label className="block">
+                    <input
+                      type="checkbox"
+                      name="uploads"
+                      defaultChecked={policy.certificates?.uploads ?? true}
+                    />{' '}
+                    Accept designer uploads
+                  </label>
+                  <label className="block">
+                    <input
+                      type="checkbox"
+                      name="delivery"
+                      defaultChecked={policy.certificates?.delivery ?? true}
+                    />{' '}
+                    Email signed certificates
+                  </label>
+                  <Input
+                    id="maxMB"
+                    name="maxMB"
+                    type="number"
+                    min={1}
+                    max={8}
+                    required
+                    label="PDF size limit in MB"
+                    defaultValue={policy.certificates?.maxMB ?? 8}
+                  />
+                  <p>
+                    Both options start enabled. Paused emails stay queued. Choose participating
+                    events in{' '}
+                    <a href="/admin/certificates" className="underline">
+                      Certificate tasks
+                    </a>
+                    .
+                  </p>
+                  {submit}
                 </form>
               )}
               {section === 'Achievements' && (

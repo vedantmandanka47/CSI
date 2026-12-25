@@ -108,8 +108,45 @@ export const test = base.extend<{ api: State }>({
         if (method === 'POST' && req.headers()['x-csrf-token'] !== 'fixture')
           return fail(403, 'Missing CSRF token');
         switch (key) {
+          case 'POST /awards/verify':
+            return reply({ status: 'replaced' });
+          case 'GET /awards':
+            return reply({
+              rights: {
+                president: api.role === 'president',
+                head: api.role === 'president',
+                lead: true,
+                uploads: api.role === 'president',
+                maxMB: 8,
+                delivery: true,
+              },
+              events: [
+                {
+                  id,
+                  title: event.title,
+                  startsAt: event.starts_at,
+                  awardsStarted: true,
+                  awardsEnabled: true,
+                },
+              ],
+            });
+          case 'GET /awards/' + id:
+            return reply({
+              eligible: 1,
+              tasks: [
+                {
+                  id,
+                  name: 'Test Attendee',
+                  stage: 'leadership',
+                  eligible: true,
+                  version: 2,
+                  late: true,
+                },
+              ],
+            });
           case 'GET /me/home':
             return reply({
+              awards: api.role === 'member' ? [{ id, event: { title: 'Design lab' } }] : [],
               achievements:
                 api.role === 'member'
                   ? [

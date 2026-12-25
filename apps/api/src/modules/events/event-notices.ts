@@ -92,7 +92,8 @@ export async function deliverChanges(db: PrismaService, mail: EmailService, even
       const sent = await mail
         .sendMail({
           to,
-          subject: 'CSI GCET event schedule change',
+          subject:
+            n.revision < 0 ? 'CSI GCET late certificate task' : 'CSI GCET event schedule change',
           text: n.message,
           html: '<p>' + escaped + '</p>',
         })

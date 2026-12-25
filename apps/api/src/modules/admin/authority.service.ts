@@ -159,6 +159,24 @@ export class AuthorityService {
               );
               break;
             }
+            case 'certificates': {
+              unique('certificates');
+              policy.certificates = {
+                uploads: item.uploads,
+                delivery: item.delivery,
+                maxMB: item.maxMB,
+              };
+              descriptions.push(
+                'Certificate uploads ' +
+                  (item.uploads ? 'on' : 'off') +
+                  ', email delivery ' +
+                  (item.delivery ? 'on' : 'off') +
+                  ', limit ' +
+                  item.maxMB +
+                  ' MB.',
+              );
+              break;
+            }
             case 'achievements': {
               unique('achievements');
               policy.achievements = { dashboard: item.dashboard, corrections: item.corrections };

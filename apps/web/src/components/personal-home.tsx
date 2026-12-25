@@ -19,6 +19,8 @@ type Announcement = {
   audience: string;
 };
 type Home = {
+  awardsAccess?: boolean;
+  awards?: { id: string; event: { title: string } }[];
   achievements?: { id: string; title: string; date: string; skills: string[] }[];
   schedule?: { id: string; message: string }[];
   reviews?: { id: string; title: string; committee: { code: string; name: string } }[];
@@ -223,7 +225,25 @@ export function PersonalHome() {
         )}
         {work && <Link href="/workspaces">Committees</Link>}
         <Link href="/account">More</Link>
+        {data.awardsAccess && <Link href="/admin/certificates">Certificate tasks</Link>}
       </nav>
+      {!!data.awards?.length && (
+        <Card className="space-y-3">
+          <h2 className="font-display text-xl font-bold">My certificates</h2>
+          {data.awards.map((a) => (
+            <a
+              className="block break-words text-primary underline"
+              href={'/api/awards/mine/' + a.id}
+              key={a.id}
+            >
+              {a.event.title} · Download PDF
+            </a>
+          ))}
+          <Link className="block text-sm underline" href="/verify">
+            Verify a signed PDF
+          </Link>
+        </Card>
+      )}
       {data.achievements && (
         <Card className="space-y-4 break-words">
           <div className="flex flex-wrap items-center justify-between gap-2">

@@ -1,3 +1,4 @@
+import { processAwards } from '../certificates/awards.js';
 import { achievements, reportLines } from '../dashboard/achievements.js';
 import { deliverChanges } from '../events/event-notices.js';
 import {
@@ -82,12 +83,16 @@ export class Lifecycle {
   ) {}
   onModuleInit() {
     const dir = process.env.CSI_LIFECYCLE_DIR;
-    if (!dir || env.NODE_ENV === 'test') return;
+    if (env.NODE_ENV === 'test') return;
     const tick = async () => {
       if (this.running) return;
       this.running = true;
       try {
-        await this.tick(new Date(), dir);
+        if (dir) await this.tick(new Date(), dir);
+        else {
+          await processAwards(this.db, this.mail);
+          await deliverChanges(this.db, this.mail);
+        }
       } catch {
         log.error('Lifecycle run failed. Check database and private storage access.');
       } finally {
@@ -131,6 +136,14 @@ export class Lifecycle {
         ...certs.map((c) => c.achievement ?? c.certificateType),
       ].join('\n'),
     );
+    for (const award of await this.db.award.findMany({
+      where: { subject: id, guest: false, pdf: { not: null } },
+      select: { id: true, pdf: true, fingerprint: true },
+    })) {
+      if (!award.pdf || createHash('sha256').update(award.pdf).digest('hex') !== award.fingerprint)
+        throw Error('Invalid signed PDF');
+      files['Certificates/' + award.id + '.pdf'] = award.pdf;
+    }
     for (const c of certs) {
       if (!c.storagePath) throw Error('Missing PDF');
       const pdf = await this.storage.get('certificates/' + c.storagePath);
@@ -365,6 +378,7 @@ export class Lifecycle {
     try {
       await this.remindTasks(now);
       await deliverChanges(this.db, this.mail);
+      await processAwards(this.db, this.mail);
     } catch {
       failed = true;
       log.error('Task reminder processing failed');
