@@ -29,6 +29,16 @@ Faculty can inspect named attendance. Mentors see aggregate counts only. The Pre
 
 The guest retention job removes pass credentials and clears imported identifiers for concluded events at the configured cutoff. Protect downloaded spreadsheets separately.
 
+## Personal reports and corrections
+
+The dashboard shows each event with at least one verified member check-in, newest first. Dates use India time. Entries span renewals and list the skills announced for the event. Attendance alone cannot establish proficiency. Older events without skill labels show “None announced”. The expiry ZIP includes this history in Achievements.txt alongside any available certificate PDFs.
+
+In Attendance, open Verified check-ins to withdraw an incorrect entry or Rejected check-ins to restore one. Confirm the attendee and session and give a reason. Review rank and self-check restrictions still apply. Refresh if someone has already changed the record.
+
+Withdrawing the last verified session removes the event from the next dashboard refresh, newly built reports and verified-attendance eligibility checks. Restoring a session adds it back. Previously delivered or stored ZIPs and issued certificates stay unchanged.
+
+Under President settings, Achievements controls dashboard visibility and corrections. Both start enabled and support preview, audit and policy restore. Hiding the dashboard report preserves the member’s expiry archive. Phase 10 requires no new database migration.
+
 ## Deployment
 
 Apply migration `20261225000000_attendance_policy` before deploying the API. Generate the Prisma client and rebuild shared, API and web packages. For rollback, pause check-ins and restore the previous application with attendance writes disabled. Preserve the additive columns and roster table until outstanding reviews are reconciled. Older versions do not enforce the new rules.

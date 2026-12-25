@@ -1,3 +1,4 @@
+import { achievements } from './achievements.js';
 import {
   BadRequestException,
   Body,
@@ -88,6 +89,7 @@ async function access(tx: Prisma.TransactionClient, id: string) {
       : [],
   );
   return {
+    showReport: policy.achievements?.dashboard ?? true,
     roles,
     teams,
     blocked: president ? [] : policy.hiddenCommittees,
@@ -112,8 +114,18 @@ export class HomeService {
     private mail: EmailService,
   ) {}
   async read(id: string) {
-    const { roles, teams, blocked, heads, leadership, finance, canPublish, email, feed } =
-      await access(this.db, id);
+    const {
+      showReport,
+      roles,
+      teams,
+      blocked,
+      heads,
+      leadership,
+      finance,
+      canPublish,
+      email,
+      feed,
+    } = await access(this.db, id);
     const now = new Date();
     const [notices, managed, tasks, reviews, counts, drive] = await Promise.all([
       this.db.announcement.findMany({
@@ -168,6 +180,7 @@ export class HomeService {
     const total = (status: string) => counts.find((x) => x.status === status)?._sum.paise ?? 0;
     const count = (status: string) => counts.find((x) => x.status === status)?._count ?? 0;
     return {
+      achievements: showReport ? await achievements(this.db, id) : undefined,
       email,
       feed,
       canPublish,

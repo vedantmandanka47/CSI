@@ -19,6 +19,7 @@ type Announcement = {
   audience: string;
 };
 type Home = {
+  achievements?: { id: string; title: string; date: string; skills: string[] }[];
   schedule?: { id: string; message: string }[];
   reviews?: { id: string; title: string; committee: { code: string; name: string } }[];
   email: boolean;
@@ -223,6 +224,53 @@ export function PersonalHome() {
         {work && <Link href="/workspaces">Committees</Link>}
         <Link href="/account">More</Link>
       </nav>
+      {data.achievements && (
+        <Card className="space-y-4 break-words">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-xl font-bold">Attendance and skills</h2>
+            <span className="rounded-full bg-surface-raised px-3 py-1 text-sm font-semibold">
+              {data.achievements.length} {data.achievements.length === 1 ? 'event' : 'events'}{' '}
+              attended
+            </span>
+          </div>
+          {data.achievements.length ? (
+            <>
+              <p className="text-sm text-text-muted">
+                Each event counts once across all sessions and membership renewals.
+              </p>
+              <ol
+                aria-label="Verified events"
+                className="max-h-96 divide-y overflow-auto"
+                tabIndex={0}
+              >
+                {data.achievements.map((event) => (
+                  <li key={event.id} className="space-y-2 py-4">
+                    <p className="text-sm text-text-muted">{event.date}</p>
+                    <h3 className="font-semibold">{event.title}</h3>
+                    <p className="text-sm">Skills covered by the event</p>
+                    {event.skills.length ? (
+                      <ul className="flex flex-wrap gap-2">
+                        {event.skills.map((skill) => (
+                          <li
+                            className="max-w-full rounded-lg bg-surface-raised px-3 py-1 text-sm"
+                            key={skill}
+                          >
+                            {skill}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-sm text-text-muted">None announced</p>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </>
+          ) : (
+            <p>Your first event will appear here after a verified check-in.</p>
+          )}
+        </Card>
+      )}
       {(data.feed || inbox) && data.schedule?.map((n) => <Notice key={n.id}>{n.message}</Notice>)}
       {work && (
         <section id="work">

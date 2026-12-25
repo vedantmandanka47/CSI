@@ -110,6 +110,17 @@ export const test = base.extend<{ api: State }>({
         switch (key) {
           case 'GET /me/home':
             return reply({
+              achievements:
+                api.role === 'member'
+                  ? [
+                      {
+                        id,
+                        title: 'Robotics lab',
+                        date: '20 Mar 2035',
+                        skills: ['Circuit design', 'Motion control'],
+                      },
+                    ]
+                  : [],
               notices: [],
               tasks: [],
               managed: [],

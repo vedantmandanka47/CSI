@@ -1,4 +1,5 @@
-import {deliverChanges} from '../events/event-notices.js';
+import { achievements, reportLines } from '../dashboard/achievements.js';
+import { deliverChanges } from '../events/event-notices.js';
 import {
   Authenticated,
   NoStore,
@@ -110,11 +111,7 @@ export class Lifecycle {
     return row.zip;
   }
   private async build(id: string) {
-    const attendance = await this.db.attendanceRecord.findMany({
-      where: { subjectType: 'member', subjectId: id, status: 'verified' },
-      select: { verifiedAt: true, event: { select: { title: true, startsAt: true } } },
-      orderBy: { verifiedAt: 'asc' },
-    });
+    const attendance = await achievements(this.db, id);
     const certs = await this.db.certificate.findMany({
       where: { recipientId: id, revokedAt: null, status: 'generated' },
       select: {
@@ -128,10 +125,7 @@ export class Lifecycle {
     const files: Record<string, Uint8Array> = {};
     files['Achievements.txt'] = strToU8(
       [
-        'CSI GCET · Verified attendance',
-        ...attendance.map(
-          (a) => a.event.startsAt.toISOString().slice(0, 10) + '  ' + a.event.title,
-        ),
+        ...reportLines(attendance),
         '',
         'Achievements',
         ...certs.map((c) => c.achievement ?? c.certificateType),
@@ -370,7 +364,7 @@ export class Lifecycle {
     }
     try {
       await this.remindTasks(now);
-      await deliverChanges(this.db,this.mail);
+      await deliverChanges(this.db, this.mail);
     } catch {
       failed = true;
       log.error('Task reminder processing failed');

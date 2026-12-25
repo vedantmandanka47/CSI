@@ -159,6 +159,18 @@ export class AuthorityService {
               );
               break;
             }
+            case 'achievements': {
+              unique('achievements');
+              policy.achievements = { dashboard: item.dashboard, corrections: item.corrections };
+              descriptions.push(
+                'Dashboard reports ' +
+                  (item.dashboard ? 'on' : 'off') +
+                  ', check-in corrections ' +
+                  (item.corrections ? 'on' : 'off') +
+                  '.',
+              );
+              break;
+            }
             case 'attendance': {
               unique('attendance');
               const { guestPasses, offlineSync, imports, exports } = item;

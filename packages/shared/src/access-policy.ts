@@ -43,6 +43,7 @@ export const defaultLifecycle = {
   auditMonth: true,
   backupHour: 2,
 };
+const achievements = z.object({ dashboard: z.boolean(), corrections: z.boolean() }).strict();
 const attendance = z
   .object({
     guestPasses: z.boolean(),
@@ -73,6 +74,7 @@ export const accessPolicySchema = z
       .object({ methods: z.enum(['both', 'cash', 'gpay']), invites: z.boolean() })
       .strict()
       .optional(),
+    achievements: achievements.optional(),
     attendance: attendance.optional(),
     carryForward: z.boolean().optional(),
     communications: communications.optional(),
@@ -90,6 +92,7 @@ export const accessPolicySchema = z
 export type AccessPolicy = z.infer<typeof accessPolicySchema>;
 export const defaultAccess: AccessPolicy = { rules: [], uploadsOff: [], hiddenCommittees: [] };
 export const changeSchema = z.discriminatedUnion('kind', [
+  achievements.extend({ kind: z.literal('achievements') }),
   attendance.extend({ kind: z.literal('attendance') }),
   z.object({ kind: z.literal('finance'), carryForward: z.boolean() }).strict(),
   workRule.extend({ kind: z.literal('work') }),

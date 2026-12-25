@@ -218,3 +218,14 @@ test('President can review the job monitor and preview retention settings', asyn
   await page.getByRole('button', { name: 'Preview changes' }).click();
   await expect(page.getByRole('button', { name: 'Apply changes' })).toBeVisible();
 });
+
+test('members see verified events and announced skills on mobile', async ({ page, api }) => {
+  api.role = 'member';
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto('/dashboard');
+  await expect(page.getByText('1 event attended', { exact: true })).toBeVisible();
+  const events = page.getByRole('list', { name: 'Verified events' });
+  await expect(events.getByText('Skills covered by the event')).toBeVisible();
+  await expect(events.getByText('Circuit design')).toBeVisible();
+  await expect(events.getByText('20 Mar 2035')).toBeVisible();
+});

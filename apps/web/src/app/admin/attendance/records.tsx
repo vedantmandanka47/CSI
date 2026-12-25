@@ -6,9 +6,18 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/field';
 import { readFile } from '@/components/workspace/assets';
-type Row = { id: string; name: string; session: string; date: string; type: string };
+type Row = {
+  version: string;
+  status: string;
+  id: string;
+  name: string;
+  session: string;
+  date: string;
+  type: string;
+};
 type Summary = {
   rights: {
+    correct: boolean;
     manage: boolean;
     review: boolean;
     download: boolean;
@@ -19,6 +28,7 @@ type Summary = {
   verified: number;
   imported?: number;
   choices?: string[];
+  rejected: Row[];
   pending: Row[];
   records: Row[];
 };
@@ -30,6 +40,7 @@ export function Records({ id }: { id: string }) {
   const path = '/attendance/events/' + id;
   const { data, feedback, error, reload } = useRecords<Summary>(path);
   const [review, setReview] = useState<Row>();
+  const [correction, setCorrection] = useState<Row>();
   const [settings, setSettings] = useState(false);
   if (error?.status === 403) return null;
   if (!data) return feedback;
@@ -75,11 +86,62 @@ export function Records({ id }: { id: string }) {
           <ul className="max-h-72 overflow-auto">
             {data.records.map((row) => (
               <li key={row.id} className="py-2">
-                {description(row)}
+                {description(row)}{' '}
+                {r.correct && (
+                  <Button variant="secondary" onClick={() => setCorrection(row)}>
+                    Withdraw check-in
+                  </Button>
+                )}
               </li>
             ))}
           </ul>
         </details>
+      )}
+      {r.correct && !!data.rejected.length && (
+        <details>
+          <summary className="cursor-pointer font-semibold">Rejected check-ins</summary>
+          {data.rejected.map((row) => (
+            <p className="py-2" key={row.id}>
+              {description(row)}{' '}
+              <Button variant="secondary" onClick={() => setCorrection(row)}>
+                Restore check-in
+              </Button>
+            </p>
+          ))}
+        </details>
+      )}
+      {correction && (
+        <ActionDialog
+          title="Correct attendance"
+          confirm={correction.status === 'verified' ? 'Withdraw check-in' : 'Restore check-in'}
+          onDismiss={() => setCorrection(undefined)}
+          onSubmit={(f) =>
+            save({
+              action: 'correct',
+              version: correction.version,
+              id: correction.id,
+              accept: correction.status === 'rejected',
+              verified: true,
+              reason: f.get('reason'),
+            })
+          }
+        >
+          <p>{description(correction)}</p>
+          <p>
+            One verified session keeps this event in the personal report. This decision is logged.
+          </p>
+          <Input
+            id="correction"
+            name="reason"
+            label="Reason for correction"
+            minLength={3}
+            maxLength={500}
+            required
+          />
+          <label className="block">
+            <input required type="checkbox" /> I verified the attendee and session.
+          </label>
+        </ActionDialog>
       )}
       {data.choices && (
         <Button variant="secondary" onClick={() => setSettings(true)}>

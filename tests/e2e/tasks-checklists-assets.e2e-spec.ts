@@ -1,3 +1,4 @@
+import { ParticipantResolverService } from '../../apps/api/src/modules/certificates/issuance/participant-resolver.service.js';
 import { randomUUID } from 'node:crypto';
 import { unzipSync, strFromU8 } from 'fflate';
 import { PDFDocument, PDFRawStream } from 'pdf-lib';
@@ -610,6 +611,7 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
         venueId: (await prisma.venue.create({ data: { name: 'Lab', capacity: 50 } })).id,
         title: 'Attendance lab',
         slug: 'attendance-lab',
+        skills: ['Sensors', 'C++'],
         description: 'Test',
         planId: plan.id,
         startsAt,
@@ -658,6 +660,10 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
     await mark('tech.lead@gcet.edu.in', treasurerCookie, 403);
     const record = (await mark('member@gcet.edu.in', techMemberCookie, 200)).body.data;
     expect(record.status).toBe('flagged_conflict');
+    const home = async (cookie = standardMemberCookie) =>
+      (await request(server).get('/api/me/home').set('Cookie', cookie).expect(200)).body
+        .achievements;
+    expect(await home()).toEqual([]);
     const resolve = {
       action: 'resolve',
       id: record.id,
@@ -734,8 +740,73 @@ describe('Tasks, Checklists & Asset Workflows (E2E) (M16)', () => {
       phone: '9876543210',
       consent_data_processing: true,
     }).expect(400);
-    await update(next, { kind: 'restore', version: prior });
+    const restored = await update(next, { kind: 'restore', version: prior });
     await read(presidentCookie, '/export/xlsx').expect(200);
+    const member = await prisma.user.findUniqueOrThrow({ where: { email: 'member@gcet.edu.in' } });
+    const second = (
+      await post('events/' + id + '/attendance-sessions', {
+        name: 'Practice',
+        starts_at: startsAt.toISOString(),
+        ends_at: endsAt.toISOString(),
+      }).expect(201)
+    ).body.data;
+    const original = await prisma.attendanceRecord.findUniqueOrThrow({ where: { id: record.id } });
+    await prisma.attendanceRecord.create({
+      data: {
+        sessionId: second.id,
+        eventId: id,
+        subjectId: member.id,
+        markedById: original.markedById,
+        clientUuid: randomUUID(),
+      },
+    });
+    const eligible = async () =>
+      (
+        await app
+          .get(ParticipantResolverService)
+          .resolveEligibleParticipants(id, 'verified_attendance')
+      ).filter((p) => p.recipientEmail === member.email);
+    const report = async () =>
+      strFromU8(unzipSync(await app.get(Lifecycle)['build'](member.id))['Achievements.txt']!);
+    expect(await home()).toEqual([expect.objectContaining({ id, skills: ['Sensors', 'C++'] })]);
+    expect(await home(techMemberCookie)).toEqual([]);
+    const text = await report();
+    expect(text.match(/Attendance lab/g)).toHaveLength(1);
+    expect(text).toContain('Skills covered by the event · Sensors, C++');
+    expect(await eligible()).toHaveLength(1);
+    const rows = (await read(presidentCookie)).body.records.filter(
+      (r: { type: string }) => r.type === 'member',
+    );
+    const correction = (row: { id: string; version: string }, accept = false) => ({
+      action: 'correct',
+      id: row.id,
+      version: row.version,
+      reason: 'Checked attendance sheet',
+      verified: true,
+      accept,
+    });
+    const first = correction(rows[0]);
+    await post(path, first, techMemberCookie).expect(403);
+    const off = await update(restored, {
+      kind: 'achievements',
+      dashboard: false,
+      corrections: false,
+    });
+    expect(await home()).toBeUndefined();
+    await post(path, first).expect(403);
+    await update(off, { kind: 'restore', version: restored });
+    await post(path, first, treasurerCookie).expect(201);
+    await post(path, first).expect(409);
+    expect(await home()).toHaveLength(1);
+    expect(await eligible()).toHaveLength(1);
+    await post(path, correction(rows[1])).expect(201);
+    expect(await home()).toEqual([]);
+    expect(await eligible()).toHaveLength(0);
+    expect(await report()).not.toContain('Attendance lab');
+    const rejected = (await read(presidentCookie)).body.rejected;
+    await post(path, correction(rejected[0], true)).expect(201);
+    expect(await home()).toHaveLength(1);
+    expect(await eligible()).toHaveLength(1);
   });
   afterAll(async () => {
     await app.close();

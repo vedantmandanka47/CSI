@@ -38,6 +38,14 @@ const input = z.discriminatedUnion('action', [
     revision,
   }),
   z.object({
+    action: z.literal('correct'),
+    id: z.string().uuid(),
+    reason: z.string().trim().min(3).max(500),
+    accept: z.boolean(),
+    verified: z.literal(true),
+    version: z.string().datetime(),
+  }),
+  z.object({
     action: z.literal('resolve'),
     id: z.string().uuid(),
     reason: z.string().trim().min(3).max(500),
@@ -81,6 +89,7 @@ async function access(tx: Tx, actor: string, eventId: string) {
   return {
     roster,
     rights: {
+      correct: review && (policy.achievements?.corrections ?? true),
       president,
       review,
       faculty,
@@ -114,6 +123,7 @@ async function attendees(tx: Tx, eventId: string, status: string) {
     return [
       {
         id: r.id,
+        version: r.updatedAt.toISOString(),
         key: r.subjectType + r.subjectId,
         name: p.name,
         email: p.email,
@@ -141,7 +151,9 @@ export class RostersController {
       where: { eventId: id, status: 'verified' },
     });
     const preview = async (status: string) =>
-      (await attendees(this.db, id, status)).map(({ id, name, session, date, type }) => ({
+      (await attendees(this.db, id, status)).map(({ id, name, session, date, type, version }) => ({
+        version,
+        status,
         id,
         name,
         session,
@@ -154,6 +166,7 @@ export class RostersController {
       imported:
         r.manage && Array.isArray(roster?.identities) ? roster.identities.length : undefined,
       choices: r.president ? field.options : undefined,
+      rejected: r.correct ? await preview('rejected') : [],
       pending: r.review ? await preview('flagged_conflict') : [],
       records: r.faculty || r.review ? await preview('verified') : [],
     };
@@ -176,10 +189,20 @@ export class RostersController {
         tx.auditLog.create({
           data: { actorId: u.id, action, targetType: 'event', targetId: id, afterJson: meta },
         });
-      if (data.action === 'resolve') {
+      if (data.action === 'resolve' || data.action === 'correct') {
+        if (data.action === 'correct' && !r.correct) denied();
         if (!r.review) denied();
         const row = await tx.attendanceRecord.findFirst({
-          where: { id: data.id, eventId: id, status: 'flagged_conflict', listMismatch: true },
+          where: {
+            id: data.id,
+            eventId: id,
+            ...(data.action === 'resolve'
+              ? { status: 'flagged_conflict', listMismatch: true }
+              : {
+                  status: data.accept ? 'rejected' : 'verified',
+                  updatedAt: new Date(data.version),
+                }),
+          },
         });
         if (!row)
           throw new ConflictException('This mismatch was already reviewed or is unavailable.');
@@ -207,13 +230,32 @@ export class RostersController {
               where: { eventId: id, userId: row.subjectId, status: 'registered' },
               data: { status: 'attended' },
             });
+        } else if (
+          data.action === 'correct' &&
+          !(await tx.attendanceRecord.count({
+            where: {
+              eventId: id,
+              subjectType: row.subjectType,
+              subjectId: row.subjectId,
+              status: 'verified',
+            },
+          }))
+        ) {
+          if (row.subjectType === 'guest')
+            await tx.eventGuest.updateMany({
+              where: { id: row.subjectId, status: 'attended' },
+              data: { status: 'pass' },
+            });
+          else
+            await tx.registration.updateMany({
+              where: { eventId: id, userId: row.subjectId, status: 'attended' },
+              data: { status: 'registered' },
+            });
         }
-        await audit('ATTENDANCE_MISMATCH_RESOLVED', {
-          record: row.id,
-          status,
-          reason: data.reason,
-          verified: true,
-        });
+        await audit(
+          data.action === 'correct' ? 'ATTENDANCE_CORRECTED' : 'ATTENDANCE_MISMATCH_RESOLVED',
+          { previous: row.status, record: row.id, status, reason: data.reason, verified: true },
+        );
         return { status };
       }
       if (data.action === 'fields' ? !r.president : !r.manage) denied();

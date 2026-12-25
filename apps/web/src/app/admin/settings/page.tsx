@@ -60,6 +60,7 @@ const sections = [
   'Communications',
   'Committee work',
   'Attendance',
+  'Achievements',
   'Finance',
   'Lifecycle',
   'Permissions',
@@ -278,6 +279,45 @@ function Editor() {
                     Retain the audit identifier for one calendar month after deletion
                   </label>
                   <Button type="submit">Preview changes</Button>
+                </form>
+              )}
+              {section === 'Achievements' && (
+                <form
+                  key={version}
+                  className="space-y-4"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const f = new FormData(e.currentTarget);
+                    void preview([
+                      {
+                        kind: 'achievements',
+                        dashboard: f.has('dashboard'),
+                        corrections: f.has('corrections'),
+                      },
+                    ]);
+                  }}
+                >
+                  <label className="block">
+                    <input
+                      type="checkbox"
+                      name="dashboard"
+                      defaultChecked={policy.achievements?.dashboard ?? true}
+                    />{' '}
+                    Show personal attendance and skills on the dashboard
+                  </label>
+                  <label className="block">
+                    <input
+                      type="checkbox"
+                      name="corrections"
+                      defaultChecked={policy.achievements?.corrections ?? true}
+                    />{' '}
+                    Allow attendance reviewers to correct verified and rejected check-ins
+                  </label>
+                  <p>
+                    Both options start enabled. Hiding dashboard reports preserves verified history
+                    and expiry ZIPs. Corrections affect future reports and eligibility checks.
+                  </p>
+                  {submit}
                 </form>
               )}
               {section === 'Attendance' && (
