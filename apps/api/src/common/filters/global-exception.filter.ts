@@ -71,7 +71,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       status = rawErr.status || rawErr.statusCode || HttpStatus.INTERNAL_SERVER_ERROR;
       if (status === HttpStatus.PAYLOAD_TOO_LARGE || rawErr.type === 'entity.too.large') {
         code = ErrorCode.ASSET_FILE_TOO_LARGE;
-        message = 'Request payload exceeds maximum allowed size (15 MB gateway limit).';
+        message = 'Request payload exceeds the size limit for this route.';
       } else {
         code = this.httpStatusToErrorCode(status);
         message = rawErr.message || message;
