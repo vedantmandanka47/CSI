@@ -201,9 +201,16 @@ describe('Auth & Session Subsystem (E2E) (ARCH-05, ARCH-14, SEC-04, SEC-05, SEC-
     }
   });
 
+  it('rejects a login without the CSRF handshake', async () => {
+    await request(app.getHttpServer()).post('/api/auth/login')
+      .send({ email: testEmail, password: testPassword }).expect(403);
+  });
+
   it('3. POST /api/auth/login fails when user is still pending email verification', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/auth/login')
+      .set('Cookie', [csrfCookie])
+      .set('X-CSRF-Token', csrfToken)
       .send({
         email: testEmail,
         password: testPassword,
@@ -318,6 +325,8 @@ describe('Auth & Session Subsystem (E2E) (ARCH-05, ARCH-14, SEC-04, SEC-05, SEC-
   it('5. POST /api/auth/login authenticates with Argon2id and sets HttpOnly csi_session cookie', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/auth/login')
+      .set('Cookie', [csrfCookie])
+      .set('X-CSRF-Token', csrfToken)
       .send({
         email: testEmail,
         password: testPassword,
@@ -392,6 +401,8 @@ describe('Auth & Session Subsystem (E2E) (ARCH-05, ARCH-14, SEC-04, SEC-05, SEC-
     expect(emailService.getLastSentEmail()?.to).toBe(email);
     const other = await request(server)
       .post('/api/auth/login')
+      .set('Cookie', [csrfCookie])
+      .set('X-CSRF-Token', csrfToken)
       .send({ email: testEmail, password: testPassword })
       .expect(200);
     const { body } = await account();
@@ -431,6 +442,8 @@ describe('Auth & Session Subsystem (E2E) (ARCH-05, ARCH-14, SEC-04, SEC-05, SEC-
     const login = (otp?: string) =>
       request(server)
         .post('/api/auth/login')
+      .set('Cookie', [csrfCookie])
+      .set('X-CSRF-Token', csrfToken)
         .send({ email: officer.email, password: testPassword, otp });
     const prior = await login().expect(200);
     await prisma.roleAssignment.create({ data: { userId: officer.id, roleId: role.id } });
@@ -978,6 +991,8 @@ describe('Auth & Session Subsystem (E2E) (ARCH-05, ARCH-14, SEC-04, SEC-05, SEC-
     // Old password must now fail
     await request(app.getHttpServer())
       .post('/api/auth/login')
+      .set('Cookie', [csrfCookie])
+      .set('X-CSRF-Token', csrfToken)
       .send({
         email: testEmail,
         password: testPassword,
@@ -998,6 +1013,8 @@ describe('Auth & Session Subsystem (E2E) (ARCH-05, ARCH-14, SEC-04, SEC-05, SEC-
     // New password must succeed
     const newLoginRes = await request(app.getHttpServer())
       .post('/api/auth/login')
+      .set('Cookie', [csrfCookie])
+      .set('X-CSRF-Token', csrfToken)
       .send({
         email: testEmail,
         password: newPassword,
@@ -1046,6 +1063,8 @@ describe('Auth & Session Subsystem (E2E) (ARCH-05, ARCH-14, SEC-04, SEC-05, SEC-
     for (let i = 0; i < 5; i++) {
       await request(app.getHttpServer())
         .post('/api/auth/login')
+      .set('Cookie', [csrfCookie])
+      .set('X-CSRF-Token', csrfToken)
         .set('X-Forwarded-For', rapidIP)
         .send({
           email: 'nonexistent@gcet.ac.in',
@@ -1055,6 +1074,8 @@ describe('Auth & Session Subsystem (E2E) (ARCH-05, ARCH-14, SEC-04, SEC-05, SEC-
 
     const rateLimitedRes = await request(app.getHttpServer())
       .post('/api/auth/login')
+      .set('Cookie', [csrfCookie])
+      .set('X-CSRF-Token', csrfToken)
       .set('X-Forwarded-For', rapidIP)
       .send({
         email: 'nonexistent@gcet.ac.in',

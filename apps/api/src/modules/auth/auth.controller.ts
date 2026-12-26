@@ -135,7 +135,6 @@ export class AuthController {
    * User Credentials Login (Argon2id + Session Cookie)
    */
   @Public()
-  @ExemptCsrf()
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(
