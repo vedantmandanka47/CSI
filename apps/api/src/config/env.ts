@@ -55,6 +55,19 @@ export const EnvSchema = z
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === 'production') {
+      for (const key of ['DATABASE_URL', 'MIGRATION_DATABASE_URL'] as const) {
+        try {
+          const url = new URL(data[key]);
+          if (decodeURIComponent(url.password) === 'choose_password') {
+            ctx.addIssue({code: 'custom', path: [key], message: 'Replace the example database password.'});
+          }
+        } catch {
+          ctx.addIssue({code: 'custom', path: [key], message: 'Invalid database URL.'});
+        }
+      }
+      for (const key of ['MAIL_USER', 'MAIL_PASS'] as const) {
+        if (data[key] === 'dev') ctx.addIssue({code: 'custom', path: [key], message: 'Replace example SMTP credentials or explicitly configure an unauthenticated relay.'});
+      }
       // SEC-01: Disallow development fallback secrets in production
       if (KNOWN_DEV_SECRETS.includes(data.SESSION_SECRET)) {
         ctx.addIssue({

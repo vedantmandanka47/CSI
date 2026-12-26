@@ -21,6 +21,8 @@ describe('Environment Schema Validation (ARCH-16, DEP-14, AUD-SEC-01)', () => {
   };
 
   const validProdEnv = {
+    MAIL_USER: '',
+    MAIL_PASS: '',
     ...validBaseEnv,
     NODE_ENV: 'production',
     SESSION_SECRET: 'prod_unique_random_session_secret_at_least_32_bytes_entropy',
@@ -30,6 +32,16 @@ describe('Environment Schema Validation (ARCH-16, DEP-14, AUD-SEC-01)', () => {
     QR_SIGNING_PUBLIC_KEY: validEd25519Pub,
     STORAGE_ROOT_DIR: '/var/data/csi/storage',
   };
+
+  it.each([
+    ['DATABASE_URL', 'postgresql://app:choose_password@localhost/test'],
+    ['MIGRATION_DATABASE_URL', 'postgresql://app:choose_password@localhost/test'],
+    ['QR_SIGNING_PRIVATE_KEY', 'dev_ed25519_private_key_placeholder'],
+    ['QR_SIGNING_PUBLIC_KEY', 'dev_ed25519_public_key_placeholder'],
+    ['MAIL_USER', 'dev'], ['MAIL_PASS', 'dev'],
+  ])('refuses the sample value for %s in production', (key, value) => {
+    expect(EnvSchema.safeParse({...validProdEnv, [key]:value}).success).toBe(false);
+  });
 
   it('validates a complete, valid development environment configuration', () => {
     const result = EnvSchema.safeParse(validBaseEnv);
