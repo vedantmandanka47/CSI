@@ -141,6 +141,8 @@ npm run test:e2e --prefix apps/api
 
 ## Release checks
 
+For Version 1 Beta, review the [pre-deployment audit](docs/PREDEPLOY_REPORT.md) and complete the [owner checklist](docs/OWNER_CHECKLIST.md) before opening recruitment.
+
 Verify the public HTTPS origin and email delivery, confirm the branch's Terms and Privacy wording, and test camera scanning and native sharing on physical devices. The [design system](DESIGN.md) documents the WCAG 2.2 AA target and responsive behavior.
 
 ## Governance and license
