@@ -294,8 +294,8 @@ export async function main() {
     if (isAutoOtp) {
       password = generateSecureOtp(20);
       console.log('\n================================================================');
-      console.log(` 🔑 ONE-TIME ADMINISTRATOR PASSWORD: ${password}`);
-      console.log(' ⚠️  STORE THIS SECURELY NOW. It will NEVER be shown again.');
+      console.log(` ONE-TIME ADMINISTRATOR PASSWORD: ${password}`);
+      console.log(' WARNING: STORE THIS SECURELY NOW. It will NEVER be shown again.');
       console.log('================================================================\n');
     } else if (password.length < 12) {
       console.error('[FATAL] Password must be at least 12 characters.');

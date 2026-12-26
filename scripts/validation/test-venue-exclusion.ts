@@ -9,8 +9,8 @@ const testDbUrl =
   'postgresql://csi_migrator:<choose-locally>@localhost:5432/csi_gcet_test';
 
 async function runExclusionConstraintTests() {
-  console.log('🧪 Starting PostgreSQL Exclusion Constraint Verification (M10)...');
-  console.log('📡 Connecting to test database: csi_gcet_test');
+  console.log('Starting PostgreSQL Exclusion Constraint Verification (M10)...');
+  console.log('Connecting to test database: csi_gcet_test');
 
   const client = new Client({ connectionString: testDbUrl });
   await client.connect();
@@ -20,7 +20,7 @@ async function runExclusionConstraintTests() {
   if (liveDb !== 'csi_gcet_test') {
     throw new Error(`[FATAL] Safety guard refused execution on "${liveDb}". Target must strictly be "csi_gcet_test".`);
   }
-  console.log(`🔒 [VERIFIED] Live database verified as "${liveDb}".`);
+  console.log(`[VERIFIED] Live database verified as "${liveDb}".`);
 
   // Clean test tables
   await client.query(`DELETE FROM "registrations" WHERE true;`);
@@ -52,21 +52,21 @@ async function runExclusionConstraintTests() {
     INSERT INTO "events" ("slug", "title", "description", "venue_id", "starts_at", "ends_at", "capacity", "state")
     VALUES ('event-1', 'Event 1 (Initial)', 'Description 1', $1, '2026-12-01 10:00:00+00', '2026-12-01 12:00:00+00', 100, 'published');
   `, [venueAId]);
-  console.log('✅ 1. Initial booking at Venue A accepted (10:00 - 12:00).');
+  console.log('[OK] 1. Initial booking at Venue A accepted (10:00 - 12:00).');
 
   // 2. Same venue back-to-back booking (12:00 - 14:00) -> MUST SUCCEED
   await client.query(`
     INSERT INTO "events" ("slug", "title", "description", "venue_id", "starts_at", "ends_at", "capacity", "state")
     VALUES ('event-2', 'Event 2 (Back-to-Back)', 'Description 2', $1, '2026-12-01 12:00:00+00', '2026-12-01 14:00:00+00', 100, 'published');
   `, [venueAId]);
-  console.log('✅ 2. Back-to-back booking at Venue A accepted (12:00 - 14:00, zero overlap in half-open interval).');
+  console.log('[OK] 2. Back-to-back booking at Venue A accepted (12:00 - 14:00, zero overlap in half-open interval).');
 
   // 3. Different venue overlapping booking (10:30 - 11:30 at Venue B) -> MUST SUCCEED
   await client.query(`
     INSERT INTO "events" ("slug", "title", "description", "venue_id", "starts_at", "ends_at", "capacity", "state")
     VALUES ('event-3', 'Event 3 (Different Venue)', 'Description 3', $1, '2026-12-01 10:30:00+00', '2026-12-01 11:30:00+00', 50, 'published');
   `, [venueBId]);
-  console.log('✅ 3. Simultaneous booking at Venue B accepted without interference.');
+  console.log('[OK] 3. Simultaneous booking at Venue B accepted without interference.');
 
   // 4. Same venue overlapping booking (11:00 - 13:00 at Venue A) -> MUST FAIL with 23P01
   let conflictCaught = false;
@@ -79,7 +79,7 @@ async function runExclusionConstraintTests() {
     const pgErr = err as { code?: string; constraint?: string; message?: string };
     if (pgErr.code === '23P01') {
       conflictCaught = true;
-      console.log(`✅ 4. Overlapping booking at Venue A rejected by PostgreSQL exclusion constraint (SQLSTATE: ${pgErr.code}, constraint: ${pgErr.constraint}).`);
+      console.log(`[OK] 4. Overlapping booking at Venue A rejected by PostgreSQL exclusion constraint (SQLSTATE: ${pgErr.code}, constraint: ${pgErr.constraint}).`);
     } else {
       throw new Error(`Unexpected error code on conflict: ${pgErr.code} - ${pgErr.message}`);
     }
@@ -93,10 +93,10 @@ async function runExclusionConstraintTests() {
     INSERT INTO "events" ("slug", "title", "description", "venue_id", "starts_at", "ends_at", "capacity", "state")
     VALUES ('event-5', 'Event 5 (Cancelled)', 'Description 5', $1, '2026-12-01 10:30:00+00', '2026-12-01 11:30:00+00', 100, 'cancelled');
   `, [venueAId]);
-  console.log('✅ 5. Cancelled overlapping event permitted without holding venue reservation.');
+  console.log('[OK] 5. Cancelled overlapping event permitted without holding venue reservation.');
 
   // 6. Concurrent Booking Race Simulation
-  console.log('⚡ 6. Running concurrent booking race simulation (2 concurrent clients at same venue & time)...');
+  console.log('6. Running concurrent booking race simulation (2 concurrent clients at same venue & time)...');
   const client1 = new Client({ connectionString: testDbUrl });
   const client2 = new Client({ connectionString: testDbUrl });
   await client1.connect();
@@ -138,7 +138,7 @@ async function runExclusionConstraintTests() {
     throw new Error(`FATAL: Expected SQLSTATE 23P01 in concurrent race rejection, got: ${rejectedError.code}`);
   }
 
-  console.log(`✅ 6. Concurrent race passed: Exactly 1 transaction succeeded, and 1 transaction was blocked with SQLSTATE 23P01 (${rejectedError.constraint}).`);
+  console.log(`[OK] 6. Concurrent race passed: Exactly 1 transaction succeeded, and 1 transaction was blocked with SQLSTATE 23P01 (${rejectedError.constraint}).`);
 
   await client1.end();
   await client2.end();
@@ -148,7 +148,7 @@ async function runExclusionConstraintTests() {
   await client.query(`DELETE FROM "venues" WHERE true;`);
   await client.end();
 
-  console.log('\n🎉 ALL 6 POSTGRESQL EXCLUSION CONSTRAINT ACCEPTANCE TESTS PASSED!\n');
+  console.log('\nALL 6 POSTGRESQL EXCLUSION CONSTRAINT ACCEPTANCE TESTS PASSED!\n');
 }
 
 runExclusionConstraintTests().catch((err) => {

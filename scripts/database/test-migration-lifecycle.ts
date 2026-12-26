@@ -142,8 +142,8 @@ export function validateMigrationLifecycleSafety(
 }
 
 async function runMigrationTest() {
-  console.log('🧪 Starting Migration Lifecycle Test (INT-11: UP -> DOWN -> UP)...');
-  console.log(`📡 Connecting to test database: csi_gcet_test`);
+  console.log('Starting Migration Lifecycle Test (INT-11: UP -> DOWN -> UP)...');
+  console.log(`Connecting to test database: csi_gcet_test`);
 
   const client = new Client({ connectionString: testDbUrl });
   await client.connect();
@@ -157,7 +157,7 @@ async function runMigrationTest() {
     await client.end();
     throw new Error(safetyCheck.error);
   }
-  console.log(`🔒 [VERIFIED] Live database verified as "${liveDbName}" and confirmed DISPOSABLE.`);
+  console.log(`[VERIFIED] Live database verified as "${liveDbName}" and confirmed DISPOSABLE.`);
 
   const migrationsRoot = resolve(process.cwd(), 'apps/api/prisma/migrations');
   const migrationDirs = readdirSync(migrationsRoot)
@@ -219,7 +219,7 @@ async function runMigrationTest() {
       console.log(`  Applying UP: ${dirName}`);
       await client.query(upSql);
     }
-    console.log('✅ All UP migrations executed successfully.');
+    console.log('[OK] All UP migrations executed successfully.');
 
     // Verify tables exist
     const checkTablesQuery = `
@@ -230,7 +230,7 @@ async function runMigrationTest() {
     `;
     const upTables = await client.query(checkTablesQuery, [expectedTables]);
     console.log(
-      `📊 Tables present after UP: ${upTables.rows.map((r: { table_name: string }) => r.table_name).join(', ')}`,
+      `Tables present after UP: ${upTables.rows.map((r: { table_name: string }) => r.table_name).join(', ')}`,
     );
     if (upTables.rows.length !== expectedTables.length) {
       throw new Error(
@@ -241,7 +241,7 @@ async function runMigrationTest() {
     // Verify runtime role permissions after UP 1
     const up1Perms = await inspectRuntimePermissions(client);
     console.log(
-      `🔒 [UP 1 Permissions] Schema USAGE: ${up1Perms.hasSchemaUsage}, Table Grants: ${up1Perms.tableGrantsCount}, Sequences (USAGE: ${up1Perms.hasSequenceUsage}, SELECT: ${up1Perms.hasSequenceSelect}), Default ACLs: ${up1Perms.defaultAclCount}`,
+      `[UP 1 Permissions] Schema USAGE: ${up1Perms.hasSchemaUsage}, Table Grants: ${up1Perms.tableGrantsCount}, Sequences (USAGE: ${up1Perms.hasSequenceUsage}, SELECT: ${up1Perms.hasSequenceSelect}), Default ACLs: ${up1Perms.defaultAclCount}`,
     );
     if (!up1Perms.hasSchemaUsage) {
       throw new Error('csi_app must have USAGE on schema public after UP migration');
@@ -254,7 +254,7 @@ async function runMigrationTest() {
     }
 
     // Verify append-only audit_log trigger (INT-01)
-    console.log('🔒 Verifying audit_log append-only trigger constraint...');
+    console.log('Verifying audit_log append-only trigger constraint...');
     const insertAudit = await client.query(`
       INSERT INTO "audit_log" (action, ip) VALUES ('TEST_ACTION', '127.0.0.1') RETURNING id;
     `);
@@ -265,7 +265,7 @@ async function runMigrationTest() {
       await client.query(`UPDATE "audit_log" SET action = 'TAMPERED' WHERE id = $1`, [auditId]);
     } catch (err: unknown) {
       triggerBlockedUpdate = true;
-      console.log(`✅ Append-only trigger successfully blocked UPDATE: ${(err as Error).message}`);
+      console.log(`[OK] Append-only trigger successfully blocked UPDATE: ${(err as Error).message}`);
     }
 
     if (!triggerBlockedUpdate) {
@@ -285,10 +285,10 @@ async function runMigrationTest() {
       console.log(`  Applying DOWN: ${dirName}`);
       await client.query(downSql);
     }
-    console.log('✅ DOWN rollbacks executed successfully.');
+    console.log('[OK] DOWN rollbacks executed successfully.');
 
     const downTables = await client.query(checkTablesQuery, [expectedTables]);
-    console.log(`📊 Tables present after DOWN: ${downTables.rows.length}`);
+    console.log(`Tables present after DOWN: ${downTables.rows.length}`);
     if (downTables.rows.length !== 0) {
       throw new Error(`Expected 0 tables after DOWN rollback, found ${downTables.rows.length}`);
     }
@@ -296,7 +296,7 @@ async function runMigrationTest() {
     // Verify runtime role permissions after DOWN rollback (Finding 2.1 & Requirement 5)
     const downPerms = await inspectRuntimePermissions(client);
     console.log(
-      `🔒 [DOWN Permissions] Schema USAGE: ${downPerms.hasSchemaUsage}, Table Grants: ${downPerms.tableGrantsCount}, Sequences (USAGE: ${downPerms.hasSequenceUsage}, SELECT: ${downPerms.hasSequenceSelect}), Default ACLs: ${downPerms.defaultAclCount}`,
+      `[DOWN Permissions] Schema USAGE: ${downPerms.hasSchemaUsage}, Table Grants: ${downPerms.tableGrantsCount}, Sequences (USAGE: ${downPerms.hasSequenceUsage}, SELECT: ${downPerms.hasSequenceSelect}), Default ACLs: ${downPerms.defaultAclCount}`,
     );
     if (downPerms.hasSchemaUsage) {
       throw new Error(
@@ -324,7 +324,7 @@ async function runMigrationTest() {
       console.log(`  Re-applying UP: ${dirName}`);
       await client.query(upSql);
     }
-    console.log('✅ UP migrations re-applied cleanly.');
+    console.log('[OK] UP migrations re-applied cleanly.');
 
     const finalTables = await client.query(checkTablesQuery, [expectedTables]);
     if (finalTables.rows.length !== expectedTables.length) {
@@ -336,7 +336,7 @@ async function runMigrationTest() {
     // Verify runtime role permissions after UP 2 (restored cleanly)
     const up2Perms = await inspectRuntimePermissions(client);
     console.log(
-      `🔒 [UP 2 Permissions] Schema USAGE: ${up2Perms.hasSchemaUsage}, Table Grants: ${up2Perms.tableGrantsCount}, Sequences (USAGE: ${up2Perms.hasSequenceUsage}, SELECT: ${up2Perms.hasSequenceSelect}), Default ACLs: ${up2Perms.defaultAclCount}`,
+      `[UP 2 Permissions] Schema USAGE: ${up2Perms.hasSchemaUsage}, Table Grants: ${up2Perms.tableGrantsCount}, Sequences (USAGE: ${up2Perms.hasSequenceUsage}, SELECT: ${up2Perms.hasSequenceSelect}), Default ACLs: ${up2Perms.defaultAclCount}`,
     );
     if (!up2Perms.hasSchemaUsage || up2Perms.tableGrantsCount === 0) {
       throw new Error('FAILED: csi_app privileges failed to restore after re-applying UP migration!');
@@ -349,9 +349,9 @@ async function runMigrationTest() {
     );
     if (!reports.rows[0].publish || reports.rows[0].edit)
       throw new Error('Annual reports must be append-only for csi_app.');
-    console.log('✅ Runtime role (csi_app) least-privilege lifecycle verified: UP -> DOWN (cleanly revoked) -> UP (restored).');
+    console.log('[OK] Runtime role (csi_app) least-privilege lifecycle verified: UP -> DOWN (cleanly revoked) -> UP (restored).');
 
-    console.log('\n🎉 Migration lifecycle test PASSED! UP -> DOWN -> UP verified.');
+    console.log('\nMigration lifecycle test PASSED! UP -> DOWN -> UP verified.');
   } finally {
     try {
       await client.query('DROP SEQUENCE IF EXISTS public.test_lifecycle_seq;');
@@ -364,7 +364,7 @@ async function runMigrationTest() {
 
 if (require.main === module) {
   runMigrationTest().catch((err) => {
-    console.error('\n❌ Migration lifecycle test FAILED:', err);
+    console.error('\n[ERROR] Migration lifecycle test FAILED:', err);
     process.exit(1);
   });
 }
