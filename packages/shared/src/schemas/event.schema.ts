@@ -24,6 +24,7 @@ export const VenueSummarySchema = z.object({
 export type VenueSummary = z.infer<typeof VenueSummarySchema>;
 
 export const PublicEventSummarySchema = z.object({
+  updated_at: z.string().datetime().optional(),
   id: z.string().uuid(),
   slug: z.string(),
   title: z.string(),
