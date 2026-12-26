@@ -13,3 +13,7 @@ On a private recovery host with umask 077, download one bundle into an empty dir
 Set CSI_ALERT_WEBHOOK to a private HTTPS JSON receiver on the API service. The exception filter sends service name, server_error and numeric status only, at most once per minute per process. Store webhook URLs in protected environment files. Keep them out of command lines and logs.
 
 On a separate host, schedule `node scripts/maintenance/uptime.mjs` every five minutes with PUBLIC_APP_URL and CSI_ALERT_WEBHOOK. The independent probe checks the homepage and database readiness, reporting only two booleans and a fixed event and service name. Run with --test and confirm receipt and escalation. Monitor the scheduler itself and failed backup jobs separately. Neither check is active without provisioning.
+
+## Host model
+
+Use the [systemd deployment](OPERATIONS_RUNBOOK.md) for this release. The Compose file is an optional packaging example. It requires prebuilt Linux CSI_API_IMAGE and CSI_WEB_IMAGE images with dependencies and compiled outputs under /app. Build in a clean checkout with no environment files, keys, backups or storage in the image. Use the container API origin at web build time. Provision database roles, migrations, signer, lifecycle volumes, mail and backups separately. Do not use the host cron configuration against an unconfigured container database.
