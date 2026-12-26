@@ -166,6 +166,8 @@ async function runMigrationTest() {
 
   console.log(`Found ${migrationDirs.length} migration(s): ${migrationDirs.join(', ')}`);
 
+  // The V1 migrations are forward-only. Exercise every legacy reversal before upgrading.
+  const legacy = migrationDirs.filter(name => name < '20261219000000_account_security');
   const expectedTables = [
     'roles',
     'committees',
@@ -200,31 +202,19 @@ async function runMigrationTest() {
 
   try {
     // ------------------------------------------------------------------------
-    // STEP 0: Pre-clean test database if previous run left tables behind
-    // ------------------------------------------------------------------------
-    const preCheck = await client.query(
-      `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name = ANY($1);`,
-      [expectedTables],
+    // A partial or upgraded schema cannot be reversed by legacy scripts.
+    const existing = await client.query(
+      "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = ANY($1) LIMIT 1",
+      [[...expectedTables, 'account_security']],
     );
-    if (preCheck.rows.length > 0) {
-      console.log('🧹 Pre-cleaning test database from previous run...');
-      const reverseDirs = [...migrationDirs].reverse();
-      for (const dirName of reverseDirs) {
-        const downPath = join(migrationsRoot, dirName, 'down.sql');
-        const downSql = readFileSync(downPath, 'utf-8');
-        await client.query(downSql);
-      }
-      console.log('✅ Pre-clean completed.');
-    }
-
+    if (existing.rowCount) throw new Error('Use a fresh disposable csi_gcet_test database.');
+    // STEP 1: apply the last reversible baseline.
     // ------------------------------------------------------------------------
-    // STEP 1: UP (Apply all migrations in forward order)
-    // ------------------------------------------------------------------------
-    console.log('\n--- [1/3] Applying all UP Migrations ---');
+    console.log('\n--- [1/3] Applying baseline UP migrations ---');
     // Create dedicated test sequence to verify sequence USAGE & SELECT privilege lifecycle (Requirement 5)
     await client.query('CREATE SEQUENCE IF NOT EXISTS public.test_lifecycle_seq;');
 
-    for (const dirName of migrationDirs) {
+    for (const dirName of legacy) {
       const upSql = readFileSync(join(migrationsRoot, dirName, 'migration.sql'), 'utf-8');
       console.log(`  Applying UP: ${dirName}`);
       await client.query(upSql);
@@ -288,7 +278,7 @@ async function runMigrationTest() {
     // STEP 2: DOWN (Rollback all migrations in reverse order)
     // ------------------------------------------------------------------------
     console.log('\n--- [2/3] Applying DOWN Rollbacks in reverse order ---');
-    const reverseDirs = [...migrationDirs].reverse();
+    const reverseDirs = [...legacy].reverse();
     for (const dirName of reverseDirs) {
       const downPath = join(migrationsRoot, dirName, 'down.sql');
       const downSql = readFileSync(downPath, 'utf-8');
@@ -354,6 +344,11 @@ async function runMigrationTest() {
     if (!up2Perms.hasSequenceUsage || !up2Perms.hasSequenceSelect) {
       throw new Error('FAILED: csi_app sequence USAGE or SELECT privileges failed to restore after re-applying UP migration!');
     }
+    const reports = await client.query(
+      "SELECT has_table_privilege('csi_app','annual_reports','INSERT') AS publish, has_table_privilege('csi_app','annual_reports','UPDATE,DELETE') AS edit",
+    );
+    if (!reports.rows[0].publish || reports.rows[0].edit)
+      throw new Error('Annual reports must be append-only for csi_app.');
     console.log('✅ Runtime role (csi_app) least-privilege lifecycle verified: UP -> DOWN (cleanly revoked) -> UP (restored).');
 
     console.log('\n🎉 Migration lifecycle test PASSED! UP -> DOWN -> UP verified.');

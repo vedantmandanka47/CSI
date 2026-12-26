@@ -5,6 +5,7 @@
    ============================================================================ */
 
 :root {
+  --color-app-theme: #102b53;
   /* Surface & Canvas (Permanent Light Theme — Soft Slate Canvas) */
   --color-bg: #eef2f7;
   --color-surface: #ffffff;

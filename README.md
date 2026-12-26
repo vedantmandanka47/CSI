@@ -127,7 +127,7 @@ npm run test:browser
 
 Playwright builds the frontend and starts local servers on ports 34781 and 34782. Each test gets an isolated browser session with synthetic API responses. See the [browser test guide](tests/browser/README.md) for focused runs, failure traces and screenshot review.
 
-Run `npm run test:browser:live` only with a disposable, seeded test database and an open membership drive. This suite creates test accounts against the running API.
+Run `npm run build` with `API_INTERNAL_URL=http://127.0.0.1:4000`, then `npm run test:browser:live`. The [Version 1 release rehearsal](docs/V1_RELEASE.md) starts isolated PostgreSQL, SMTP, API and web processes. It requires PostgreSQL server tools, Chromium and free local ports 4000 and 34781.
 
 ### API integration tests
 

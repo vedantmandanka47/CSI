@@ -45,7 +45,8 @@ async function bootstrap() {
   app.enableShutdownHooks();
 
   const port = env.API_PORT;
-  await app.listen(port);
+  if (process.env.API_LOOPBACK_ONLY === 'true') await app.listen(port, '127.0.0.1');
+  else await app.listen(port);
   logger.log(`🚀 CSI GCET API service listening on port ${port} (env: ${env.NODE_ENV})`);
 }
 

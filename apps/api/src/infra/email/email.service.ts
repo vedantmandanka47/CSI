@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import nodemailer, { type Transporter, type SendMailOptions as NodemailerMailOptions } from 'nodemailer';
 import { env } from '../../config/env.js';
 
@@ -54,8 +54,8 @@ export class EmailService {
             : undefined,
       });
       this.logger.log(`Initialized SMTP transport pointing to ${env.MAIL_HOST}:${env.MAIL_PORT}`);
-    } catch (err) {
-      this.logger.error(`Failed to initialize SMTP transporter: ${(err as Error).message}`);
+    } catch {
+      this.logger.error('Failed to initialize SMTP transport.');
     }
   }
 
@@ -246,14 +246,12 @@ export class EmailService {
 
     if (env.NODE_ENV === 'test') {
       this.sentEmails.push(record);
-      this.logger.debug(`[TEST] Captured outbound email to ${options.to} ('${options.subject}')`);
+      this.logger.debug('[TEST] Captured outbound email.');
       return true;
     }
 
     if (!this.transporter) {
-      this.logger.warn(
-        `Email transport not configured. Mocked delivery to ${options.to}: ${options.subject}`,
-      );
+      this.logger.warn('Email transport is unavailable.');
       return false;
     }
 
@@ -267,20 +265,12 @@ export class EmailService {
         text: options.text,
         html: options.html,
       });
-      this.logger.log(`Successfully dispatched email to ${options.to} ('${options.subject}')`);
+      this.logger.log('Email dispatched.');
       return true;
-    } catch (err) {
-      if (env.NODE_ENV === 'development') {
-        this.logger.warn(
-          `[DEV] SMTP delivery failed to ${options.to} (${(err as Error).message}). Continuing in dev mode.`,
-        );
-        return false;
-      }
-      this.logger.error(
-        `Failed to deliver email to ${options.to}: ${(err as Error).message}`,
-        (err as Error).stack,
-      );
-      throw err;
+    } catch {
+      this.logger.error('Email delivery failed after retries.');
+      if (env.NODE_ENV === 'development') return false;
+      throw new ServiceUnavailableException('Email delivery unavailable. Please try again later.');
     }
   }
 

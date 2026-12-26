@@ -23,7 +23,7 @@ const load = () => apiClient.get<Account>('/auth/account', { cache: 'no-store' }
 export default function AccountPage() {
   const { user, isLoading } = useAuth();
   return (
-    <main className="mx-auto max-w-2xl space-y-6 px-5 py-14">
+    <div className="mx-auto max-w-2xl space-y-6 px-5 py-14">
       <Link href="/dashboard" className="text-sm underline">
         Dashboard
       </Link>
@@ -40,7 +40,7 @@ export default function AccountPage() {
           Sign in to manage your account
         </Link>
       )}
-    </main>
+    </div>
   );
 }
 

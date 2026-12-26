@@ -9,6 +9,7 @@ User=csi
 Group=csi
 WorkingDirectory=/opt/csi-gcet-sb
 Environment=NODE_ENV=production
+Environment=API_LOOPBACK_ONLY=true
 EnvironmentFile=/etc/csi-gcet/api.env
 ExecStart=/usr/bin/node apps/api/dist/main.js
 Restart=on-failure
@@ -20,7 +21,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/var/lib/csi-gcet/storage
+ReadWritePaths=/var/lib/csi-gcet/storage -/var/lib/csi-gcet/lifecycle
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 CapabilityBoundingSet=
 
