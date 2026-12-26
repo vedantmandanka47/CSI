@@ -241,6 +241,10 @@ export function Membership({ applicant = false, name }: { applicant?: boolean; n
       {data.items.map((a) => (
         <section className="space-y-3 border-t border-border pt-4" key={a.id}>
           <Receipt item={a} name={name} />
+          <p className="text-sm text-text-muted">
+            For payment questions, show your reference to the Treasurer.{' '}
+            <a className="underline" href="/terms">Fees and refunds</a>
+          </p>
           {a.status === 'paid' && (
             <Notice>
               Payment confirmed. The President or Vice President reviews your application next.

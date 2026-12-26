@@ -60,7 +60,11 @@ export default function TermsPage() {
         </section>
 
         <section className="card space-y-3">
-          <h2 className="font-display text-lg font-bold text-text">5. Governance &amp; Updates</h2>
+          <h2 className="font-display text-lg font-bold text-text">5. Membership fees and payment questions</h2>
+          <p className="leading-relaxed text-text-muted">Each drive sets its fees and durations. Check the amount shown for your selected plan before paying. The Treasurer checks payment and the President or Vice President reviews the application. A rejected paid application is marked for a full refund. For a payment discrepancy, show your receipt or transaction reference to the Treasurer.</p>
+        </section>
+        <section className="card space-y-3">
+          <h2 className="font-display text-lg font-bold text-text">6. Governance &amp; Updates</h2>
           <p className="text-sm sm:text-base text-text-muted leading-relaxed">
             These terms are governed by the CSI GCET Student Branch executive board under faculty supervision and
             may be updated for each academic term. For questions, contact the branch secretariat or review our{' '}
