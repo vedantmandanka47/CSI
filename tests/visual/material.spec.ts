@@ -123,6 +123,7 @@ for (const width of [390, 820, 1440])
           animations: 'disabled',
           fullPage: true,
         });
+        expect.soft(state.theme, route).toBe(theme);
         expect.soft(state.unavailable, route).toBe(false);
         expect.soft(response?.status(), route).toBeLessThan(400);
         expect.soft(state.overflow, route).toBeLessThanOrEqual(0);

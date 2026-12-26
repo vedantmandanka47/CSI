@@ -1,61 +1,154 @@
-/* ============================================================================
-   CSI GCET SB — Flat 2.0 Design Tokens
-   SINGLE SOURCE OF TRUTH FOR ALL COLORS AND RADII.
-   No color literals outside this file.
-   ============================================================================ */
-
+/* CSI Material roles. Brand artwork stays fixed across schemes. */
 :root {
+  color-scheme: light;
   --font-roboto-mono: 'Roboto Mono Variable';
   --font-space-grotesk: 'Space Grotesk Variable';
   --font-dm-sans: 'DM Sans Variable';
-
-  --color-app-theme: #102b53;
-  /* Surface & Canvas (Permanent Light Theme — Soft Slate Canvas) */
-  --color-bg: #eef2f7;
+  --brand: #00359c;
+  --shape-2: #5475d6;
+  --shape-3: #8fa8f5;
+  --shape-4: #2a52be;
+  --intro-canvas: #f2f3ff;
+  --color-auth-text: #ffffff;
+  --paper: #ffffff;
+  --ink: #111318;
+  --color-app-theme: #00359c;
+  --color-bg: #f2f3ff;
   --color-surface: #ffffff;
-  --color-surface-raised: #f1f5f9;
-  --color-surface-strong: #f1f5f9;
-  --color-border: #e2e8f0;
-  --color-border-strong: #cbd5e1;
-
-  /* Typography */
-  --color-text: #0f172a;
-  --color-text-muted: #475569;
-  --color-on-surface: #0f172a;
-
-  /* Brand Primary (Refined Royal Blue — 5.17:1 with white text) */
-  --color-primary: #2563eb;
-  --color-primary-hover: #1d4ed8;
-  --color-control: #64748b;
+  --color-surface-raised: #e9edff;
+  --color-surface-strong: #dfe5fa;
+  --color-surface-low: #f8f9ff;
+  --color-border: #d5daed;
+  --color-border-strong: #aab3d0;
+  --color-text: #191c26;
+  --color-text-muted: #45495c;
+  --color-on-surface: #191c26;
+  --color-primary: #00359c;
+  --color-primary-hover: #002b84;
+  --color-control: #656b81;
   --color-on-primary: #ffffff;
-
-  /* Accent (Warm Terracotta — 5.18:1 with white text) */
-  --color-accent: #c2410c;
+  --color-primary-container: #dbe2ff;
+  --color-on-primary-container: #001849;
+  --color-secondary: #535e7d;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #dce2fa;
+  --color-on-secondary-container: #141c35;
+  --color-accent: #65418d;
   --color-on-accent: #ffffff;
-
-  /* Highlight */
-  --color-highlight: #d97706;
-
-  /* Interaction & Focus */
-  --color-focus: #2563eb;
-
-  /* Semantic Feedback */
-  --color-success: #166534;
-  --color-warning: #854d0e;
-  --color-danger: #991b1b;
-
-  /* Radii */
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-pill: 9999px;
-
-  /* Auth Split-Screen Palette (Aligned with DESIGN.md Slate + Royal Blue) */
-  --color-auth-navy: #0f172a;
-  --color-auth-navy-subtle: #1e293b;
-  --color-auth-canvas: #eef2f7;
-  --color-auth-accent: #2563eb;
+  --color-tertiary-container: #eedbff;
+  --color-on-tertiary-container: #2a094e;
+  --color-highlight: #784400;
+  --color-focus: #2a52be;
+  --color-success: #11613f;
+  --color-warning: #774300;
+  --color-danger: #a51227;
+  --color-error-container: #ffdad6;
+  --color-on-error: #ffffff;
+  --color-on-error-container: #410006;
+  --color-auth-navy: #112760;
+  --color-auth-navy-subtle: #16367f;
+  --color-auth-canvas: #f2f3ff;
+  --color-auth-accent: #00359c;
   --color-auth-on-accent: #ffffff;
-  --color-auth-border: #64748b;
+  --color-auth-border: #656b81;
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 28px;
+  --radius-2xl: 32px;
+  --radius-3xl: 48px;
+  --radius-pill: 9999px;
+  --elevation-0: none;
+  --elevation-1: 0 1px 3px rgb(0 23 74 / 0.12), 0 1px 2px rgb(0 23 74 / 0.08);
+  --elevation-2: 0 2px 6px rgb(0 23 74 / 0.14), 0 1px 3px rgb(0 23 74 / 0.1);
+  --elevation-3: 0 4px 12px rgb(0 23 74 / 0.16), 0 2px 4px rgb(0 23 74 / 0.1);
+  --elevation-4: 0 6px 18px rgb(0 23 74 / 0.18);
+  --elevation-5: 0 12px 36px rgb(0 23 74 / 0.2);
+  --state-hover: 8%;
+  --state-focus: 10%;
+  --state-pressed: 12%;
+  --duration-press: 100ms;
+  --duration-hover: 120ms;
+  --duration-short: 200ms;
+  --duration-dialog: 300ms;
+  --duration-nav: 350ms;
+  --duration-spring: 450ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spring: cubic-bezier(0.18, 0.92, 0.28, 1.22);
+  --md-display-lg: 3.5625rem;
+  --md-display-lg-line: 4rem;
+  --md-display-md: 2.8125rem;
+  --md-display-md-line: 3.25rem;
+  --md-display-sm: 2.25rem;
+  --md-display-sm-line: 2.75rem;
+  --md-headline-lg: 2rem;
+  --md-headline-lg-line: 2.5rem;
+  --md-headline-md: 1.75rem;
+  --md-headline-md-line: 2.25rem;
+  --md-headline-sm: 1.5rem;
+  --md-headline-sm-line: 2rem;
+  --md-title-lg: 1.375rem;
+  --md-title-lg-line: 1.75rem;
+  --md-title-md: 1rem;
+  --md-title-md-line: 1.5rem;
+  --md-title-sm: 0.875rem;
+  --md-title-sm-line: 1.25rem;
+  --md-body-lg: 1rem;
+  --md-body-lg-line: 1.5rem;
+  --md-body-md: 0.875rem;
+  --md-body-md-line: 1.25rem;
+  --md-body-sm: 0.75rem;
+  --md-body-sm-line: 1rem;
+  --md-label-lg: 0.875rem;
+  --md-label-lg-line: 1.25rem;
+  --md-label-md: 0.75rem;
+  --md-label-md-line: 1rem;
+  --md-label-sm: 0.75rem;
+  --md-label-sm-line: 1rem;
+  --nav-bar: 80px;
+  --nav-rail: 96px;
+  --nav-drawer: 272px;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-auth-text: #ffffff;
+  --color-auth-navy: #112760;
+  --color-app-theme: #111318;
+  --color-bg: #111318;
+  --color-surface: #191c25;
+  --color-surface-low: #151820;
+  --color-surface-raised: #232734;
+  --color-surface-strong: #303545;
+  --color-border: #373e52;
+  --color-border-strong: #68728e;
+  --color-text: #e5e7f4;
+  --color-text-muted: #c4c6d9;
+  --color-on-surface: #e5e7f4;
+  --color-primary: #b4c5ff;
+  --color-primary-hover: #d2dcff;
+  --color-on-primary: #002877;
+  --color-primary-container: #00359c;
+  --color-on-primary-container: #e2e9ff;
+  --color-secondary: #bdc6e5;
+  --color-on-secondary: #222d49;
+  --color-secondary-container: #374568;
+  --color-on-secondary-container: #e1e7ff;
+  --color-accent: #ddb7ff;
+  --color-on-accent: #3c1661;
+  --color-tertiary-container: #512f71;
+  --color-on-tertiary-container: #f2e2ff;
+  --color-highlight: #ffcb87;
+  --color-control: #9fa9c6;
+  --color-focus: #b4c5ff;
+  --color-success: #86dfb5;
+  --color-warning: #ffcf8c;
+  --color-danger: #ffb4ab;
+  --color-error-container: #79001b;
+  --color-on-error: #690005;
+  --color-on-error-container: #ffdad6;
+  --color-auth-accent: #b4c5ff;
+  --color-auth-on-accent: #002877;
+  --color-auth-canvas: #111318;
+  --color-auth-border: #9fa9c6;
 }

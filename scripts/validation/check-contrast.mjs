@@ -81,13 +81,14 @@ const { light, dark } = extractTokens(cssContent);
 // Required pairings to check and minimum WCAG ratio
 // 4.5:1 for body text (WCAG AA), 3.0:1 for large text/graphical UI components
 const PAIRINGS = [
+  ...['primary-container','secondary','secondary-container','tertiary-container','error-container'].map(role=>({name:'On '+role,fg:'--color-on-'+role,bg:'--color-'+role,minRatio:4.5})),
   { name: 'Text on Canvas (bg)', fg: '--color-text', bg: '--color-bg', minRatio: 4.5 },
   { name: 'Text on Surface', fg: '--color-text', bg: '--color-surface', minRatio: 4.5 },
   { name: 'Text on Surface-Raised', fg: '--color-text', bg: '--color-surface-raised', minRatio: 4.5 },
   { name: 'Text-Muted on Surface', fg: '--color-text-muted', bg: '--color-surface', minRatio: 4.5 },
   { name: 'On-Primary on Primary', fg: '--color-on-primary', bg: '--color-primary', minRatio: 4.5 },
   { name: 'On-Accent on Accent', fg: '--color-on-accent', bg: '--color-accent', minRatio: 4.5 },
-  { name: 'Auth panel text', fg: '--color-surface', bg: '--color-auth-navy', minRatio: 4.5 },
+  { name: 'Auth panel text', fg: '--color-auth-text', bg: '--color-auth-navy', minRatio: 4.5 },
   { name: 'Auth action', fg: '--color-auth-on-accent', bg: '--color-auth-accent', minRatio: 4.5 },
   { name: 'Auth input boundary', fg: '--color-auth-border', bg: '--color-auth-canvas', minRatio: 3 },
   { name: 'Primary hover', fg: '--color-on-primary', bg: '--color-primary-hover', minRatio: 4.5 },
