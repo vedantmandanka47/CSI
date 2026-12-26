@@ -1,3 +1,5 @@
+import {StructuredData} from '@/components/structured-data';
+import {faqItems} from '@/content/faq';
 import { publicMetadata, siteOrigin } from '@/lib/site-metadata';
 import React from 'react';
 import Link from 'next/link';
@@ -61,10 +63,8 @@ export default async function HomePage() {
 
   return (
     <DriveProvider initial={status}>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <StructuredData value={jsonLd}/>
+      <StructuredData value={{'@context':'https://schema.org','@type':'FAQPage',mainEntity:faqItems.map(item=>({'@type':'Question',name:item.question,acceptedAnswer:{'@type':'Answer',text:item.answer}}))}}/>
 
       <div className="relative flex flex-col">
         {/* Section 1: Hero */}
