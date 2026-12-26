@@ -193,46 +193,13 @@ export function PersonalHome() {
             {data.reserved !== undefined && (
               <ButtonLink href="/admin/payments">Review payments</ButtonLink>
             )}
-            {data.decisions !== undefined && (
-              <ButtonLink variant="secondary" href="/admin/members">
-                Member records
-              </ButtonLink>
-            )}
-            {user?.roles.includes('president') && (
-              <ButtonLink variant="secondary" href="/admin/settings">
-                President settings
-              </ButtonLink>
-            )}
+
           </div>
         </Card>
       )}
-      <nav
-        aria-label="Dashboard sections"
-        className="flex flex-wrap gap-x-5 gap-y-3 font-semibold text-primary"
-      >
-        <Link href="/dashboard">Home</Link>
-        {work && <a href="#work">My work</a>}
-        <Link href="/events">Events</Link>
-        {(user?.permissions.includes('attendance.take') ||
-          user?.roles.some((r) => r === 'faculty' || r === 'mentor')) && (
-          <Link href="/admin/attendance">Attendance</Link>
-        )}
-        {user?.roles.some((role) =>
-          ['president', 'vp', 'treasurer', 'faculty', 'mentor'].includes(role),
-        ) && <Link href="/admin/finance">Branch finances</Link>}
-        {user?.roles.some((role) => ['vp', 'president'].includes(role)) && (
-          <Link href="/admin/handover">Annual handover</Link>
-        )}
-        {user?.roles.some((role) => ['core', 'president', 'faculty', 'vp'].includes(role)) && (
-          <Link href="/admin/event-planning">Event planning</Link>
-        )}
-        {work && <Link href="/workspaces">Committees</Link>}
-        <Link href="/account">More</Link>
-        {(work || user?.roles.some((role) => role === 'mentor' || role === 'faculty')) && (
-          <Link href="/documents">Event documents</Link>
-        )}
-        {data.awardsAccess && <Link href="/admin/certificates">Certificate tasks</Link>}
-      </nav>
+      {data.awardsAccess && !user?.roles.some((r) => r === 'vp' || r === 'president') && (
+        <Link className="font-semibold text-primary" href="/admin/certificates">Certificate tasks</Link>
+      )}
       {!!data.awards?.length && (
         <Card className="space-y-3">
           <h2 className="font-display text-xl font-bold">My certificates</h2>

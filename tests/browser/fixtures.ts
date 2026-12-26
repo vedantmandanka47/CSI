@@ -263,6 +263,7 @@ export const test = base.extend<{ api: State }>({
             api.role = 'guest';
             return reply({});
           case 'GET /admin/handover':
+            if (!['vp', 'president'].includes(api.role)) return fail(403, 'Leadership only');
             return reply({
               termId: id,
               digest: 'a'.repeat(64),
@@ -291,6 +292,7 @@ export const test = base.extend<{ api: State }>({
               },
             });
           case 'POST /admin/handover':
+            if (!['vp', 'president'].includes(api.role)) return fail(403, 'Leadership only');
             return reply({ saved: true });
           case 'GET /finance': {
             const access = {

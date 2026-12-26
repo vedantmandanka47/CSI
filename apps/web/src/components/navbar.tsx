@@ -1,63 +1,39 @@
 'use client';
 
-import {useDriveOpen} from '@/components/landing/drive-status';
+import { useDriveOpen } from '@/components/landing/drive-status';
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/components/auth-context';
-import { PermissionCode, RoleCode } from '@csi/shared';
 
 export function Navbar() {
-  const driveOpen=useDriveOpen();
+  const driveOpen = useDriveOpen();
   const pathname = usePathname();
-  const { user, isAuthenticated, isLoading, logout } = useAuth();
+  const { isLoading, user } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const menuButton = useRef<HTMLButtonElement>(null);
-  const desktop = isAuthenticated ? 'xl:flex' : 'md:flex';
-  const compact = isAuthenticated ? 'xl:hidden' : 'md:hidden';
+  const desktop = 'md:flex';
+  const compact = 'md:hidden';
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
-    const layout = window.matchMedia(isAuthenticated ? '(min-width: 1280px)' : '(min-width: 768px)');
+    const layout = window.matchMedia('(min-width: 768px)');
     const close = () => setMobileMenuOpen(false);
     if (layout.matches) close();
     layout.addEventListener('change', close);
     return () => layout.removeEventListener('change', close);
-  }, [isAuthenticated, mobileMenuOpen]);
+  }, [mobileMenuOpen]);
 
-  const isAdmin = Boolean(user && user.roles.includes(RoleCode.PRESIDENT));
-
-  const isExecutive =
-    user &&
-    (user.roles.includes(RoleCode.PRESIDENT) ||
-      user.roles.includes(RoleCode.VP));
-
-  const isVolunteerOrExecutive =
-    user &&
-    (user.roles.includes(RoleCode.PRESIDENT) ||
-      user.roles.includes(RoleCode.VP) ||
-      user.roles.includes(RoleCode.CORE) ||
-      user.roles.includes(RoleCode.SUBCORE) ||
-      user.roles.includes(RoleCode.COMMITTEE));
-
-  // A new document is needed when crossing the scanner's camera policy boundary.
   const linkComponent = (href: string) =>
     href === '/scanner' || pathname === '/scanner' ? 'a' : Link;
 
   const navLinks = [
     { href: '/', label: 'Home' },
     { href: '/events', label: 'Events' },
-    ...(isAuthenticated ? [{ href: '/dashboard', label: 'Dashboard' }] : []),
-    ...(isAuthenticated && !user?.applicant && user?.permissions.includes(PermissionCode.SELF_DASHBOARD) ? [{ href: '/passport', label: 'Passport' }] : []),
-    ...(isVolunteerOrExecutive ? [{ href: '/workspaces', label: 'Workspaces' }] : []),
-    ...(user?.permissions.includes(PermissionCode.ATTENDANCE_TAKE) ? [{ href: '/scanner', label: 'Scanner' }] : []),
-    ...(user?.permissions.includes(PermissionCode.VENUE_BOOK) ? [{ href: '/admin/venues', label: 'Venues' }] : []),
-    ...(isExecutive||user?.roles.includes(RoleCode.TREASURER)?[{href:'/admin/payments',label:'Payments'}]:[]),
     { href: '/team', label: 'Team' },
     { href: '/about', label: 'About' },
-    ...(isAdmin ? [{ href: '/admin/settings', label: 'Settings' }, { href: '/health', label: 'Status' }] : []),
   ];
 
   return (
@@ -73,10 +49,14 @@ export function Navbar() {
           menuButton.current?.focus();
         }
       }}
-      className="sticky top-0 z-40 w-full border-b-[1.5px] border-border bg-surface transition-colors duration-200">
+      className="sticky top-0 z-40 w-full border-b-[1.5px] border-border bg-surface transition-colors duration-200"
+    >
       <div className="mx-auto flex h-16 max-w-7xl 2xl:max-w-screen-2xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Brand & Logo */}
-        <Link href="/" className="flex shrink-0 items-center gap-3 transition-opacity hover:opacity-90">
+        <Link
+          href="/"
+          className="flex shrink-0 items-center gap-3 transition-opacity hover:opacity-90"
+        >
           <div className="relative h-10 w-10 overflow-hidden rounded-md border-[1.5px] border-border bg-surface p-1">
             <Image
               src="/brand/csi-logo.png"
@@ -124,36 +104,8 @@ export function Navbar() {
           {/* User Status / Login Buttons */}
           {isLoading ? (
             <div className="h-8 w-20 animate-pulse rounded-md bg-surface-raised" />
-          ) : isAuthenticated && user ? (
-            <div className="flex items-center gap-3">
-              {isExecutive && (
-                <Link
-                  href="/admin/members"
-                  className="rounded-md border-[1.5px] border-border bg-surface px-3 py-1.5 text-xs font-medium text-text transition-colors hover:bg-surface-raised"
-                >
-                  Admin
-                </Link>
-              )}
-              <Link
-                href={user.permissions.includes(PermissionCode.SELF_IDCARD) ? '/id-card' : '/account'}
-                className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary-hover transition-colors hover:bg-primary/20"
-              >
-                <span>{user.permissions.includes(PermissionCode.SELF_IDCARD) ? 'ID Card' : 'Account'}</span>
-              </Link>
-              <div className="hidden max-w-24 flex-col text-right 2xl:flex">
-                <span className="truncate text-xs font-semibold text-text" title={user.full_name}>{user.full_name}</span>
-                <span className="text-xs uppercase tracking-wider text-text-muted">
-                  {user.applicant ? 'applicant' : (user.roles[0] ?? 'member')}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => void logout()}
-                className="rounded-md border-[1.5px] border-border bg-surface px-3 py-1.5 text-xs font-medium text-text transition-colors hover:bg-surface-raised"
-              >
-                Sign Out
-              </button>
-            </div>
+          ) : user ? (
+            <Link href="/dashboard" className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Dashboard</Link>
           ) : (
             <div className="flex items-center gap-4 whitespace-nowrap">
               <Link
@@ -162,12 +114,14 @@ export function Navbar() {
               >
                 Sign in
               </Link>
-              {driveOpen&&(<Link
-                href="/register"
-                className="whitespace-nowrap rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-all hover:brightness-95 active:scale-[0.99] motion-reduce:transition-none"
-              >
-                Join
-              </Link>)}
+              {driveOpen && (
+                <Link
+                  href="/register"
+                  className="whitespace-nowrap rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-all hover:brightness-95 active:scale-[0.99] motion-reduce:transition-none"
+                >
+                  Join
+                </Link>
+              )}
             </div>
           )}
         </div>
@@ -193,7 +147,11 @@ export function Navbar() {
               {mobileMenuOpen ? (
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
               ) : (
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
+                />
               )}
             </svg>
           </button>
@@ -202,7 +160,10 @@ export function Navbar() {
 
       {/* Mobile Menu Dropdown */}
       {mobileMenuOpen && (
-        <div id="compact-navigation" className={`max-h-[calc(100dvh-4rem)] overflow-auto border-b border-border bg-surface px-4 pb-4 pt-2 ${compact}`}>
+        <div
+          id="compact-navigation"
+          className={`max-h-[calc(100dvh-4rem)] overflow-auto border-b border-border bg-surface px-4 pb-4 pt-2 ${compact}`}
+        >
           <nav aria-label="Main menu" className="flex flex-col gap-1">
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
@@ -225,56 +186,24 @@ export function Navbar() {
             })}
 
             <div className="mt-3 border-t border-border pt-3">
-              {isAuthenticated && user ? (
-                <div className="flex flex-col gap-2">
-                  <div className="break-words px-3 text-xs text-text-muted">
-                    Signed in as <span className="font-medium text-text">{user.full_name}</span>
-                  </div>
+              {user ? <Link href="/dashboard" onClick={()=>setMobileMenuOpen(false)} className="block rounded-md bg-primary px-4 py-3 text-center font-semibold text-primary-foreground">Dashboard</Link> : <div className="flex flex-col gap-2">
+                <Link
+                  href="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full rounded-md border-[1.5px] border-border px-3 py-2 text-center text-sm font-medium text-text hover:bg-surface-raised"
+                >
+                  Sign In
+                </Link>
+                {driveOpen && (
                   <Link
-                    href={user.permissions.includes(PermissionCode.SELF_IDCARD) ? '/id-card' : '/account'}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="w-full rounded-md bg-primary/10 px-3 py-2 text-center text-sm font-semibold text-primary-hover hover:bg-primary/20"
-                  >
-                    {user.permissions.includes(PermissionCode.SELF_IDCARD) ? 'Digital ID Pass' : 'Account'}
-                  </Link>
-                  {isExecutive && (
-                    <Link
-                      href="/admin/members"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="w-full rounded-md border-[1.5px] border-border px-3 py-2 text-center text-sm font-medium text-text hover:bg-surface-raised"
-                    >
-                      Executive Admin
-                    </Link>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void logout();
-                      setMobileMenuOpen(false);
-                    }}
-                    className="w-full rounded-md border-[1.5px] border-border px-3 py-2 text-left text-sm font-medium text-text hover:bg-surface-raised"
-                  >
-                    Sign Out
-                  </button>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-2">
-                  <Link
-                    href="/login"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="w-full rounded-md border-[1.5px] border-border px-3 py-2 text-center text-sm font-medium text-text hover:bg-surface-raised"
-                  >
-                    Sign In
-                  </Link>
-                  {driveOpen&&(<Link
                     href="/register"
                     onClick={() => setMobileMenuOpen(false)}
                     className="w-full rounded-md bg-primary px-3 py-2 text-center text-sm font-medium text-primary-foreground hover:opacity-90"
                   >
                     Register
-                  </Link>)}
-                </div>
-              )}
+                  </Link>
+                )}
+              </div>}
             </div>
           </nav>
         </div>

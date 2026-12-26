@@ -74,3 +74,11 @@ body:has(dialog[open]) {
     scroll-behavior: auto !important;
   }
 }
+
+.member-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+.member-scroll:hover, .member-scroll:focus-within {
+  scrollbar-color: var(--color-text-muted) transparent;
+}
