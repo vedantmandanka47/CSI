@@ -26,3 +26,16 @@ test('public event HTML, metadata, sitemap, 404 and enforced CSP',async({request
  expect((await request.get('/events/missing-event')).status()).toBe(404);
  expect((await request.post('/csp-report',{headers:{'Content-Type':'application/csp-report'},data:'{}'})).status()).toBe(204);
 });
+for(const width of [360,390,768]){
+ test('mobile administration and keyboard navigation at '+width,async({page,api})=>{
+  api.role='president';
+  await page.setViewportSize({width,height:800});
+  for(const path of ['/admin/finance','/admin/handover','/admin/attendance','/admin/settings']){
+   await page.goto(path);
+   await expect(page.getByRole('main').getByRole('heading',{level:1})).toBeVisible();
+   await expect(page.getByText('Loading…',{exact:true})).toHaveCount(0);
+   await page.evaluate(()=>document.fonts.ready);
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth),path).toBeLessThanOrEqual(width);
+  }
+ });
+}

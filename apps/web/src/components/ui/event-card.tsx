@@ -47,7 +47,7 @@ export function EventCard({ event, featured, heading: Heading = 'h2' }: EventCar
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
         <ButtonLink href={`/events/${event.slug}`} size="sm" aria-label={`${action} — ${event.title}`}>{action}</ButtonLink>
         <a href={`/api/events/${event.id}/ics`} download={`${event.slug}.ics`}
-          aria-label={`Add ${event.title} to calendar`} className="flex items-center gap-1.5 py-2 text-xs font-semibold text-primary hover:underline">
+          aria-label={`Add to calendar — ${event.title}`} className="flex min-h-11 items-center gap-1.5 py-2 text-sm font-semibold text-primary hover:underline">
           <CalendarPlus aria-hidden="true" className="h-4 w-4" />Add to calendar
         </a>
       </div>
