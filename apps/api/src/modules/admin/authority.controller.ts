@@ -1,4 +1,12 @@
-import { Controller, Get, Post, Body, BadRequestException } from '@nestjs/common';
+import {
+  Controller,
+  Param,
+  ParseUUIDPipe,
+  Get,
+  Post,
+  Body,
+  BadRequestException,
+} from '@nestjs/common';
 import { CurrentUser, PermissionCode } from '@csi/shared';
 import {
   Authenticated,
@@ -12,6 +20,25 @@ import { AuthorityService } from './authority.service.js';
 @Controller('admin')
 export class AuthorityController {
   constructor(private service: AuthorityService) {}
+  @Get('people/:id/access')
+  @RequirePermission(PermissionCode.ROSTER_MANAGE)
+  person(@ReqUser() actor: CurrentUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.service.person(actor, id);
+  }
+
+  @Post('people/:id/access')
+  @RequirePermission(PermissionCode.ROSTER_MANAGE)
+  changePerson(
+    @ReqUser() actor: CurrentUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body('batch') batch: unknown,
+    @Body('digest') digest: unknown,
+  ) {
+    if (digest !== undefined && typeof digest !== 'string')
+      throw new BadRequestException('Preview first.');
+    return this.service.batch(actor.id, batch, digest, { id, actor });
+  }
+
   @Get('settings')
   @RequirePermission(PermissionCode.SETTINGS_EDIT)
   read() {

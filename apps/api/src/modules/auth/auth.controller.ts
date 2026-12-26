@@ -12,6 +12,7 @@ import {
   Res,
   HttpCode,
   HttpStatus,
+  ForbiddenException,
   BadRequestException,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
@@ -45,6 +46,32 @@ export class AuthController {
     private readonly authService: AuthService,
     private readonly rateLimiter: RateLimiterService,
   ) {}
+
+  @Post('president-create')
+  @RequirePermission(PermissionCode.ROSTER_MANAGE)
+  createAccount(@ReqUser() actor: CurrentUser, @Body() body: unknown, @Req() req: Request) {
+    if (!actor.roles.includes('president')) throw new ForbiddenException();
+    const { reason, branch, year, ...fields } = SignupPayloadSchema.extend({
+      branch: z.string().trim().max(50).nullish(),
+      year: z.number().int().min(1).max(4).nullish(),
+      full_name: z.string().trim().min(2).max(100),
+      phone: z.string().trim().max(20).nullable().optional(),
+      enrollment_no: z
+        .string()
+        .trim()
+        .regex(/^[a-zA-Z0-9]{6,20}$/),
+      reason: z.string().trim().min(3).max(255),
+    })
+      .strict()
+      .parse(body);
+    return this.authService.signup(fields, req.ip, {
+      actor: actor.id,
+      reason,
+      branch,
+      year,
+      presidentOnly: true,
+    });
+  }
 
   @Post('invite')
   @RequirePermission(PermissionCode.ROSTER_MANAGE)
@@ -103,7 +130,11 @@ export class AuthController {
 
     const ip = req.ip || 'unknown-ip';
     await this.rateLimiter.assertLimit(`signup:${ip}`, env.CAMPUS_AUTH_IP_LIMIT, 15 * 60 * 1000);
-    await this.rateLimiter.assertLimit("signup:email:" + hashToken(result.data.email.trim().toLowerCase()), 5, 900000);
+    await this.rateLimiter.assertLimit(
+      'signup:email:' + hashToken(result.data.email.trim().toLowerCase()),
+      5,
+      900000,
+    );
 
     return this.authService.signup(result.data, ip);
   }
@@ -127,7 +158,7 @@ export class AuthController {
 
     const ip = req.ip || 'unknown-ip';
     await this.rateLimiter.assertLimit(`verify-email:${ip}`, env.CAMPUS_AUTH_IP_LIMIT, 900000);
-    await this.rateLimiter.assertLimit("verify:token:" + hashToken(result.data.token), 10, 900000);
+    await this.rateLimiter.assertLimit('verify:token:' + hashToken(result.data.token), 10, 900000);
     return this.authService.verifyEmail(result.data.token, ip);
   }
 
@@ -153,7 +184,11 @@ export class AuthController {
 
     const ip = req.ip || 'unknown-ip';
     const normalizedEmail = result.data.email.trim().toLowerCase();
-    await this.rateLimiter.assertLimit(`login:email:${hashToken(normalizedEmail)}`, 5, 15 * 60 * 1000);
+    await this.rateLimiter.assertLimit(
+      `login:email:${hashToken(normalizedEmail)}`,
+      5,
+      15 * 60 * 1000,
+    );
     await this.rateLimiter.assertLimit(`login:ip:${ip}`, env.CAMPUS_AUTH_IP_LIMIT, 15 * 60 * 1000);
 
     const userAgent = req.headers['user-agent'];
@@ -234,7 +269,11 @@ export class AuthController {
         message: 'Enter a valid email address',
       });
     }
-    await this.rateLimiter.assertLimit(`resend-ip:${req.ip}`, env.CAMPUS_AUTH_IP_LIMIT, 60 * 60 * 1000);
+    await this.rateLimiter.assertLimit(
+      `resend-ip:${req.ip}`,
+      env.CAMPUS_AUTH_IP_LIMIT,
+      60 * 60 * 1000,
+    );
     await this.rateLimiter.assertLimit(
       `resend:${hashToken(result.data.email.trim().toLowerCase())}`,
       3,
@@ -328,7 +367,7 @@ export class AuthController {
 
     const ip = req.ip || 'unknown-ip';
     await this.rateLimiter.assertLimit(`reset-password:${ip}`, env.CAMPUS_AUTH_IP_LIMIT, 900000);
-    await this.rateLimiter.assertLimit("reset:token:" + hashToken(result.data.token), 5, 900000);
+    await this.rateLimiter.assertLimit('reset:token:' + hashToken(result.data.token), 5, 900000);
     return this.authService.resetPassword(result.data.token, result.data.new_password, ip);
   }
 }

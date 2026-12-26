@@ -155,26 +155,19 @@ function Editor() {
   const submit = <Button type="submit">Preview changes</Button>;
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="text-sm text-text-muted">Revision {version}</span>
-        <ButtonLink variant="secondary" href="/admin/drives">
-          Drive windows
-        </ButtonLink>
-        <ButtonLink variant="secondary" href="/admin/terms">
-          Academic terms
-        </ButtonLink>
-        <ButtonLink variant="secondary" href="/admin/members">
-          Member records
-        </ButtonLink>
+        <ButtonLink href="/admin/people" variant="secondary">Manage accounts</ButtonLink>
       </div>
       <div className="grid items-start gap-5 md:grid-cols-[13rem_minmax(0,1fr)]">
-        <nav aria-label="Settings sections" className="flex flex-wrap gap-2 md:flex-col">
+        <nav aria-label="Settings sections" className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface p-2 md:grid-cols-1">
           {sections.map((s) => (
             <Button
               key={s}
+              className="min-h-11 justify-start text-left"
               disabled={busy}
               aria-pressed={section === s}
-              variant={section === s ? 'primary' : 'secondary'}
+              variant={section === s ? 'primary' : 'ghost'}
               onClick={() => {
                 setSection(s);
                 setReview(undefined);

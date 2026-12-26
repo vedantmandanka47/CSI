@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useState } from 'react';
 import { PermissionCode } from '@csi/shared';
 import { OperationsPage, useRecords } from '@/components/operations';
@@ -7,6 +8,8 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/field';
 import { useAuth } from '@/components/auth-context';
 import { apiClient } from '@/lib/api-client';
+import { AccountEditor, type Account, type Editor } from './account-editor';
+import { PersonAccess } from './person-access';
 import { Transfer } from '../transfer';
 
 export default function People() {
@@ -18,16 +21,62 @@ export default function People() {
 }
 function Directory() {
   const { user } = useAuth();
+  const president = user?.roles.includes('president');
+  const [accessId, setAccessId] = useState<string>();
+  const [editor, setEditor] = useState<Editor>();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const { data, feedback, reload } = useRecords<{
-    data: { id: string; name: string; email: string; status: string }[];
-    meta: { total_pages: number };
+    preview?: boolean;
+    data: Account[];
+    meta: { total_pages: number; total: number };
   }>('/users?' + new URLSearchParams({ page: String(page), per_page: '25', q: search }), 200);
   return (
     <>
+      {president && (
+        <div className="flex flex-wrap items-center gap-4">
+          {data?.preview && (
+            <p className="w-full text-sm text-text-muted">
+              Local preview. Use synthetic details and @example.test addresses only. Roster edits
+              persist locally. Password changes and email delivery are simulated.
+            </p>
+          )}
+          <Button onClick={() => setEditor({ kind: 'create' })}>Create account</Button>
+          <a
+            className="inline-flex min-h-11 items-center font-semibold text-primary underline"
+            download
+            href="/api/users/directory/members.csv"
+          >
+            Export all members (CSV)
+          </a>
+          <Link className="text-sm font-semibold text-primary underline" href="/admin/settings">
+            Manage appointments
+          </Link>
+          <Link className="text-sm font-semibold text-primary underline" href="/admin/payments">
+            Membership expiry
+          </Link>
+          <span className="text-sm text-text-muted">
+            Includes all member statuses. Excludes applicants and ignores search filters.
+          </span>
+        </div>
+      )}
+      {editor && (
+        <AccountEditor
+          editor={editor}
+          close={() => setEditor(undefined)}
+          onSaved={(msg) => {
+            setMessage(msg);
+            if (editor.kind === 'create') {
+              setPage(1);
+              setSearch('');
+            }
+            if (editor.kind === 'erase' && page > 1 && data?.data.length === 1) setPage(page - 1);
+            reload();
+          }}
+        />
+      )}
       <Input
         label="Search by name, enrollment or email"
         type="search"
@@ -42,6 +91,9 @@ function Directory() {
       <p role="status">{message}</p>
       {data && (
         <>
+          <p className="text-sm text-text-muted">
+            {data.meta.total} {search ? 'matching ' : ''}accounts
+          </p>
           <div className="space-y-3">
             {data.data.map((p) => (
               <Card key={p.id} className="space-y-3">
@@ -50,9 +102,65 @@ function Directory() {
                     <h2 className="font-semibold">{p.name}</h2>
                     <p className="break-all text-sm">{p.email}</p>
                   </div>
-                  <span>{p.status}</span>
+                  <span className="rounded-full bg-surface-raised px-3 py-1 text-sm">
+                    {p.applicant ? 'Applicant · ' : ''}
+                    {p.status}
+                  </span>
                 </div>
-                {user?.id !== p.id && ['active', 'inactive'].includes(p.status) && (
+                <p className="text-sm text-text-muted">
+                  {[
+                    p.enrollment_no,
+                    p.branch,
+                    p.year && 'Year ' + p.year,
+                    p.phone,
+                    p.membership_expires_at &&
+                      'Valid until ' +
+                        new Date(p.membership_expires_at).toLocaleDateString('en-IN', {
+                          timeZone: 'Asia/Kolkata',
+                        }),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+                {(president || user?.roles.includes('vp')) &&
+                  user?.id !== p.id &&
+                  !p.applicant &&
+                  p.status === 'active' && (
+                    <>
+                      <Button
+                        variant="secondary"
+                        aria-expanded={accessId === p.id}
+                        onClick={() => setAccessId(accessId === p.id ? undefined : p.id)}
+                      >
+                        Roles and access
+                      </Button>
+                      {accessId === p.id && <PersonAccess person={p} />}
+                    </>
+                  )}
+                {president && user?.id !== p.id && (
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="secondary"
+                      onClick={() => setEditor({ kind: 'edit', account: p })}
+                    >
+                      Edit details
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={() => setEditor({ kind: 'password', account: p })}
+                    >
+                      Change password
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className="text-danger"
+                      onClick={() => setEditor({ kind: 'erase', account: p })}
+                    >
+                      Delete account
+                    </Button>
+                  </div>
+                )}
+                {user?.id !== p.id && !p.applicant && ['active', 'inactive'].includes(p.status) && (
                   <details>
                     <summary className="cursor-pointer font-semibold">
                       {p.status === 'active' ? 'Suspend account' : 'Restore access'}
