@@ -244,6 +244,11 @@ export default function RegisterPage() {
             <PasswordChecklist password={password} />
           </div>
 
+          <p className="text-sm text-text-muted">
+            Before creating your account, review the{' '}
+            <Link className="font-semibold underline" href="/privacy">privacy policy</Link> and{' '}
+            <Link className="font-semibold underline" href="/terms">terms of use</Link>.
+          </p>
           <div className="pt-1">
             <AuthButton
               type="submit"
