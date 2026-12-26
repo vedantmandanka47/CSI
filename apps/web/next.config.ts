@@ -18,6 +18,8 @@ const cspDirectives = [
 ].join('; ');
 
 const nextConfig: NextConfig = {
+  // Keep descriptions in the initial head for all clients, including link previews.
+  htmlLimitedBots: /.*/,
   reactStrictMode: true,
 
   // ARCH-01: Reverse proxy rewrite. The browser never calls the API directly.
