@@ -50,7 +50,7 @@ export const EnvSchema = z
     MAIL_PASS: z.string().default('dev'),
     MAIL_FROM: z.string().default('no-reply@csigcet.org'),
 
-    SENTRY_DSN: z.string().optional(),
+    CSI_ALERT_WEBHOOK: z.union([z.literal(''),z.string().url().startsWith('https://')]).optional(),
     GOOGLE_SERVICE_ACCOUNT_JSON_B64: z.string().optional(),
   })
   .superRefine((data, ctx) => {

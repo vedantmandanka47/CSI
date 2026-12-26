@@ -65,4 +65,4 @@ npx tsx scripts/database/restore-drill.ts --target csi_gcet_restore_drill --back
 
 - **Readiness Endpoint:** `GET /api/health/ready` verifies live PostgreSQL connectivity.
 - **Liveness Probe:** `deploy/crontab` probes `/api/health/ready` every 5 minutes and logs failures to `journald` (`csi-health`).
-- **Error Tracking:** Set `SENTRY_DSN` in `/etc/csi-gcet/api.env` for unhandled exception telemetry.
+- Configure the [provider-neutral alert and uptime checks](PREDEPLOY.md) on the host and an independent runner.

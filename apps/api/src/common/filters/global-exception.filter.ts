@@ -81,14 +81,12 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       status = mapped.status;
       code = mapped.code;
       message = mapped.message;
-    } else {
-      // 500 Server error — log full error internally with requestId, never leak stack trace to client
-      this.logger.error(
-        `[Request ${requestId}] Unhandled exception: ${exception instanceof Error ? exception.message : 'Unknown'}`,
-        exception instanceof Error ? exception.stack : undefined,
-      );
     }
 
+    if (status >= 500) {
+      this.logger.error('API request failed with status ' + status);
+      reportFailure(status);
+    }
     // ARCH-15: Never leak stack traces, SQL queries, or file paths
     // Set headers
     response.setHeader('X-Request-Id', requestId);
@@ -178,4 +176,19 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         };
     }
   }
+}
+
+let nextReport = 0;
+function reportFailure(status: number) {
+  const webhook = process.env.CSI_ALERT_WEBHOOK;
+  if (!webhook?.startsWith('https://') || Date.now() < nextReport) return;
+  nextReport = Date.now() + 60000;
+  void fetch(webhook, {
+    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(4000),
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ service: 'csi-api', event: 'server_error', status }),
+  }).then(async response => {
+    await response.body?.cancel();
+    if (!response.ok) throw Error();
+  }).catch(() => Logger.warn('API alert delivery failed'));
 }
