@@ -29,7 +29,7 @@ export function Dialog({ label, onDismiss, busy, className, children }: DialogPr
         event.preventDefault();
         if (!busy) onDismiss();
       }}
-      className={`m-auto max-h-[90dvh] w-[calc(100%-2rem)] overflow-auto rounded-xl border-[1.5px] border-border bg-surface p-4 text-text backdrop:bg-text/50 sm:p-6 ${className}`}
+      className={`md-dialog m-auto max-h-[90dvh] w-[calc(100%-2rem)] overflow-auto rounded-xl border border-border bg-surface-low p-5 text-text backdrop:bg-scrim/50 sm:p-7 ${className}`}
     >
       {children}
     </dialog>

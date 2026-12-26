@@ -32,14 +32,14 @@ export function SectionHeader({
           {monoLabel}
         </span>}
         <Heading
-          className={`font-display font-bold tracking-tight ${Heading === 'h1' ? 'text-3xl sm:text-4xl' : 'text-2xl sm:text-3xl'} ${
+          className={`font-display font-bold tracking-tight ${Heading === 'h1' ? 'text-md-headline-lg sm:text-md-display-sm' : 'text-md-headline-sm sm:text-md-headline-md'} ${
             inverted ? 'text-surface' : 'text-text'
           }`}
         >
           {title}
         </Heading>
         {description && (
-          <p className={`text-sm leading-relaxed ${inverted ? 'text-surface/75' : 'text-text-muted'}`}>
+          <p className={`text-md-body-lg leading-relaxed ${inverted ? 'text-surface/75' : 'text-text-muted'}`}>
             {description}
           </p>
         )}

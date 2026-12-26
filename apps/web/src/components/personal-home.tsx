@@ -109,11 +109,11 @@ export function Preferences() {
         }}
       >
         <label className="block">
-          <input name="feed" type="checkbox" defaultChecked={data.feed} /> Show announcements on
+          <input name="feed" type="checkbox" role="switch" defaultChecked={data.feed} /> Show announcements on
           Home
         </label>
         <label className="block">
-          <input name="email" type="checkbox" defaultChecked={data.email} /> Email me about
+          <input name="email" type="checkbox" role="switch" defaultChecked={data.email} /> Email me about
           announcements
         </label>
         <div className="flex flex-wrap gap-3">

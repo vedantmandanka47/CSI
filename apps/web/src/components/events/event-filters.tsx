@@ -35,14 +35,14 @@ export function EventFilters({
       {/* Top row: Status Tabs & Search Bar & Calendar export */}
       <FilterToolbar>
         {/* Status Tabs */}
-        <div className="inline-flex flex-wrap rounded-lg border-[1.5px] border-border bg-surface-raised p-1 text-xs font-medium">
+        <div className="inline-flex flex-wrap rounded-xl border border-border bg-surface-raised p-1 text-xs font-medium">
           <button
             type="button"
             aria-pressed={selectedStatus === 'upcoming'}
             onClick={() => onStatusChange('upcoming')}
-            className={`rounded-md px-3 py-1.5 transition-all ${
+            className={`md-chip rounded-pill min-h-10 px-3 py-1.5 ${
               selectedStatus === 'upcoming'
-                ? 'bg-surface font-semibold text-text border-[1.5px] border-border'
+                ? 'bg-primary-container font-semibold text-on-primary-container'
                 : 'text-text-muted hover:text-text'
             }`}
           >
@@ -52,9 +52,9 @@ export function EventFilters({
             type="button"
             aria-pressed={selectedStatus === 'past'}
             onClick={() => onStatusChange('past')}
-            className={`rounded-md px-3 py-1.5 transition-all ${
+            className={`md-chip rounded-pill min-h-10 px-3 py-1.5 ${
               selectedStatus === 'past'
-                ? 'bg-surface font-semibold text-text border-[1.5px] border-border'
+                ? 'bg-primary-container font-semibold text-on-primary-container'
                 : 'text-text-muted hover:text-text'
             }`}
           >
@@ -64,9 +64,9 @@ export function EventFilters({
             type="button"
             aria-pressed={selectedStatus === 'all'}
             onClick={() => onStatusChange('all')}
-            className={`rounded-md px-3 py-1.5 transition-all ${
+            className={`md-chip rounded-pill min-h-10 px-3 py-1.5 ${
               selectedStatus === 'all'
-                ? 'bg-surface font-semibold text-text border-[1.5px] border-border'
+                ? 'bg-primary-container font-semibold text-on-primary-container'
                 : 'text-text-muted hover:text-text'
             }`}
           >
@@ -85,7 +85,7 @@ export function EventFilters({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Search events"
-              className="w-full rounded-lg border-[1.5px] border-control bg-surface pl-9 pr-3 py-1.5 text-xs text-text placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-lg border-[1.5px] border-control bg-surface pl-9 pr-3 py-1.5 text-base text-text placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
 
@@ -112,7 +112,7 @@ export function EventFilters({
               key={cat.id || 'all'}
               type="button"
               onClick={() => onCategoryChange(cat.id)}
-              className={`rounded-full px-3 py-1 text-xs transition-colors ${
+              className={`md-chip rounded-pill min-h-10 px-3 py-1 text-md-label-md ${
                 isActive
                   ? 'bg-primary text-primary-foreground font-semibold'
                   : 'bg-surface-raised text-text-muted border border-border hover:text-text hover:bg-surface'

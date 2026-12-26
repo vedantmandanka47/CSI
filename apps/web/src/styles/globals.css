@@ -1,4 +1,5 @@
 @import './tokens.css';
+@import './components.css';
 
 @tailwind base;
 @tailwind components;
@@ -17,8 +18,8 @@
   body {
     background-color: var(--color-bg);
     color: var(--color-text);
-    font-size:var(--md-body-lg);
-    line-height:var(--md-body-lg-line);
+    font-size: var(--md-body-lg);
+    line-height: var(--md-body-lg-line);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -41,17 +42,6 @@
 
 body:has(dialog[open]) {
   overflow: hidden;
-}
-
-@layer components {
-  .card {
-    background-color: var(--color-surface);
-    color: var(--color-on-surface);
-    border: 1.5px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    padding: 24px;
-    transition: border-color 150ms ease;
-  }
 }
 
 @keyframes auth-enter {
@@ -80,6 +70,7 @@ body:has(dialog[open]) {
   scrollbar-width: thin;
   scrollbar-color: var(--color-border) transparent;
 }
-.member-scroll:hover, .member-scroll:focus-within {
+.member-scroll:hover,
+.member-scroll:focus-within {
   scrollbar-color: var(--color-text-muted) transparent;
 }

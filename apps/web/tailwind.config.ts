@@ -25,6 +25,7 @@ const config: Config = {
         'on-error-container': color('on-error-container'),
         'on-error': color('on-error'),
         paper: 'var(--paper)',
+        scrim: color('scrim'),
         bg: color('bg'),
         canvas: color('bg'),
         surface: {

@@ -4,7 +4,7 @@ import { RoleCode, type PermissionCode } from '@csi/shared';
 import { useAuth } from '@/components/auth-context';
 import { apiClient, ApiError } from '@/lib/api-client';
 import { Button, ButtonLink } from '@/components/ui/button';
-import { CardSkeletons, Notice, RetryPanel } from '@/components/ui/feedback';
+import { CardSkeletons, Notice, RetryPanel,Progress,Snackbar } from '@/components/ui/feedback';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Dialog } from '@/components/ui/dialog';
 
@@ -91,7 +91,7 @@ export function useRecords<T>(path: string, delay = 0) {
   const feedback = !path ? null : result?.error ? (
     <RetryPanel message={result.error.message} onRetry={reload} />
   ) : !result ? (
-    <p role="status">Loading…</p>
+    <Progress label="Loading…"/>
   ) : null;
   return { data: result?.data, error: result?.error, feedback, reload, refresh };
 }
@@ -122,7 +122,7 @@ export function useAction() {
   return {
     busy,
     run,
-    feedback: error ? <Notice error>{error}</Notice> : success ? <Notice>{success}</Notice> : null,
+    feedback: error ? <Notice error>{error}</Notice> : success ? <Snackbar>{success}</Snackbar> : null,
   };
 }
 
