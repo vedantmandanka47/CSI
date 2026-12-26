@@ -102,3 +102,15 @@ test('President sets up MFA and accesses administration', async ({ page }) => {
   }
   expect((await page.request.get('/api/admin/terms')).ok()).toBeTruthy();
 });
+
+test('the calendar and anonymous event download use the live API',async({request})=>{
+ const page=await request.get('/events/robotics-lab');
+ expect(page.status()).toBe(200);
+ expect(await page.text()).toContain('Build and test a small robot.');
+ const item=await (await request.get('/api/events/robotics-lab')).json();
+ for(const path of ['/api/calendar/feed.ics','/api/events/'+item.data.id+'/ics']){
+  const download=await request.get(path);
+  expect(download.status()).toBe(200);
+  expect(await download.text()).toContain('BEGIN:VCALENDAR');
+ }
+});
