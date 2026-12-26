@@ -34,7 +34,7 @@ import {
   NoStore,
 } from '../../common/decorators/index.js';
 import { RateLimiterService } from '../../common/services/rate-limiter.service.js';
-import { getCsrfCookieName, signCsrfToken } from '../../common/crypto/tokens.js';
+import { getCsrfCookieName, signCsrfToken, hashToken } from '../../common/crypto/tokens.js';
 import { env } from '../../config/env.js';
 
 @SetMetadata('accountAccess', true)
@@ -102,8 +102,8 @@ export class AuthController {
     }
 
     const ip = req.ip || 'unknown-ip';
-    // Rate limit: 5 signups per 15 minutes per IP (SEC-05)
-    await this.rateLimiter.assertLimit(`signup:${ip}`, 5, 15 * 60 * 1000);
+    await this.rateLimiter.assertLimit(`signup:${ip}`, env.CAMPUS_AUTH_IP_LIMIT, 15 * 60 * 1000);
+    await this.rateLimiter.assertLimit("signup:email:" + hashToken(result.data.email.trim().toLowerCase()), 5, 900000);
 
     return this.authService.signup(result.data, ip);
   }
@@ -126,8 +126,8 @@ export class AuthController {
     }
 
     const ip = req.ip || 'unknown-ip';
-    // Rate limit: 10 email verification attempts per 15 minutes per IP (TASK-045)
-    await this.rateLimiter.assertLimit(`verify-email:${ip}`, 10, 15 * 60 * 1000);
+    await this.rateLimiter.assertLimit(`verify-email:${ip}`, env.CAMPUS_AUTH_IP_LIMIT, 900000);
+    await this.rateLimiter.assertLimit("verify:token:" + hashToken(result.data.token), 10, 900000);
     return this.authService.verifyEmail(result.data.token, ip);
   }
 
@@ -154,15 +154,14 @@ export class AuthController {
 
     const ip = req.ip || 'unknown-ip';
     const normalizedEmail = result.data.email.trim().toLowerCase();
-    // Rate limit: 5 attempts per 15 minutes per email and 20 per 15 minutes per IP (SEC-05, TASK-045)
-    await this.rateLimiter.assertLimit(`login:email:${normalizedEmail}`, 5, 15 * 60 * 1000);
-    await this.rateLimiter.assertLimit(`login:ip:${ip}`, 20, 15 * 60 * 1000);
+    await this.rateLimiter.assertLimit(`login:email:${hashToken(normalizedEmail)}`, 5, 15 * 60 * 1000);
+    await this.rateLimiter.assertLimit(`login:ip:${ip}`, env.CAMPUS_AUTH_IP_LIMIT, 15 * 60 * 1000);
 
     const userAgent = req.headers['user-agent'];
     const authResult = await this.authService.login(result.data, ip, userAgent);
 
     // Reset only the per-email counter on successful credentials; do not reset IP counter on single success
-    await this.rateLimiter.reset(`login:email:${normalizedEmail}`);
+    await this.rateLimiter.reset(`login:email:${hashToken(normalizedEmail)}`);
 
     const isProduction = env.NODE_ENV === 'production';
 
@@ -236,9 +235,9 @@ export class AuthController {
         message: 'Enter a valid email address',
       });
     }
-    await this.rateLimiter.assertLimit(`resend-ip:${req.ip}`, 30, 60 * 60 * 1000);
+    await this.rateLimiter.assertLimit(`resend-ip:${req.ip}`, env.CAMPUS_AUTH_IP_LIMIT, 60 * 60 * 1000);
     await this.rateLimiter.assertLimit(
-      `resend:${result.data.email.trim().toLowerCase()}`,
+      `resend:${hashToken(result.data.email.trim().toLowerCase())}`,
       3,
       60 * 60 * 1000,
     );
@@ -264,9 +263,8 @@ export class AuthController {
 
     const ip = req.ip || 'unknown-ip';
     const normalizedEmail = result.data.email.trim().toLowerCase();
-    // Rate limit: 3 requests per hour per email and 10 per hour per IP (SEC-06, TASK-045)
-    await this.rateLimiter.assertLimit(`forgot:${normalizedEmail}`, 3, 60 * 60 * 1000);
-    await this.rateLimiter.assertLimit(`forgot:ip:${ip}`, 10, 60 * 60 * 1000);
+    await this.rateLimiter.assertLimit(`forgot:${hashToken(normalizedEmail)}`, 3, 60 * 60 * 1000);
+    await this.rateLimiter.assertLimit(`forgot:ip:${ip}`, env.CAMPUS_AUTH_IP_LIMIT, 60 * 60 * 1000);
 
     return this.authService.forgotPassword(result.data.email, ip, result.data.use_backup);
   }
@@ -274,9 +272,10 @@ export class AuthController {
   @Public()
   @Post('mfa/setup')
   async setup(@Body('token') token: unknown, @Req() req: Request) {
-    await this.rateLimiter.assertLimit('setup:' + req.ip, 10, 900000);
+    await this.rateLimiter.assertLimit('setup:' + req.ip, env.CAMPUS_AUTH_IP_LIMIT, 900000);
     if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token))
       throw new BadRequestException('Enter the full setup code.');
+    await this.rateLimiter.assertLimit('setup:token:' + hashToken(token), 10, 900000);
     return this.authService.setupFactor(token);
   }
 
@@ -329,8 +328,8 @@ export class AuthController {
     }
 
     const ip = req.ip || 'unknown-ip';
-    // Rate limit: 5 password reset attempts per 15 minutes per IP (TASK-045)
-    await this.rateLimiter.assertLimit(`reset-password:${ip}`, 5, 15 * 60 * 1000);
+    await this.rateLimiter.assertLimit(`reset-password:${ip}`, env.CAMPUS_AUTH_IP_LIMIT, 900000);
+    await this.rateLimiter.assertLimit("reset:token:" + hashToken(result.data.token), 5, 900000);
     return this.authService.resetPassword(result.data.token, result.data.new_password, ip);
   }
 }

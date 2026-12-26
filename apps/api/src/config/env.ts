@@ -17,6 +17,8 @@ const KNOWN_DEV_SECRETS = [
 export const EnvSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    CAMPUS_AUTH_IP_LIMIT: z.coerce.number().int().min(1).max(5000).default(300),
+    CAMPUS_GUEST_IP_LIMIT: z.coerce.number().int().min(1).max(1000).default(120),
     API_PORT: z.coerce.number().int().positive().default(4000),
     PUBLIC_APP_URL: z.string().url().default('http://localhost:3000'),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(1),

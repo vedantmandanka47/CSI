@@ -36,7 +36,7 @@ export class GuestPassController {
     const parsed = GuestRegisterSchema.safeParse(raw);
     if (!parsed.success) throw new BadRequestException('Enter guest details and confirm consent.');
     const { name, email, college, phone } = parsed.data;
-    await this.limits.assertLimit('guest-pass:' + req.ip, 15, 60000);
+    await this.limits.assertLimit('guest-pass:' + req.ip, env.CAMPUS_GUEST_IP_LIMIT, 60000);
     await this.limits.assertLimit('guest-address:' + hashToken(email), 4, 3600000);
     const event = await this.db.event.findUnique({ where: { id: eventId } });
     const now = new Date();

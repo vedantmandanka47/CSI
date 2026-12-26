@@ -1,3 +1,4 @@
+import { hashToken } from '../../../../../apps/api/src/common/crypto/tokens.js';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import type { Request, Response } from 'express';
@@ -90,16 +91,16 @@ describe('AuthController (TASK-005 / B08 / HR-007)', () => {
 
       // 1. Rate limiter checks email and IP separately; resets only per-email counter on success
       expect(mockRateLimiter.assertLimit).toHaveBeenCalledWith(
-        'login:email:student@gcet.ac.in',
+        'login:email:' + hashToken('student@gcet.ac.in'),
         5,
         15 * 60 * 1000,
       );
       expect(mockRateLimiter.assertLimit).toHaveBeenCalledWith(
         'login:ip:192.168.1.100',
-        20,
+        300,
         15 * 60 * 1000,
       );
-      expect(mockRateLimiter.reset).toHaveBeenCalledWith('login:email:student@gcet.ac.in');
+      expect(mockRateLimiter.reset).toHaveBeenCalledWith('login:email:' + hashToken('student@gcet.ac.in'));
       expect(mockRateLimiter.reset).not.toHaveBeenCalledWith('login:ip:192.168.1.100');
 
       // 2. HttpOnly session cookie was set
@@ -179,7 +180,8 @@ describe('AuthController (TASK-005 / B08 / HR-007)', () => {
       };
 
       const result = await controller.signup(payload, mockReq);
-      expect(mockRateLimiter.assertLimit).toHaveBeenCalledWith('signup:10.0.0.1', 5, 15 * 60 * 1000);
+      expect(mockRateLimiter.assertLimit).toHaveBeenCalledWith('signup:10.0.0.1', 300, 15 * 60 * 1000);
+      expect(mockRateLimiter.assertLimit).toHaveBeenCalledWith('signup:email:' + hashToken('test@gcet.ac.in'), 5, 900000);
       expect(mockAuthService.signup).toHaveBeenCalledWith(
         expect.objectContaining({ email: 'test@gcet.ac.in' }),
         '10.0.0.1',
@@ -198,7 +200,7 @@ describe('AuthController (TASK-005 / B08 / HR-007)', () => {
 
       expect(mockRateLimiter.assertLimit).toHaveBeenCalledWith(
         'verify-email:10.0.0.2',
-        10,
+        300,
         15 * 60 * 1000,
       );
       expect(mockAuthService.verifyEmail).toHaveBeenCalledWith('valid-token-value', '10.0.0.2');
@@ -215,7 +217,7 @@ describe('AuthController (TASK-005 / B08 / HR-007)', () => {
 
       expect(mockRateLimiter.assertLimit).toHaveBeenCalledWith(
         'reset-password:10.0.0.3',
-        5,
+        300,
         15 * 60 * 1000,
       );
       expect(mockAuthService.resetPassword).toHaveBeenCalledWith(

@@ -1,3 +1,5 @@
+import { env } from '../../config/env.js';
+import { hashToken } from '../../common/crypto/tokens.js';
 import {
   Controller,
   Get,
@@ -144,7 +146,7 @@ export class EventsController {
     @Req() req: Request,
   ): Promise<{ data: RegistrationResponse }> {
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    await this.rateLimiter.assertLimit(`register-guest:${ip}`, 10, 60 * 1000); // 10/min
+    await this.rateLimiter.assertLimit(`register-guest:${ip}`, env.CAMPUS_GUEST_IP_LIMIT, 60000);
 
     const parseResult = GuestRegisterSchema.safeParse(rawBody);
     if (!parseResult.success) {
@@ -155,6 +157,7 @@ export class EventsController {
       });
     }
 
+    await this.rateLimiter.assertLimit('guest:email:' + hashToken(parseResult.data.email), 10, 60000);
     const data = await this.eventsService.registerGuest(eventId, parseResult.data, ip);
     return { data };
   }
