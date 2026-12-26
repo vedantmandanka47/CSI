@@ -31,10 +31,10 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
 
   if (isAuthRoute) {
     return (
-      <DriveProvider>
+      <>
         {skipLink}
         {content}
-      </DriveProvider>
+      </>
     );
   }
 

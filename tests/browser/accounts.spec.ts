@@ -207,3 +207,16 @@ test('leadership approval releases funds and exposes a downloadable receipt', as
   await page.getByRole('button', { name: 'Download receipt' }).click();
   expect((await download).suggestedFilename()).toBe('CSI-paid-test.txt');
 });
+
+test('login hydrates before a fast drive response changes signup links', async ({ page }) => {
+  let delayed = false;
+  await page.route(/\/chunks\/app\/.*login\/page-[^/]+\.js$/, async (route) => {
+    delayed = true;
+    const response = await route.fetch();
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await route.fulfill({ response });
+  });
+  await page.goto('/login?redirect=/events/robotics-lab');
+  expect(delayed).toBe(true);
+  await expect(page.getByRole('link', { name: 'Create an account' })).toBeVisible();
+});

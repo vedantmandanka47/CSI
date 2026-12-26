@@ -1,6 +1,6 @@
 'use client';
 
-import {useDriveOpen} from '@/components/landing/drive-status';
+import { DriveProvider, useDriveOpen } from '@/components/landing/drive-status';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -16,7 +16,16 @@ import type { PublicEventSummary } from '@csi/shared';
 import { loginDestination, upcomingTitle, upcomingEventPath } from '@/lib/event-navigation';
 
 export default function LoginPage() {
-  const driveOpen=useDriveOpen();
+  // Fetch drive status only once this route has hydrated its server markup.
+  return (
+    <DriveProvider>
+      <LoginForm />
+    </DriveProvider>
+  );
+}
+
+function LoginForm() {
+  const driveOpen = useDriveOpen();
   const router = useRouter();
   const { login } = useAuth();
 
