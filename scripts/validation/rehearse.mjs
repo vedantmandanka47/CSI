@@ -155,11 +155,18 @@ await temporaryCluster(async ({ db, dir, port }) => {
       });
     }
     const terms = { upi: 'rehearsal@example', plans: [{ years: 1, paise: 10000 }] };
-    await prisma.event.create({data:{
-      title:'Robotics lab',slug:'robotics-lab',description:'Build and test a small robot.',
-      category:'workshop',state:'published',capacity:40,
-      startsAt:new Date(Date.now()+86400000),endsAt:new Date(Date.now()+90000000),
-    }});
+    await prisma.event.create({
+      data: {
+        title: 'Robotics lab',
+        slug: 'robotics-lab',
+        description: 'Build and test a small robot.',
+        category: 'workshop',
+        state: 'published',
+        capacity: 40,
+        startsAt: new Date(Date.now() + 86400000),
+        endsAt: new Date(Date.now() + 90000000),
+      },
+    });
     const folder = join(storage, 'workspaces', 'assets');
     mkdirSync(folder, { recursive: true });
     writeFileSync(join(folder, 'closed.txt'), 'fixture');
