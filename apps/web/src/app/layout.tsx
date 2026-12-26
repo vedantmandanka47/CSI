@@ -6,6 +6,9 @@ import { AuthProvider } from '@/components/auth-context';
 import { SiteChrome } from '@/components/site-chrome';
 import '@/styles/globals.css';
 
+// Next must render the scripts with this request's CSP nonce.
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   // Only explicitly public routes opt in to indexing. Never publish credential URLs.
   icons: { icon: '/brand/csi-logo.png', apple: '/app-icon/180' },

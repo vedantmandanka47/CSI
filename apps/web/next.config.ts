@@ -5,6 +5,7 @@ const isProduction = process.env.NODE_ENV === 'production';
 
 const cspDirectives = [
   "default-src 'self'",
+  "script-src 'self'",
   "base-uri 'self'",
   "frame-ancestors 'none'",
   "object-src 'none'",
@@ -12,7 +13,7 @@ const cspDirectives = [
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
   "style-src 'self' 'unsafe-inline'",
-  `script-src 'self' 'unsafe-inline'${isProduction ? '' : " 'unsafe-eval'"}`,
+  'report-uri /csp-report',
   "connect-src 'self'",
 ].join('; ');
 
@@ -55,11 +56,11 @@ const nextConfig: NextConfig = {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=()',
           },
-          {
-            // TASK-048 / B22 / F37: Deploy CSP in Report-Only mode initially before enforcement
+          ...(!isProduction ? [{
+            // Middleware supplies the enforcing policy and its per-response nonce.
             key: 'Content-Security-Policy-Report-Only',
             value: cspDirectives,
-          },
+          }] : []),
           ...(isProduction
             ? [
                 {
