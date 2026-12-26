@@ -1,3 +1,4 @@
+import { OfficialContact } from '@/components/official-contact';
 import { publicMetadata } from '@/lib/site-metadata';
 import React from 'react';
 import Link from 'next/link';
@@ -76,6 +77,7 @@ export default function TermsPage() {
         </section>
       </div>
 
+      <OfficialContact subject="Membership payment dispute" />
       <div className="border-t border-border pt-4">
         <Link href="/" className="text-sm font-semibold text-primary hover:underline">
           Return to Branch Homepage

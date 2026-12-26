@@ -1,3 +1,4 @@
+import { OfficialContact } from '@/components/official-contact';
 import {useDriveOpen} from '@/components/landing/drive-status';
 import React from 'react';
 import Link from 'next/link';
@@ -99,6 +100,7 @@ export function Footer() {
           <div>
             <h2 className="text-sm font-semibold uppercase tracking-wider text-text">Governance</h2>
             <ul className="mt-3 text-sm">
+              <OfficialContact subject="CSI GCET enquiry" footer />
               <li>
                 <Link href="/privacy" className="inline-flex min-h-11 items-center text-text-muted transition-colors hover:text-text">
                   Data Protection &amp; Privacy
