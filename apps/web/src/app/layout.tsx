@@ -1,3 +1,5 @@
+import { Preloader } from '@/components/preloader';
+import '@/styles/preloader.css';
 import { headers } from 'next/headers';
 import type { Metadata } from 'next';
 import '@fontsource-variable/roboto-mono';
@@ -35,6 +37,7 @@ export default async function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-bg text-text font-sans antialiased selection:bg-accent selection:text-accent-foreground">
+        <Preloader />
         <AuthProvider>
           <SiteChrome>{children}</SiteChrome>
         </AuthProvider>

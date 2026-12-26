@@ -1,0 +1,55 @@
+@font-face {
+  font-family: LogoLatin;
+  font-weight: 700;
+  src: url('/brand/LogoLatin.woff2') format('woff2');
+}
+@font-face {
+  font-family: LogoHindi;
+  font-weight: 700;
+  src: url('/brand/LogoHindi.woff2') format('woff2');
+}
+
+#csi-preloader:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--intro-canvas);
+}
+#csi-preloader[hidden] {
+  display: none;
+}
+.csi-stage {
+  position: relative;
+  width: min(380px, 82vmin);
+  aspect-ratio: 1;
+  will-change: transform;
+}
+.csi-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  will-change: transform, opacity;
+}
+.csi-sheen {
+  position: absolute;
+  inset: 13.833%;
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.csi-sheen i {
+  position: absolute;
+  inset: -50%;
+  opacity: 0;
+  background: linear-gradient(
+    135deg,
+    transparent 42%,
+    color-mix(in srgb, var(--paper) 45%, transparent) 50%,
+    transparent 58%
+  );
+}
