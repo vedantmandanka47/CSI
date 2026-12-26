@@ -36,7 +36,12 @@ export class TasksService {
       },
     });
 
-    if (!user || user.status !== 'active') {
+    if (
+      !user ||
+      user.applicant ||
+      (user.membershipExpiresAt && user.membershipExpiresAt <= new Date()) ||
+      user.status !== 'active'
+    ) {
       throw new BadRequestException({
         code: ErrorCode.TASK_ASSIGNMENT_INVALID,
         message: 'Assigned user does not exist or is not active',
@@ -48,7 +53,7 @@ export class TasksService {
       (ra) =>
         ra.termStart <= now &&
         (!ra.termEnd || ra.termEnd >= now) &&
-        ([RoleCode.PRESIDENT, RoleCode.VP, RoleCode.ADMIN] as string[]).includes(ra.role.code),
+        ([RoleCode.PRESIDENT, RoleCode.VP] as string[]).includes(ra.role.code),
     );
 
     if (hasExecutive) return;
@@ -85,6 +90,9 @@ export class TasksService {
       committeeCode,
     );
 
+    if (!userRoles.some((role) => role === RoleCode.PRESIDENT || role === RoleCode.VP))
+      throw new ForbiddenException('Only the President or VP can assign tasks.');
+    if (input.status !== 'todo') throw new BadRequestException('New tasks start in To do.');
     if (input.assignedToId) {
       await this.validateAssignee(committee.id, input.assignedToId);
     }
@@ -93,7 +101,7 @@ export class TasksService {
       const event = await this.prisma.event.findUnique({
         where: { id: input.eventId },
       });
-      if (!event) {
+      if (!event || event.filesClosed) {
         throw new NotFoundException({
           code: ErrorCode.EVENT_NOT_FOUND,
           message: `Event '${input.eventId}' not found`,
@@ -102,12 +110,18 @@ export class TasksService {
     }
 
     const task = await this.prisma.$transaction(async (tx) => {
+      if (input.eventId) {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(74281903)`;
+        if (!(await tx.event.count({ where: { id: input.eventId, filesClosed: false } })))
+          throw new NotFoundException('Event is closed.');
+      }
       const created = await tx.task.create({
         data: {
           committeeId: committee.id,
           eventId: input.eventId ?? null,
           title: input.title,
           description: input.description ?? null,
+          official: input.official ?? false,
           status: input.status,
           priority: input.priority,
           dueDate: input.dueDate ? new Date(input.dueDate) : null,
@@ -152,6 +166,7 @@ export class TasksService {
       eventTitle: task.event?.title ?? null,
       title: task.title,
       description: task.description,
+      official: task.official,
       status: task.status as TaskResponse['status'],
       priority: task.priority as TaskResponse['priority'],
       dueDate: task.dueDate ? task.dueDate.toISOString() : null,
@@ -240,6 +255,7 @@ export class TasksService {
         eventTitle: t.event?.title ?? null,
         title: t.title,
         description: t.description,
+        official: t.official,
         status: t.status as TaskResponse['status'],
         priority: t.priority as TaskResponse['priority'],
         dueDate: t.dueDate ? t.dueDate.toISOString() : null,
@@ -307,6 +323,7 @@ export class TasksService {
       eventTitle: task.event?.title ?? null,
       title: task.title,
       description: task.description,
+      official: task.official,
       status: task.status as TaskResponse['status'],
       priority: task.priority as TaskResponse['priority'],
       dueDate: task.dueDate ? task.dueDate.toISOString() : null,
@@ -340,11 +357,8 @@ export class TasksService {
     input: UpdateTaskInput,
     ip?: string,
   ): Promise<TaskResponse> {
-    const { committee } = await this.workspacesService.validateCommitteeAccess(
-      userId,
-      userRoles,
-      committeeCode,
-    );
+    const { committee, isExecutive, activeRoleCode } =
+      await this.workspacesService.validateCommitteeAccess(userId, userRoles, committeeCode);
 
     const existing = await this.prisma.task.findFirst({
       where: { id: taskId, committeeId: committee.id },
@@ -357,6 +371,25 @@ export class TasksService {
       });
     }
 
+    const own = existing.assignedToId === userId;
+    const reopen =
+      existing.status === 'completed' &&
+      ['todo', 'in_progress'].includes(input.status ?? '') &&
+      (isExecutive || activeRoleCode === RoleCode.CORE);
+    if (!isExecutive && (Object.keys(input).some((k) => k !== 'status') || (!own && !reopen)))
+      throw new ForbiddenException();
+    if (existing.official && existing.status === 'review')
+      throw new ForbiddenException('Finish the pending review first.');
+    if (
+      input.status &&
+      !reopen &&
+      (existing.status === 'completed' ||
+        (input.status === 'completed' && (!own || existing.official)) ||
+        (input.status === 'cancelled' && !isExecutive) ||
+        input.status === 'review' ||
+        (existing.status === 'cancelled' && !isExecutive))
+    )
+      throw new ForbiddenException();
     if (input.assignedToId !== undefined && input.assignedToId !== null) {
       await this.validateAssignee(committee.id, input.assignedToId);
     }
@@ -374,15 +407,27 @@ export class TasksService {
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
+      if (input.eventId !== undefined && input.eventId !== existing.eventId) {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(74281903)`;
+        const ids = [existing.eventId, input.eventId].filter((id): id is string => !!id);
+        if (await tx.event.count({ where: { id: { in: ids }, filesClosed: true } }))
+          throw new BadRequestException('Cannot move work into or out of a closed event.');
+      }
       const saved = await tx.task.update({
-        where: { id: taskId },
+        where: { id: taskId, updatedAt: existing.updatedAt },
         data: {
           title: input.title !== undefined ? input.title : existing.title,
           description: input.description !== undefined ? input.description : existing.description,
           status: input.status !== undefined ? input.status : existing.status,
           priority: input.priority !== undefined ? input.priority : existing.priority,
-          dueDate: input.dueDate !== undefined ? (input.dueDate ? new Date(input.dueDate) : null) : existing.dueDate,
-          assignedToId: input.assignedToId !== undefined ? input.assignedToId : existing.assignedToId,
+          dueDate:
+            input.dueDate !== undefined
+              ? input.dueDate
+                ? new Date(input.dueDate)
+                : null
+              : existing.dueDate,
+          assignedToId:
+            input.assignedToId !== undefined ? input.assignedToId : existing.assignedToId,
           eventId: input.eventId !== undefined ? input.eventId : existing.eventId,
         },
         include: {
@@ -426,6 +471,7 @@ export class TasksService {
       eventTitle: updated.event?.title ?? null,
       title: updated.title,
       description: updated.description,
+      official: updated.official,
       status: updated.status as TaskResponse['status'],
       priority: updated.priority as TaskResponse['priority'],
       dueDate: updated.dueDate ? updated.dueDate.toISOString() : null,
@@ -458,12 +504,11 @@ export class TasksService {
     taskId: string,
     ip?: string,
   ): Promise<{ success: boolean; taskId: string }> {
-    const { committee, isExecutive, activeRoleCode } =
-      await this.workspacesService.validateCommitteeAccess(
-        userId,
-        userRoles,
-        committeeCode,
-      );
+    const { committee, isExecutive } = await this.workspacesService.validateCommitteeAccess(
+      userId,
+      userRoles,
+      committeeCode,
+    );
 
     const existing = await this.prisma.task.findFirst({
       where: { id: taskId, committeeId: committee.id },
@@ -476,19 +521,16 @@ export class TasksService {
       });
     }
 
-    const isCreator = existing.createdById === userId;
-    const isLead = activeRoleCode === RoleCode.CORE;
-
-    if (!isCreator && !isLead && !isExecutive) {
+    if (!isExecutive) {
       throw new ForbiddenException({
         code: ErrorCode.FORBIDDEN,
-        message: 'Only the task creator, committee lead, or executive may delete this task',
+        message: 'Only the President or VP may delete tasks',
       });
     }
 
     await this.prisma.$transaction(async (tx) => {
       await tx.task.delete({
-        where: { id: taskId },
+        where: { id: taskId, versions: { none: {} }, comments: { none: {} } },
       });
 
       await tx.auditLog.create({

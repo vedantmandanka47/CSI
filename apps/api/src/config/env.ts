@@ -17,6 +17,8 @@ const KNOWN_DEV_SECRETS = [
 export const EnvSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    CAMPUS_AUTH_IP_LIMIT: z.coerce.number().int().min(1).max(5000).default(300),
+    CAMPUS_GUEST_IP_LIMIT: z.coerce.number().int().min(1).max(1000).default(120),
     API_PORT: z.coerce.number().int().positive().default(4000),
     PUBLIC_APP_URL: z.string().url().default('http://localhost:3000'),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(1),
@@ -48,11 +50,24 @@ export const EnvSchema = z
     MAIL_PASS: z.string().default('dev'),
     MAIL_FROM: z.string().default('no-reply@csigcet.org'),
 
-    SENTRY_DSN: z.string().optional(),
+    CSI_ALERT_WEBHOOK: z.union([z.literal(''),z.string().url().startsWith('https://')]).optional(),
     GOOGLE_SERVICE_ACCOUNT_JSON_B64: z.string().optional(),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV === 'production') {
+      for (const key of ['DATABASE_URL', 'MIGRATION_DATABASE_URL'] as const) {
+        try {
+          const url = new URL(data[key]);
+          if (decodeURIComponent(url.password) === 'choose_password') {
+            ctx.addIssue({code: 'custom', path: [key], message: 'Replace the example database password.'});
+          }
+        } catch {
+          ctx.addIssue({code: 'custom', path: [key], message: 'Invalid database URL.'});
+        }
+      }
+      for (const key of ['MAIL_USER', 'MAIL_PASS'] as const) {
+        if (data[key] === 'dev') ctx.addIssue({code: 'custom', path: [key], message: 'Replace example SMTP credentials or explicitly configure an unauthenticated relay.'});
+      }
       // SEC-01: Disallow development fallback secrets in production
       if (KNOWN_DEV_SECRETS.includes(data.SESSION_SECRET)) {
         ctx.addIssue({
@@ -232,7 +247,7 @@ function loadAndValidateEnv(): Env {
 
   const parseResult = EnvSchema.safeParse(rawEnv);
   if (!parseResult.success) {
-    console.error('❌ Invalid or missing environment variables:');
+    console.error('[ERROR] Invalid or missing environment variables:');
     for (const error of parseResult.error.issues) {
       console.error(`   - ${error.path.join('.')}: ${error.message}`);
     }

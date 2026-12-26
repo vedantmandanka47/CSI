@@ -17,7 +17,7 @@ export class DriveWindowsService {
     const window = await this.prisma.driveWindow.findUnique({
       where: { type },
     });
-    if (!window || !window.isOpen) return false;
+    if (!window || !window.isOpen || (type==='membership'&&!window.upi)) return false;
 
     const now = new Date();
     return window.opensAt <= now && window.closesAt >= now;
@@ -46,7 +46,7 @@ export class DriveWindowsService {
     }
 
     const now = new Date();
-    const isActive = window.isOpen && window.opensAt <= now && window.closesAt >= now;
+    const isActive = (type!=='membership'||!!window.upi)&&window.isOpen && window.opensAt <= now && window.closesAt >= now;
 
     let message: string;
     if (isActive) {

@@ -9,6 +9,7 @@ import { AuthInput } from '@/components/auth/auth-input';
 import { AuthButton } from '@/components/auth/auth-button';
 
 export default function ForgotPasswordPage() {
+  const [useBackup, setUseBackup] = useState(false);
   const [email, setEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -21,7 +22,7 @@ export default function ForgotPasswordPage() {
     setErrorMsg(null);
 
     try {
-      await apiClient.post('/auth/forgot-password', { email });
+      await apiClient.post('/auth/forgot-password', { email, use_backup: useBackup });
       setSubmitted(true);
     } catch (err: unknown) {
       if (err instanceof ApiError) {
@@ -37,8 +38,8 @@ export default function ForgotPasswordPage() {
   return (
     <AuthLayout
       headline="Locked out? Happens."
-      subheadline="Enter your GCET email and we will send a one-time reset link to get you back in."
-      terminalSnippet="> auth.recover('gcet.ac.in')"
+      subheadline="Enter your email and we will send a one-time reset link to get you back in."
+      terminalSnippet="> auth.recover('email')"
     >
       <div className="space-y-6 text-left">
         <div className="space-y-1.5">
@@ -94,13 +95,21 @@ export default function ForgotPasswordPage() {
               name="email"
               type="email"
               autoComplete="email"
-              label="GCET email"
+              label="Primary email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="student@gcet.ac.in"
+              placeholder="name@example.com"
             />
 
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={useBackup}
+                onChange={(e) => setUseBackup(e.target.checked)}
+              />
+              Send the link to my verified backup email
+            </label>
             <AuthButton type="submit" isLoading={submitting} loadingText="Sending reset link...">
               Send reset link
             </AuthButton>

@@ -142,8 +142,8 @@ export function validateMigrationLifecycleSafety(
 }
 
 async function runMigrationTest() {
-  console.log('🧪 Starting Migration Lifecycle Test (INT-11: UP -> DOWN -> UP)...');
-  console.log(`📡 Connecting to test database: csi_gcet_test`);
+  console.log('Starting Migration Lifecycle Test (INT-11: UP -> DOWN -> UP)...');
+  console.log(`Connecting to test database: csi_gcet_test`);
 
   const client = new Client({ connectionString: testDbUrl });
   await client.connect();
@@ -157,7 +157,7 @@ async function runMigrationTest() {
     await client.end();
     throw new Error(safetyCheck.error);
   }
-  console.log(`🔒 [VERIFIED] Live database verified as "${liveDbName}" and confirmed DISPOSABLE.`);
+  console.log(`[VERIFIED] Live database verified as "${liveDbName}" and confirmed DISPOSABLE.`);
 
   const migrationsRoot = resolve(process.cwd(), 'apps/api/prisma/migrations');
   const migrationDirs = readdirSync(migrationsRoot)
@@ -166,6 +166,8 @@ async function runMigrationTest() {
 
   console.log(`Found ${migrationDirs.length} migration(s): ${migrationDirs.join(', ')}`);
 
+  // The V1 migrations are forward-only. Exercise every legacy reversal before upgrading.
+  const legacy = migrationDirs.filter(name => name < '20261219000000_account_security');
   const expectedTables = [
     'roles',
     'committees',
@@ -200,36 +202,24 @@ async function runMigrationTest() {
 
   try {
     // ------------------------------------------------------------------------
-    // STEP 0: Pre-clean test database if previous run left tables behind
-    // ------------------------------------------------------------------------
-    const preCheck = await client.query(
-      `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name = ANY($1);`,
-      [expectedTables],
+    // A partial or upgraded schema cannot be reversed by legacy scripts.
+    const existing = await client.query(
+      "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = ANY($1) LIMIT 1",
+      [[...expectedTables, 'account_security']],
     );
-    if (preCheck.rows.length > 0) {
-      console.log('🧹 Pre-cleaning test database from previous run...');
-      const reverseDirs = [...migrationDirs].reverse();
-      for (const dirName of reverseDirs) {
-        const downPath = join(migrationsRoot, dirName, 'down.sql');
-        const downSql = readFileSync(downPath, 'utf-8');
-        await client.query(downSql);
-      }
-      console.log('✅ Pre-clean completed.');
-    }
-
+    if (existing.rowCount) throw new Error('Use a fresh disposable csi_gcet_test database.');
+    // STEP 1: apply the last reversible baseline.
     // ------------------------------------------------------------------------
-    // STEP 1: UP (Apply all migrations in forward order)
-    // ------------------------------------------------------------------------
-    console.log('\n--- [1/3] Applying all UP Migrations ---');
+    console.log('\n--- [1/3] Applying baseline UP migrations ---');
     // Create dedicated test sequence to verify sequence USAGE & SELECT privilege lifecycle (Requirement 5)
     await client.query('CREATE SEQUENCE IF NOT EXISTS public.test_lifecycle_seq;');
 
-    for (const dirName of migrationDirs) {
+    for (const dirName of legacy) {
       const upSql = readFileSync(join(migrationsRoot, dirName, 'migration.sql'), 'utf-8');
       console.log(`  Applying UP: ${dirName}`);
       await client.query(upSql);
     }
-    console.log('✅ All UP migrations executed successfully.');
+    console.log('[OK] All UP migrations executed successfully.');
 
     // Verify tables exist
     const checkTablesQuery = `
@@ -240,7 +230,7 @@ async function runMigrationTest() {
     `;
     const upTables = await client.query(checkTablesQuery, [expectedTables]);
     console.log(
-      `📊 Tables present after UP: ${upTables.rows.map((r: { table_name: string }) => r.table_name).join(', ')}`,
+      `Tables present after UP: ${upTables.rows.map((r: { table_name: string }) => r.table_name).join(', ')}`,
     );
     if (upTables.rows.length !== expectedTables.length) {
       throw new Error(
@@ -251,7 +241,7 @@ async function runMigrationTest() {
     // Verify runtime role permissions after UP 1
     const up1Perms = await inspectRuntimePermissions(client);
     console.log(
-      `🔒 [UP 1 Permissions] Schema USAGE: ${up1Perms.hasSchemaUsage}, Table Grants: ${up1Perms.tableGrantsCount}, Sequences (USAGE: ${up1Perms.hasSequenceUsage}, SELECT: ${up1Perms.hasSequenceSelect}), Default ACLs: ${up1Perms.defaultAclCount}`,
+      `[UP 1 Permissions] Schema USAGE: ${up1Perms.hasSchemaUsage}, Table Grants: ${up1Perms.tableGrantsCount}, Sequences (USAGE: ${up1Perms.hasSequenceUsage}, SELECT: ${up1Perms.hasSequenceSelect}), Default ACLs: ${up1Perms.defaultAclCount}`,
     );
     if (!up1Perms.hasSchemaUsage) {
       throw new Error('csi_app must have USAGE on schema public after UP migration');
@@ -264,7 +254,7 @@ async function runMigrationTest() {
     }
 
     // Verify append-only audit_log trigger (INT-01)
-    console.log('🔒 Verifying audit_log append-only trigger constraint...');
+    console.log('Verifying audit_log append-only trigger constraint...');
     const insertAudit = await client.query(`
       INSERT INTO "audit_log" (action, ip) VALUES ('TEST_ACTION', '127.0.0.1') RETURNING id;
     `);
@@ -275,7 +265,7 @@ async function runMigrationTest() {
       await client.query(`UPDATE "audit_log" SET action = 'TAMPERED' WHERE id = $1`, [auditId]);
     } catch (err: unknown) {
       triggerBlockedUpdate = true;
-      console.log(`✅ Append-only trigger successfully blocked UPDATE: ${(err as Error).message}`);
+      console.log(`[OK] Append-only trigger successfully blocked UPDATE: ${(err as Error).message}`);
     }
 
     if (!triggerBlockedUpdate) {
@@ -288,17 +278,17 @@ async function runMigrationTest() {
     // STEP 2: DOWN (Rollback all migrations in reverse order)
     // ------------------------------------------------------------------------
     console.log('\n--- [2/3] Applying DOWN Rollbacks in reverse order ---');
-    const reverseDirs = [...migrationDirs].reverse();
+    const reverseDirs = [...legacy].reverse();
     for (const dirName of reverseDirs) {
       const downPath = join(migrationsRoot, dirName, 'down.sql');
       const downSql = readFileSync(downPath, 'utf-8');
       console.log(`  Applying DOWN: ${dirName}`);
       await client.query(downSql);
     }
-    console.log('✅ DOWN rollbacks executed successfully.');
+    console.log('[OK] DOWN rollbacks executed successfully.');
 
     const downTables = await client.query(checkTablesQuery, [expectedTables]);
-    console.log(`📊 Tables present after DOWN: ${downTables.rows.length}`);
+    console.log(`Tables present after DOWN: ${downTables.rows.length}`);
     if (downTables.rows.length !== 0) {
       throw new Error(`Expected 0 tables after DOWN rollback, found ${downTables.rows.length}`);
     }
@@ -306,7 +296,7 @@ async function runMigrationTest() {
     // Verify runtime role permissions after DOWN rollback (Finding 2.1 & Requirement 5)
     const downPerms = await inspectRuntimePermissions(client);
     console.log(
-      `🔒 [DOWN Permissions] Schema USAGE: ${downPerms.hasSchemaUsage}, Table Grants: ${downPerms.tableGrantsCount}, Sequences (USAGE: ${downPerms.hasSequenceUsage}, SELECT: ${downPerms.hasSequenceSelect}), Default ACLs: ${downPerms.defaultAclCount}`,
+      `[DOWN Permissions] Schema USAGE: ${downPerms.hasSchemaUsage}, Table Grants: ${downPerms.tableGrantsCount}, Sequences (USAGE: ${downPerms.hasSequenceUsage}, SELECT: ${downPerms.hasSequenceSelect}), Default ACLs: ${downPerms.defaultAclCount}`,
     );
     if (downPerms.hasSchemaUsage) {
       throw new Error(
@@ -334,7 +324,7 @@ async function runMigrationTest() {
       console.log(`  Re-applying UP: ${dirName}`);
       await client.query(upSql);
     }
-    console.log('✅ UP migrations re-applied cleanly.');
+    console.log('[OK] UP migrations re-applied cleanly.');
 
     const finalTables = await client.query(checkTablesQuery, [expectedTables]);
     if (finalTables.rows.length !== expectedTables.length) {
@@ -346,7 +336,7 @@ async function runMigrationTest() {
     // Verify runtime role permissions after UP 2 (restored cleanly)
     const up2Perms = await inspectRuntimePermissions(client);
     console.log(
-      `🔒 [UP 2 Permissions] Schema USAGE: ${up2Perms.hasSchemaUsage}, Table Grants: ${up2Perms.tableGrantsCount}, Sequences (USAGE: ${up2Perms.hasSequenceUsage}, SELECT: ${up2Perms.hasSequenceSelect}), Default ACLs: ${up2Perms.defaultAclCount}`,
+      `[UP 2 Permissions] Schema USAGE: ${up2Perms.hasSchemaUsage}, Table Grants: ${up2Perms.tableGrantsCount}, Sequences (USAGE: ${up2Perms.hasSequenceUsage}, SELECT: ${up2Perms.hasSequenceSelect}), Default ACLs: ${up2Perms.defaultAclCount}`,
     );
     if (!up2Perms.hasSchemaUsage || up2Perms.tableGrantsCount === 0) {
       throw new Error('FAILED: csi_app privileges failed to restore after re-applying UP migration!');
@@ -354,9 +344,14 @@ async function runMigrationTest() {
     if (!up2Perms.hasSequenceUsage || !up2Perms.hasSequenceSelect) {
       throw new Error('FAILED: csi_app sequence USAGE or SELECT privileges failed to restore after re-applying UP migration!');
     }
-    console.log('✅ Runtime role (csi_app) least-privilege lifecycle verified: UP -> DOWN (cleanly revoked) -> UP (restored).');
+    const reports = await client.query(
+      "SELECT has_table_privilege('csi_app','annual_reports','INSERT') AS publish, has_table_privilege('csi_app','annual_reports','UPDATE,DELETE') AS edit",
+    );
+    if (!reports.rows[0].publish || reports.rows[0].edit)
+      throw new Error('Annual reports must be append-only for csi_app.');
+    console.log('[OK] Runtime role (csi_app) least-privilege lifecycle verified: UP -> DOWN (cleanly revoked) -> UP (restored).');
 
-    console.log('\n🎉 Migration lifecycle test PASSED! UP -> DOWN -> UP verified.');
+    console.log('\nMigration lifecycle test PASSED! UP -> DOWN -> UP verified.');
   } finally {
     try {
       await client.query('DROP SEQUENCE IF EXISTS public.test_lifecycle_seq;');
@@ -369,7 +364,7 @@ async function runMigrationTest() {
 
 if (require.main === module) {
   runMigrationTest().catch((err) => {
-    console.error('\n❌ Migration lifecycle test FAILED:', err);
+    console.error('\n[ERROR] Migration lifecycle test FAILED:', err);
     process.exit(1);
   });
 }

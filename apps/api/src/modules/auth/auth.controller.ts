@@ -1,5 +1,10 @@
+import { randomBytes } from 'node:crypto';
+import { z } from 'zod';
 import {
   Controller,
+  SetMetadata,
+  Param,
+  ParseUUIDPipe,
   Post,
   Get,
   Body,
@@ -12,6 +17,7 @@ import {
 import { Request, Response } from 'express';
 import { AuthService } from './auth.service.js';
 import {
+  PermissionCode,
   SignupPayloadSchema,
   LoginPayloadSchema,
   ForgotPasswordPayloadSchema,
@@ -19,11 +25,19 @@ import {
   VerifyEmailPayloadSchema,
   CurrentUser,
 } from '@csi/shared';
-import { Public, Authenticated, ReqUser, ExemptCsrf, NoStore } from '../../common/decorators/index.js';
+import {
+  RequirePermission,
+  Public,
+  Authenticated,
+  ReqUser,
+  ExemptCsrf,
+  NoStore,
+} from '../../common/decorators/index.js';
 import { RateLimiterService } from '../../common/services/rate-limiter.service.js';
-import { getCsrfCookieName, signCsrfToken } from '../../common/crypto/tokens.js';
+import { getCsrfCookieName, signCsrfToken, hashToken } from '../../common/crypto/tokens.js';
 import { env } from '../../config/env.js';
 
+@SetMetadata('accountAccess', true)
 @NoStore()
 @Controller('auth')
 export class AuthController {
@@ -31,6 +45,25 @@ export class AuthController {
     private readonly authService: AuthService,
     private readonly rateLimiter: RateLimiterService,
   ) {}
+
+  @Post('invite')
+  @RequirePermission(PermissionCode.ROSTER_MANAGE)
+  invite(@ReqUser() actor: CurrentUser, @Body() body: unknown, @Req() req: Request) {
+    const { reason, ...fields } = SignupPayloadSchema.omit({ password: true, phone: true })
+      .extend({
+        reason: z.string().trim().min(3).max(500),
+        enrollment_no: z
+          .string()
+          .trim()
+          .regex(/^[a-zA-Z0-9]{6,20}$/),
+      })
+      .parse(body);
+    return this.authService.signup(
+      { ...fields, password: randomBytes(32).toString('hex') + 'Aa1!' },
+      req.ip,
+      { actor: actor.id, reason },
+    );
+  }
 
   /**
    * Issue CSRF token for client handshake
@@ -58,10 +91,7 @@ export class AuthController {
   @Public()
   @ExemptCsrf()
   @Post('signup')
-  async signup(
-    @Body() rawBody: unknown,
-    @Req() req: Request,
-  ) {
+  async signup(@Body() rawBody: unknown, @Req() req: Request) {
     const result = SignupPayloadSchema.safeParse(rawBody);
     if (!result.success) {
       throw new BadRequestException({
@@ -72,8 +102,8 @@ export class AuthController {
     }
 
     const ip = req.ip || 'unknown-ip';
-    // Rate limit: 5 signups per 15 minutes per IP (SEC-05)
-    await this.rateLimiter.assertLimit(`signup:${ip}`, 5, 15 * 60 * 1000);
+    await this.rateLimiter.assertLimit(`signup:${ip}`, env.CAMPUS_AUTH_IP_LIMIT, 15 * 60 * 1000);
+    await this.rateLimiter.assertLimit("signup:email:" + hashToken(result.data.email.trim().toLowerCase()), 5, 900000);
 
     return this.authService.signup(result.data, ip);
   }
@@ -96,8 +126,8 @@ export class AuthController {
     }
 
     const ip = req.ip || 'unknown-ip';
-    // Rate limit: 10 email verification attempts per 15 minutes per IP (TASK-045)
-    await this.rateLimiter.assertLimit(`verify-email:${ip}`, 10, 15 * 60 * 1000);
+    await this.rateLimiter.assertLimit(`verify-email:${ip}`, env.CAMPUS_AUTH_IP_LIMIT, 900000);
+    await this.rateLimiter.assertLimit("verify:token:" + hashToken(result.data.token), 10, 900000);
     return this.authService.verifyEmail(result.data.token, ip);
   }
 
@@ -105,7 +135,6 @@ export class AuthController {
    * User Credentials Login (Argon2id + Session Cookie)
    */
   @Public()
-  @ExemptCsrf()
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(
@@ -124,15 +153,14 @@ export class AuthController {
 
     const ip = req.ip || 'unknown-ip';
     const normalizedEmail = result.data.email.trim().toLowerCase();
-    // Rate limit: 5 attempts per 15 minutes per email and 20 per 15 minutes per IP (SEC-05, TASK-045)
-    await this.rateLimiter.assertLimit(`login:email:${normalizedEmail}`, 5, 15 * 60 * 1000);
-    await this.rateLimiter.assertLimit(`login:ip:${ip}`, 20, 15 * 60 * 1000);
+    await this.rateLimiter.assertLimit(`login:email:${hashToken(normalizedEmail)}`, 5, 15 * 60 * 1000);
+    await this.rateLimiter.assertLimit(`login:ip:${ip}`, env.CAMPUS_AUTH_IP_LIMIT, 15 * 60 * 1000);
 
     const userAgent = req.headers['user-agent'];
     const authResult = await this.authService.login(result.data, ip, userAgent);
 
     // Reset only the per-email counter on successful credentials; do not reset IP counter on single success
-    await this.rateLimiter.reset(`login:email:${normalizedEmail}`);
+    await this.rateLimiter.reset(`login:email:${hashToken(normalizedEmail)}`);
 
     const isProduction = env.NODE_ENV === 'production';
 
@@ -201,10 +229,17 @@ export class AuthController {
   async resendVerification(@Body() rawBody: unknown, @Req() req: Request) {
     const result = ForgotPasswordPayloadSchema.safeParse(rawBody);
     if (!result.success) {
-      throw new BadRequestException({ code: 'VALIDATION_ERROR', message: 'Enter a valid email address' });
+      throw new BadRequestException({
+        code: 'VALIDATION_ERROR',
+        message: 'Enter a valid email address',
+      });
     }
-    await this.rateLimiter.assertLimit(`resend-ip:${req.ip}`, 30, 60 * 60 * 1000);
-    await this.rateLimiter.assertLimit(`resend:${result.data.email.trim().toLowerCase()}`, 3, 60 * 60 * 1000);
+    await this.rateLimiter.assertLimit(`resend-ip:${req.ip}`, env.CAMPUS_AUTH_IP_LIMIT, 60 * 60 * 1000);
+    await this.rateLimiter.assertLimit(
+      `resend:${hashToken(result.data.email.trim().toLowerCase())}`,
+      3,
+      60 * 60 * 1000,
+    );
     return this.authService.resendVerification(result.data.email.trim().toLowerCase());
   }
 
@@ -227,11 +262,51 @@ export class AuthController {
 
     const ip = req.ip || 'unknown-ip';
     const normalizedEmail = result.data.email.trim().toLowerCase();
-    // Rate limit: 3 requests per hour per email and 10 per hour per IP (SEC-06, TASK-045)
-    await this.rateLimiter.assertLimit(`forgot:${normalizedEmail}`, 3, 60 * 60 * 1000);
-    await this.rateLimiter.assertLimit(`forgot:ip:${ip}`, 10, 60 * 60 * 1000);
+    await this.rateLimiter.assertLimit(`forgot:${hashToken(normalizedEmail)}`, 3, 60 * 60 * 1000);
+    await this.rateLimiter.assertLimit(`forgot:ip:${ip}`, env.CAMPUS_AUTH_IP_LIMIT, 60 * 60 * 1000);
 
-    return this.authService.forgotPassword(result.data.email, ip);
+    return this.authService.forgotPassword(result.data.email, ip, result.data.use_backup);
+  }
+
+  @Public()
+  @Post('mfa/setup')
+  async setup(@Body('token') token: unknown, @Req() req: Request) {
+    await this.rateLimiter.assertLimit('setup:' + req.ip, env.CAMPUS_AUTH_IP_LIMIT, 900000);
+    if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token))
+      throw new BadRequestException('Enter the full setup code.');
+    await this.rateLimiter.assertLimit('setup:token:' + hashToken(token), 10, 900000);
+    return this.authService.setupFactor(token);
+  }
+
+  @Authenticated()
+  @Get('account')
+  account(@ReqUser() user: CurrentUser, @Req() req: Request & { sessionId: string }) {
+    return this.authService.account(user.id, req.sessionId);
+  }
+
+  @Authenticated()
+  @Post('sessions/:id/revoke')
+  revoke(@ReqUser() user: CurrentUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.authService.revoke(user.id, id);
+  }
+
+  @Authenticated()
+  @Post('backup')
+  async backup(@ReqUser() user: CurrentUser, @Body() body: unknown) {
+    const parsed = LoginPayloadSchema.safeParse(body);
+    if (!parsed.success || parsed.data.password.length > 128)
+      throw new BadRequestException('Enter a valid email and your current password.');
+    await this.rateLimiter.assertLimit('backup:' + user.id, 5, 900000);
+    return this.authService.requestBackup(user, parsed.data.email, parsed.data.password);
+  }
+
+  @Authenticated()
+  @Post('backup/verify')
+  async confirmBackup(@ReqUser() user: CurrentUser, @Body('code') code: unknown) {
+    await this.rateLimiter.assertLimit('backup-confirm:' + user.id, 5, 900000);
+    if (typeof code !== 'string' || !/^\d{6}$/.test(code))
+      throw new BadRequestException('Enter the six-digit code.');
+    return this.authService.confirmBackup(user.id, code);
   }
 
   /**
@@ -252,9 +327,8 @@ export class AuthController {
     }
 
     const ip = req.ip || 'unknown-ip';
-    // Rate limit: 5 password reset attempts per 15 minutes per IP (TASK-045)
-    await this.rateLimiter.assertLimit(`reset-password:${ip}`, 5, 15 * 60 * 1000);
+    await this.rateLimiter.assertLimit(`reset-password:${ip}`, env.CAMPUS_AUTH_IP_LIMIT, 900000);
+    await this.rateLimiter.assertLimit("reset:token:" + hashToken(result.data.token), 5, 900000);
     return this.authService.resetPassword(result.data.token, result.data.new_password, ip);
   }
 }
-

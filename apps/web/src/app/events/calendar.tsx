@@ -11,21 +11,22 @@ import { SectionHeader } from '@/components/ui/section-header';
 import { Pagination } from '@/components/ui/data-view';
 import { Button } from '@/components/ui/button';
 
-export default function CalendarPage() {
+type CalendarProps={initial:{data:PublicEventSummary[];meta:{total_pages:number}}|null};
+export default function CalendarPage({initial}:CalendarProps) {
   return (
     <Suspense fallback={<CardSkeletons label="Loading events" />}>
-      <Calendar />
+      <Calendar initial={initial}/>
     </Suspense>
   );
 }
 
-function Calendar() {
+function Calendar({initial}:CalendarProps) {
   const filters = useSearchParams();
-  const [events, setEvents] = useState<PublicEventSummary[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [events, setEvents] = useState<PublicEventSummary[]>(initial?.data??[]);
+  const [isLoading, setIsLoading] = useState(!initial);
   const [error, setError] = useState<string | null>(null);
 
-  const [totalPages, setTotalPages] = useState(1);
+  const [totalPages, setTotalPages] = useState(initial?.meta.total_pages??1);
   const [retry, setRetry] = useState(0);
   const searchQuery = filters.get('q') ?? '';
   const selectedCategory = filters.get('category') ?? '';

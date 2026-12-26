@@ -76,10 +76,10 @@ describe('Certificate Template Engine Subsystem (E2E) (M11)', () => {
     memberRoleId = memberRole.id;
 
     const adminRole = await prisma.role.upsert({
-      where: { code: RoleCode.ADMIN },
+      where: { code: RoleCode.PRESIDENT },
       update: {},
       create: {
-        code: RoleCode.ADMIN,
+        code: RoleCode.PRESIDENT,
         name: 'Admin',
         description: 'Administrator with full system privileges',
       },
@@ -137,6 +137,7 @@ describe('Certificate Template Engine Subsystem (E2E) (M11)', () => {
     const adminToken = generateSecureToken();
     await prisma.session.create({
       data: {
+        secondFactorAt: new Date(),
         userId: adminUserId,
         tokenHash: hashToken(adminToken),
         expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),

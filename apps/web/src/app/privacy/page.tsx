@@ -1,3 +1,4 @@
+import { OfficialContact } from '@/components/official-contact';
 import { publicMetadata } from '@/lib/site-metadata';
 import React from 'react';
 import Link from 'next/link';
@@ -21,65 +22,21 @@ export default function PrivacyPage() {
         </p>
       </div>
 
-      {/* Structured Policy Content */}
-      <div className="space-y-6">
-        <section className="rounded-xl border-[1.5px] border-border bg-surface p-6 sm:p-8 space-y-3">
-          <h2 className="font-display text-lg font-bold text-text">1. Institutional Scope &amp; Purpose</h2>
-          <p className="text-sm sm:text-base text-text-muted leading-relaxed">
-            The Computer Society of India (CSI) Student Branch at G H Patel College of Engineering &amp; Technology
-            (GCET) collects and processes student personal data exclusively to manage branch membership, conduct
-            technical symposiums, authenticate event attendance, and issue verifiable academic certificates.
-          </p>
+      {[
+        ['Accounts and membership', 'The branch uses your name, enrollment number, verified email, optional phone and recovery address, and academic details to manage membership and account access. Profiles can include a photo and a photo consent preference. The system records applications, amounts, payment references, receipts and refunds.'],
+        ['Events and guests', 'Event records include registration, attendance, certificates and skills. Guest registration may collect name, email, college, phone number and a consent response. Committees can upload event photos, videos and reports. Registration links may take you to an external organizer.'],
+        ['Access and service providers', 'Authorized roles use records for their assigned work. The portal sends verification links, notices and records through its configured email service. Files use branch server storage or a configured object storage service. Authorized teams can download documents and keep separate branch archives.'],
+        ['Cookies and logs', 'Session cookies keep you signed in. A separate security cookie protects form submissions. The service stores password hashes, sign-in sessions and activity records. Requests and security logs can include IP addresses, device information and timestamps.'],
+        ['Retention', 'The standard recovery window lasts seven days after membership expiry. A pending paid renewal or Mentor appointment can delay deletion. Audit identifiers normally remain for one calendar month, and database backups rotate over seven days. Guest details are normally anonymized after a concluded event passes the 90-day retention period. Motion uploads expire within seven days. Shared reports follow annual handover decisions.'],
+        ['Questions and deletion requests', 'For a correction, removal request or question about a photo, approach the branch President or Faculty Advisor. Identify the record or event and use your verified account email. Never share a password or verification code.'],
+      ].map(([title, text]) => (
+        <section key={title} className="card space-y-3">
+          <h2 className="font-display text-lg font-bold">{title}</h2>
+          <p className="leading-relaxed text-text-muted">{text}</p>
         </section>
+      ))}
 
-        <section className="rounded-xl border-[1.5px] border-border bg-surface p-6 sm:p-8 space-y-3">
-          <h2 className="font-display text-lg font-bold text-text">2. Categories of Student Data Handled</h2>
-          <div className="space-y-3 text-sm sm:text-base text-text-muted">
-            <div className="rounded border border-border bg-surface-raised p-3">
-              <strong className="text-text block mb-1">Roster &amp; Identity Records:</strong>
-              Student full name, institutional email address, department, enrollment number, and contact details
-              verified against official college enrollment records.
-            </div>
-            <div className="rounded border border-border bg-surface-raised p-3">
-              <strong className="text-text block mb-1">Authentication Credentials:</strong>
-              Argon2id cryptographic password hashes, active session tokens, and security audit logs. Plaintext
-              passwords are never stored or accessible by administrators.
-            </div>
-            <div className="rounded border border-border bg-surface-raised p-3">
-              <strong className="text-text block mb-1">Participation &amp; Certification History:</strong>
-              Symposium registrations, workshop check-in timestamps, attendance validations, and digital certificate
-              hashes.
-            </div>
-          </div>
-        </section>
-
-        <section className="rounded-xl border-[1.5px] border-border bg-surface p-6 sm:p-8 space-y-3">
-          <h2 className="font-display text-lg font-bold text-text">3. Security &amp; Audit Immutability</h2>
-          <p className="text-sm sm:text-base text-text-muted leading-relaxed">
-            Security-critical operations, role assignments, and permission changes are recorded in an append-only
-            audit trail protected at the PostgreSQL database level. Access control is strictly enforced on the server
-            using least-privilege role-based access control (RBAC).
-          </p>
-        </section>
-
-        <section className="rounded-xl border-[1.5px] border-border bg-surface p-6 sm:p-8 space-y-3">
-          <h2 className="font-display text-lg font-bold text-text">4. Third-Party Sharing &amp; Minimization</h2>
-          <p className="text-sm sm:text-base text-text-muted leading-relaxed">
-            Student records are never sold, rented, or commercialized. Data access is restricted to authorized
-            student branch executives and faculty counselors strictly for verified academic and operational purposes.
-          </p>
-        </section>
-
-        <section className="rounded-xl border-[1.5px] border-border bg-surface p-6 sm:p-8 space-y-3">
-          <h2 className="font-display text-lg font-bold text-text">5. Student Rights &amp; Grievances</h2>
-          <p className="text-sm sm:text-base text-text-muted leading-relaxed">
-            Students retain the right to review their active profile details, request rectification of institutional
-            records, and inquire about event participation records through the faculty counseling desk or student branch
-            secretariat.
-          </p>
-        </section>
-      </div>
-
+      <OfficialContact subject="Correction, deletion, consent withdrawal or privacy complaint" />
       <div className="border-t border-border pt-4">
         <Link href="/" className="text-sm font-semibold text-primary hover:underline">
           Return to Branch Homepage

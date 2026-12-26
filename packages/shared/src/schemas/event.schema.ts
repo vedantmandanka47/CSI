@@ -24,6 +24,7 @@ export const VenueSummarySchema = z.object({
 export type VenueSummary = z.infer<typeof VenueSummarySchema>;
 
 export const PublicEventSummarySchema = z.object({
+  updated_at: z.string().datetime().optional(),
   id: z.string().uuid(),
   slug: z.string(),
   title: z.string(),
@@ -35,6 +36,11 @@ export const PublicEventSummarySchema = z.object({
   registration_closes_at: z.string().datetime().nullable().optional(),
   capacity: z.number().int().positive(),
   state: z.nativeEnum(EventState),
+  external: z.boolean().optional(),
+  registration_url:z.string().url().nullable().optional(),
+  eligibility:z.string().nullable().optional(),
+  walk_ins:z.boolean().optional(),
+  skills:z.array(z.string()).optional(),
   poster_url: z.string().nullable().optional(),
   venue: VenueSummarySchema.nullable().optional(),
   registered_count: z.number().int().nonnegative(),

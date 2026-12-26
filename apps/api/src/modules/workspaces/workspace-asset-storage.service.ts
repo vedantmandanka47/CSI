@@ -2,7 +2,10 @@ import { Injectable, BadRequestException, NotFoundException, Optional } from '@n
 import { extname } from 'path';
 import { createHash } from 'crypto';
 import { ErrorCode, MAX_ASSET_FILE_SIZE_BYTES } from '@csi/shared';
-import { resolveStorageDirectory, assertPathContained } from '../../common/storage/storage-path.util.js';
+import {
+  resolveStorageDirectory,
+  assertPathContained,
+} from '../../common/storage/storage-path.util.js';
 import { IStorageProvider } from '../../common/storage/storage-provider.interface.js';
 import { LocalStorageProvider } from '../../common/storage/local-storage.provider.js';
 import { StorageService } from '../../common/storage/storage.service.js';
@@ -65,12 +68,7 @@ export class WorkspaceAssetStorageService {
     }
 
     // JPEG: FF D8 FF
-    if (
-      buffer.length >= 3 &&
-      buffer[0] === 0xff &&
-      buffer[1] === 0xd8 &&
-      buffer[2] === 0xff
-    ) {
+    if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
       return 'image/jpeg';
     }
 
@@ -103,6 +101,19 @@ export class WorkspaceAssetStorageService {
       }
     }
 
+    if (
+      ext === '.mp3' &&
+      buffer.length > 4 &&
+      (buffer.toString('ascii', 0, 3) === 'ID3' ||
+        (buffer[0] === 255 && ((buffer[1] ?? 0) & 224) === 224))
+    )
+      return 'audio/mpeg';
+    if (
+      ext === '.wav' &&
+      buffer.toString('ascii', 0, 4) === 'RIFF' &&
+      buffer.toString('ascii', 8, 12) === 'WAVE'
+    )
+      return 'audio/wav';
     // Text / Markdown
     if (['.txt', '.md', '.markdown', '.json'].includes(ext)) {
       return ext === '.md' || ext === '.markdown' ? 'text/markdown' : 'text/plain';
@@ -143,7 +154,11 @@ export class WorkspaceAssetStorageService {
     const fileNameOnDisk = `${assetId}_${sanitizedName}`;
     const relativeStoragePath = `${committeeId}/${fileNameOnDisk}`;
 
-    assertPathContained(relativeStoragePath, '.', 'Path traversal attempt detected in target file path.');
+    assertPathContained(
+      relativeStoragePath,
+      '.',
+      'Path traversal attempt detected in target file path.',
+    );
 
     const key = this.getStorageKey(relativeStoragePath);
     await this.storage.put(key, fileBuffer, { contentType: verifiedMimeType });

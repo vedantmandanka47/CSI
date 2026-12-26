@@ -293,6 +293,7 @@ describe('Committee Workspaces & Role-Specific Shells (E2E) (M15)', () => {
     const tokenPres = generateSecureToken();
     await prisma.session.create({
       data: {
+        secondFactorAt: new Date(),
         userId: president.id,
         tokenHash: hashToken(tokenPres),
         expiresAt: new Date(Date.now() + 86400000),

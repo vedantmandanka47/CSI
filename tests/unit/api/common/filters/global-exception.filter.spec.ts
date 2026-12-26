@@ -129,7 +129,7 @@ describe('GlobalExceptionFilter (ARCH-15, Section 14.1)', () => {
     expect(mockResponse.json).toHaveBeenCalledWith({
       error: {
         code: ErrorCode.ASSET_FILE_TOO_LARGE,
-        message: 'Request payload exceeds maximum allowed size (15 MB gateway limit).',
+        message: 'Request payload exceeds the size limit for this route.',
         fields: {},
       },
     });

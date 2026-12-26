@@ -10,6 +10,8 @@ describe('RetentionService (DPDP Privacy & AUD-PRIV-01)', () => {
     passwordResetToken: { deleteMany: jest.Mock };
     idempotencyKey: { deleteMany: jest.Mock };
     event: { findMany: jest.Mock };
+    award: { deleteMany: jest.Mock };
+    attendanceRoster: { updateMany: jest.Mock };
     eventGuest: { findMany: jest.Mock; update: jest.Mock };
     auditLog: { create: jest.Mock };
   };
@@ -21,6 +23,8 @@ describe('RetentionService (DPDP Privacy & AUD-PRIV-01)', () => {
       passwordResetToken: { deleteMany: jest.fn().mockResolvedValue({ count: 2 }) },
       idempotencyKey: { deleteMany: jest.fn().mockResolvedValue({ count: 4 }) },
       event: { findMany: jest.fn().mockResolvedValue([{ id: 'event-old-1' }]) },
+      award: { deleteMany: jest.fn() },
+      attendanceRoster: { updateMany: jest.fn() },
       eventGuest: {
         findMany: jest.fn().mockResolvedValue([{ id: 'guest-1' }, { id: 'guest-2' }]),
         update: jest.fn().mockResolvedValue({ id: 'guest-1', status: 'anonymized' }),
@@ -71,11 +75,17 @@ describe('RetentionService (DPDP Privacy & AUD-PRIV-01)', () => {
       where: { endsAt: { lt: expect.any(Date) } },
       select: { id: true },
     });
+    expect(mockPrisma.attendanceRoster.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { identities: [], revision: { increment: 1 } } }),
+    );
     expect(mockPrisma.eventGuest.update).toHaveBeenCalledTimes(2);
     expect(mockPrisma.eventGuest.update).toHaveBeenCalledWith({
       where: { id: 'guest-1' },
       data: {
         name: 'Anonymized Guest',
+        passHash: null,
+        passIssued: null,
+        passExpires: null,
         email: 'anonymized-guest-1@anonymized.local',
         college: 'Anonymized',
         phone: '0000000000',
@@ -107,4 +117,3 @@ describe('RetentionService (DPDP Privacy & AUD-PRIV-01)', () => {
     });
   });
 });
-

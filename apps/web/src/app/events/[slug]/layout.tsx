@@ -1,15 +1,16 @@
+import { eventBySlug } from '@/lib/public-events';
 import type { ReactNode } from 'react';
 import { publicMetadata } from '@/lib/site-metadata';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  if (!/^[a-z0-9-]{2,100}$/.test(slug)) return {};
-  // The detail endpoint includes personal registration state. Keep it out of previews.
-  const title = slug.replaceAll('-', ' ').replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+  if (!/^[a-z0-9-]{1,150}$/i.test(slug)) return {};
+  const event = await eventBySlug(slug);
+  if (!event) return { title: 'Event unavailable | CSI GCET SB' };
   return publicMetadata(
-    '/events/' + slug,
-    title + ' | CSI GCET SB',
-    'View the event schedule, venue and registration details from CSI GCET Student Branch.',
+    '/events/' + event.slug,
+    event.title + ' | CSI GCET SB',
+    event.description.slice(0, 180),
   );
 }
 

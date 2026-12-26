@@ -103,6 +103,13 @@ export const RolloverPreviewResponseSchema = z.object({
 export type RolloverPreviewResponse = z.infer<typeof RolloverPreviewResponseSchema>;
 
 export const ExecuteRolloverRequestSchema = z.object({
+  handover: z
+    .object({
+      digest: z.string().length(64),
+      archived: z.literal(true),
+      successor: z.string().uuid().nullable(),
+    })
+    .optional(),
   fromTermId: z.string().uuid().optional().nullable(),
   toTermId: z.string().uuid('Target term ID is required'),
   incomingAppointments: z.array(IncomingAppointmentInputSchema).default([]),

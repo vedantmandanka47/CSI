@@ -18,6 +18,7 @@ import { SectionHeader } from '@/components/ui/section-header';
 import { MemberStats } from '@/components/member/member-page';
 import { memberDate } from '@/lib/member-records';
 import { workspaceRights } from '@/lib/workspace';
+import { Library, type LibraryData } from '@/components/workspace/library';
 import { Tasks } from '@/components/workspace/tasks';
 import { Checklists } from '@/components/workspace/checklists';
 import { Assets } from '@/components/workspace/assets';
@@ -30,11 +31,23 @@ export default function WorkspacePage({ params }: { params: Promise<{ code: stri
     </OperationsPage>
   );
 }
-const tabs = ['Overview', 'Tasks', 'Checklists', 'Assets', 'Roster', 'Operations'] as const;
+const tabs = [
+  'Overview',
+  'Tasks',
+  'Events',
+  'Submissions',
+  'Guides',
+  'Templates',
+  'Checklists',
+  'Assets',
+  'Roster',
+  'Operations',
+] as const;
 function Workspace({ path }: { path: string }) {
   const { user } = useAuth();
   const router = useRouter();
   const { data, error, feedback } = useRecords<CommitteeWorkspaceDetails>(path);
+  const library = useRecords<LibraryData>(path + '/library');
   const directory = useRecords<WorkspacesListResponse>('/me/workspaces');
   const [tab, setTab] = useState<(typeof tabs)[number]>('Overview');
   const [search, setSearch] = useState('');
@@ -49,7 +62,7 @@ function Workspace({ path }: { path: string }) {
     recentEvents,
     members,
   } = data;
-  const rights = workspaceRights(access, user.id);
+  const rights = { ...workspaceRights(access, user.id), ...library.data?.rights };
   const caps = access.capabilities;
   const roster = members.filter((m) =>
     [m.name, m.email, m.roleName, m.branch]
@@ -79,16 +92,24 @@ function Workspace({ path }: { path: string }) {
         )}
       </Card>
       <nav aria-label="Workspace sections" className="flex flex-wrap gap-2">
-        {tabs.map((name) => (
-          <Button
-            key={name}
-            aria-pressed={tab === name}
-            variant={tab === name ? 'primary' : 'secondary'}
-            onClick={() => setTab(name)}
-          >
-            {name}
-          </Button>
-        ))}
+        {tabs
+          .filter((t) =>
+            t === 'Guides'
+              ? rights.rule?.guides !== false
+              : t === 'Templates'
+                ? rights.rule?.templates !== false
+                : true,
+          )
+          .map((name) => (
+            <Button
+              key={name}
+              aria-pressed={tab === name}
+              variant={tab === name ? 'primary' : 'secondary'}
+              onClick={() => setTab(name)}
+            >
+              {name}
+            </Button>
+          ))}
       </nav>
       {tab === 'Overview' && (
         <>
@@ -117,11 +138,15 @@ function Workspace({ path }: { path: string }) {
             <Card className="space-y-3">
               <SectionHeader title="Branch events" actionHref="/events" actionLabel="All events" />
               {recentEvents.length ? (
-                recentEvents.map((e) => (
+                recentEvents.slice(0, 8).map((e) => (
                   <p key={e.id}>
-                    <Link href={'/events/' + e.slug} className="font-semibold underline">
-                      {e.title}
-                    </Link>{' '}
+                    {e.state === 'draft' ? (
+                      <strong>{e.title} · Private</strong>
+                    ) : (
+                      <Link href={'/events/' + e.slug} className="font-semibold underline">
+                        {e.title}
+                      </Link>
+                    )}{' '}
                     · {memberDate(e.startsAt)}
                   </p>
                 ))
@@ -132,7 +157,48 @@ function Workspace({ path }: { path: string }) {
           </div>
         </>
       )}
-      {tab === 'Tasks' && <Tasks path={path} rights={rights} members={members} />}
+      {tab === 'Events' && (
+        <Card>
+          <SectionHeader title="Recent events" actionHref="/events" actionLabel="All events" />
+          {recentEvents.length ? (
+            recentEvents.map((e) => (
+              <p key={e.id} className="py-3">
+                {e.state === 'draft' ? (
+                  <strong>{e.title} · Private</strong>
+                ) : (
+                  <Link className="underline" href={'/events/' + e.slug}>
+                    {e.title}
+                  </Link>
+                )}{' '}
+                · {memberDate(e.startsAt)}
+              </p>
+            ))
+          ) : (
+            <p>No recent events.</p>
+          )}
+        </Card>
+      )}
+      {library.feedback}
+      {library.data && (tab === 'Guides' || tab === 'Templates' || tab === 'Submissions') && (
+        <Library
+          key={tab}
+          kind={tab === 'Guides' ? 'guide' : tab === 'Templates' ? 'template' : 'submission'}
+          path={path}
+          data={library.data}
+          actor={user.id}
+          refresh={library.refresh}
+        />
+      )}
+      {tab === 'Tasks' && (
+        <Tasks
+          path={path}
+          rights={rights}
+          members={members}
+          library={library.data}
+          refresh={library.refresh}
+          events={recentEvents}
+        />
+      )}
       {tab === 'Checklists' && <Checklists path={path} rights={rights} />}
       {tab === 'Assets' && <Assets path={path} rights={rights} />}
       {tab === 'Roster' && (

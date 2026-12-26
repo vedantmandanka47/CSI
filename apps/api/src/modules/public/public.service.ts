@@ -9,7 +9,7 @@ export class PublicService {
   async getStatus(): Promise<PublicStatusResponse> {
     const [activeMembersCount, totalEventsCount, issuedCount, driveWindow] = await Promise.all([
       this.prisma.user.count({
-        where: { status: 'active' },
+        where: { status: 'active', applicant:false, OR:[{membershipExpiresAt:null},{membershipExpiresAt:{gt:new Date()}}] },
       }),
       this.prisma.event.count({
         where: { state: { in: ['published', 'registration_open', 'live', 'completed', 'certified'] } },
@@ -24,7 +24,7 @@ export class PublicService {
 
     const now = new Date();
     const isOpen = driveWindow
-      ? driveWindow.isOpen && driveWindow.opensAt <= now && driveWindow.closesAt >= now
+      ? !!driveWindow.upi && driveWindow.isOpen && driveWindow.opensAt <= now && driveWindow.closesAt >= now
       : false;
 
     let message = 'Annual student branch membership recruitment drive is currently closed.';

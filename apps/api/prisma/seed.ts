@@ -3,14 +3,18 @@ import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('🌱 Seeding roles and committees (Hard Rule 8: No demo users)...');
+  console.log('Seeding roles and committees (Hard Rule 8: No demo users)...');
 
   // Seed system roles (Appendix A & B)
   const roles = [
     {
       code: 'admin',
-      name: 'Administrator',
-      description: 'System Administrator with full management and configuration access',
+      name: 'Retired administrator',
+      description: 'Historical assignment only',
+    },
+    { code: 'mentor', name: 'Mentor', description: 'Read-only oversight for the incoming term' },
+    {
+      code: 'treasurer', name: 'Treasurer', description: 'Financial operations',
     },
     {
       code: 'president',
@@ -64,7 +68,7 @@ async function main() {
       create: role,
     });
   }
-  console.log(`✅ Seeded ${roles.length} roles.`);
+  console.log(`[OK] Seeded ${roles.length} roles.`);
 
   // Seed core committees (PE.md M15 & Appendix B)
   const committees = [
@@ -114,7 +118,7 @@ async function main() {
       create: committee,
     });
   }
-  console.log(`✅ Seeded ${committees.length} committees.`);
+  console.log(`[OK] Seeded ${committees.length} committees.`);
 
   // Seed default membership recruitment drive window (TASK-018)
   const oneYearFromNow = new Date();
@@ -136,14 +140,14 @@ async function main() {
       closesAt: oneYearFromNow,
     },
   });
-  console.log('✅ Seeded default membership drive window.');
+  console.log('[OK] Seeded default membership drive window.');
 
-  console.log('🌱 Seeding complete.');
+  console.log('Seeding complete.');
 }
 
 main()
   .catch((e) => {
-    console.error('❌ Seeding failed:', e);
+    console.error('[ERROR] Seeding failed:', e);
     process.exit(1);
   })
   .finally(async () => {

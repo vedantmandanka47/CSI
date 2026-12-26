@@ -26,7 +26,7 @@ describe('PublicService', () => {
           type: 'membership',
           opensAt: new Date(Date.now() - 86400000),
           closesAt: new Date(Date.now() + 86400000),
-          isOpen: true,
+          isOpen: true, upi:'test@bank',plans:[{years:1,paise:10000}],finishPending:true,
         }),
       },
     };

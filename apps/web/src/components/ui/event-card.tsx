@@ -1,3 +1,4 @@
+import {Artwork} from '../events/artwork';
 import type { PublicEventSummary } from '@csi/shared';
 import { Calendar, CalendarPlus, MapPin, Users } from 'lucide-react';
 import { registrationAvailable } from '@/lib/event-navigation';
@@ -25,6 +26,7 @@ export function EventCard({ event, featured, heading: Heading = 'h2' }: EventCar
         </span>
         <Badge variant={!open ? 'default' : event.is_full ? 'accent' : 'success'}>{status}</Badge>
       </div>
+      <Artwork url={event.poster_url} title={event.title}/>
       <div className="space-y-2">
         <Heading className="font-display text-xl font-bold tracking-tight">{event.title}</Heading>
         {!featured && <p className="line-clamp-3 text-sm leading-relaxed text-text-muted">{event.description}</p>}
@@ -39,13 +41,13 @@ export function EventCard({ event, featured, heading: Heading = 'h2' }: EventCar
         </div>}
         <div className="flex items-center gap-2">
           <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {open && !event.is_full ? `${event.remaining_capacity} of ${event.capacity} seats left` : `Capacity: ${event.capacity}`}
+          {!event.external && open && !event.is_full ? `${event.remaining_capacity} of ${event.capacity} seats left` : `Capacity: ${event.capacity}`}
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
         <ButtonLink href={`/events/${event.slug}`} size="sm" aria-label={`${action} — ${event.title}`}>{action}</ButtonLink>
         <a href={`/api/events/${event.id}/ics`} download={`${event.slug}.ics`}
-          aria-label={`Add ${event.title} to calendar`} className="flex items-center gap-1.5 py-2 text-xs font-semibold text-primary hover:underline">
+          aria-label={`Add to calendar — ${event.title}`} className="flex min-h-11 items-center gap-1.5 py-2 text-sm font-semibold text-primary hover:underline">
           <CalendarPlus aria-hidden="true" className="h-4 w-4" />Add to calendar
         </a>
       </div>

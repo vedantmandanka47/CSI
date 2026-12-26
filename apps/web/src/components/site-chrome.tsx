@@ -1,5 +1,6 @@
 'use client';
 
+import {DriveProvider} from './landing/drive-status';
 import React from 'react';
 import { usePathname } from 'next/navigation';
 import { Navbar } from '@/components/navbar';
@@ -14,7 +15,10 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   );
 
   // Keep streamed route content isolated from hydration of the shared chrome.
-  const content = <React.Suspense fallback={null}>{children}</React.Suspense>;
+  // Resolve event visibility before flushing the shell so notFound() can set HTTP 404.
+  const content = pathname.startsWith('/events/')
+    ? children
+    : <React.Suspense fallback={null}>{children}</React.Suspense>;
 
   const skipLink = (
     <a
@@ -35,13 +39,13 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <DriveProvider><div className="flex min-h-screen flex-col">
       {skipLink}
       <Navbar />
       <main id="main-content" tabIndex={-1} className="min-h-[calc(100svh-4rem)] min-w-0 flex-1 scroll-mt-20">
         {content}
       </main>
       <Footer />
-    </div>
+    </div></DriveProvider>
   );
 }

@@ -58,7 +58,6 @@ export class UsersController {
   ) {
     const isSelf = currentUser.id === id;
     const hasRosterManage =
-      currentUser.roles?.includes('admin') ||
       currentUser.roles?.includes('president') ||
       currentUser.permissions?.includes(PermissionCode.ROSTER_MANAGE);
 

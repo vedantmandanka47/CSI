@@ -80,6 +80,10 @@ export class RetentionService {
 
     const eventIds = concludedEvents.map((e) => e.id);
 
+    await this.prisma.attendanceRoster.updateMany({
+      where: { eventId: { in: eventIds }, NOT: { identities: { equals: [] } } },
+      data: { identities: [], revision: { increment: 1 } },
+    });
     const guestRecords = await this.prisma.eventGuest.findMany({
       where: {
         eventId: { in: eventIds },
@@ -88,12 +92,16 @@ export class RetentionService {
       select: { id: true },
     });
 
+    await this.prisma.award.deleteMany({ where: { guest: true, eventId: { in: eventIds } } });
     let anonymizedCount = 0;
     for (const guest of guestRecords) {
       await this.prisma.eventGuest.update({
         where: { id: guest.id },
         data: {
           name: 'Anonymized Guest',
+          passHash: null,
+          passIssued: null,
+          passExpires: null,
           email: `anonymized-${guest.id}@anonymized.local`,
           college: 'Anonymized',
           phone: '0000000000',
@@ -110,15 +118,19 @@ export class RetentionService {
   /**
    * Executes full retention lifecycle purge and logs immutable audit trail.
    */
-  async runRetentionPurge(actorId?: string, guestRetentionDays: number = 90): Promise<RetentionPurgeSummary> {
+  async runRetentionPurge(
+    actorId?: string,
+    guestRetentionDays: number = 90,
+  ): Promise<RetentionPurgeSummary> {
     const now = new Date();
 
-    const [sessionsPurged, tokensPurged, idempotencyKeysPurged, guestsAnonymized] = await Promise.all([
-      this.purgeExpiredSessions(),
-      this.purgeExpiredTokens(),
-      this.purgeExpiredIdempotencyKeys(),
-      this.anonymizeConcludedEventGuests(guestRetentionDays),
-    ]);
+    const [sessionsPurged, tokensPurged, idempotencyKeysPurged, guestsAnonymized] =
+      await Promise.all([
+        this.purgeExpiredSessions(),
+        this.purgeExpiredTokens(),
+        this.purgeExpiredIdempotencyKeys(),
+        this.anonymizeConcludedEventGuests(guestRetentionDays),
+      ]);
 
     const summary: RetentionPurgeSummary = {
       sessionsPurged,

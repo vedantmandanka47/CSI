@@ -1,8 +1,11 @@
+import { OfficialContact } from '@/components/official-contact';
+import {useDriveOpen} from '@/components/landing/drive-status';
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 
 export function Footer() {
+  const driveOpen=useDriveOpen();
   const currentYear = new Date().getFullYear();
 
   return (
@@ -25,41 +28,41 @@ export function Footer() {
                 <span className="font-display text-base font-bold text-text">
                   CSI GCET Student Branch
                 </span>
-                <span className="text-xs text-text-muted">
+                <span className="text-sm text-text-muted">
                   Computer Society of India Region III
                 </span>
               </div>
             </div>
-            <p className="max-w-md text-xs leading-relaxed text-text-muted">
+            <p className="max-w-md text-sm leading-relaxed text-text-muted">
               Computer Society of India Student Branch at G H Patel College of Engineering &amp;
               Technology, Vallabh Vidyanagar.
             </p>
-            <div className="text-xs text-text-muted">
+            <div className="text-sm text-text-muted">
               Charutar Vidyamandal (CVM) Educational Hub
             </div>
           </div>
 
           {/* Core Navigation */}
           <div>
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-text">Navigation</h2>
-            <ul className="mt-3 space-y-2 text-xs">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-text">Navigation</h2>
+            <ul className="mt-3 text-sm">
               <li>
-                <Link href="/" className="text-text-muted transition-colors hover:text-text">
+                <Link href="/" className="inline-flex min-h-11 items-center text-text-muted transition-colors hover:text-text">
                   Home
                 </Link>
               </li>
               <li>
-                <Link href="/events" className="text-text-muted transition-colors hover:text-text">
+                <Link href="/events" className="inline-flex min-h-11 items-center text-text-muted transition-colors hover:text-text">
                   Events &amp; Workshops
                 </Link>
               </li>
               <li>
-                <Link href="/team" className="text-text-muted transition-colors hover:text-text">
+                <Link href="/team" className="inline-flex min-h-11 items-center text-text-muted transition-colors hover:text-text">
                   Committees &amp; Team
                 </Link>
               </li>
               <li>
-                <Link href="/about" className="text-text-muted transition-colors hover:text-text">
+                <Link href="/about" className="inline-flex min-h-11 items-center text-text-muted transition-colors hover:text-text">
                   About CSI GCET
                 </Link>
               </li>
@@ -68,25 +71,25 @@ export function Footer() {
 
           {/* Membership Portal */}
           <div>
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-text">Membership</h2>
-            <ul className="mt-3 space-y-2 text-xs">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-text">Membership</h2>
+            <ul className="mt-3 text-sm">
               <li>
-                <Link href="/register" className="text-text-muted transition-colors hover:text-text">
+                {driveOpen&&(<Link href="/register" className="inline-flex min-h-11 items-center text-text-muted transition-colors hover:text-text">
                   Join the Branch
-                </Link>
+                </Link>)}
               </li>
               <li>
-                <Link href="/login" className="text-text-muted transition-colors hover:text-text">
+                <Link href="/login" className="inline-flex min-h-11 items-center text-text-muted transition-colors hover:text-text">
                   Sign In
                 </Link>
               </li>
               <li>
-                <Link href="/verify-email" className="text-text-muted transition-colors hover:text-text">
+                <Link href="/verify-email" className="inline-flex min-h-11 items-center text-text-muted transition-colors hover:text-text">
                   Email Verification
                 </Link>
               </li>
               <li>
-                <Link href="/forgot-password" className="text-text-muted transition-colors hover:text-text">
+                <Link href="/forgot-password" className="inline-flex min-h-11 items-center text-text-muted transition-colors hover:text-text">
                   Password Recovery
                 </Link>
               </li>
@@ -95,15 +98,16 @@ export function Footer() {
 
           {/* Platform & Governance */}
           <div>
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-text">Governance</h2>
-            <ul className="mt-3 space-y-2 text-xs">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-text">Governance</h2>
+            <ul className="mt-3 text-sm">
+              <OfficialContact subject="CSI GCET enquiry" footer />
               <li>
-                <Link href="/privacy" className="text-text-muted transition-colors hover:text-text">
+                <Link href="/privacy" className="inline-flex min-h-11 items-center text-text-muted transition-colors hover:text-text">
                   Data Protection &amp; Privacy
                 </Link>
               </li>
               <li>
-                <Link href="/terms" className="text-text-muted transition-colors hover:text-text">
+                <Link href="/terms" className="inline-flex min-h-11 items-center text-text-muted transition-colors hover:text-text">
                   Terms of Use
                 </Link>
               </li>
@@ -112,7 +116,7 @@ export function Footer() {
                   href="https://gcet.ac.in"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-text-muted transition-colors hover:text-text"
+                  className="inline-flex min-h-11 items-center text-text-muted transition-colors hover:text-text"
                 >
                   GCET Official Website
                 </a>
@@ -121,7 +125,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-border pt-6 text-xs text-text-muted sm:flex-row">
+        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-border pt-6 text-sm text-text-muted sm:flex-row">
           <p>&copy; {currentYear} Computer Society of India &mdash; GCET Student Branch. All rights reserved.</p>
           <p>Operated by CSI Student Branch under GCET Faculty Guidance</p>
         </div>

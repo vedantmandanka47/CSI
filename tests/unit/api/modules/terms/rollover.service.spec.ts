@@ -1,3 +1,4 @@
+jest.mock('../../../../../apps/api/src/modules/terms/handover.js',()=>({closeYear:jest.fn().mockResolvedValue([])}));
 import { Test, TestingModule } from '@nestjs/testing';
 import { RolloverService } from '../../../../../apps/api/src/modules/terms/rollover.service.js';
 import { PrismaService } from '../../../../../apps/api/src/infra/prisma/prisma.service.js';
@@ -85,6 +86,7 @@ describe('RolloverService', () => {
         updateMany: jest.fn(),
       },
       roleAssignment: {
+        findFirst: jest.fn().mockResolvedValue({id:"president"}),
         findMany: jest.fn().mockResolvedValue([]),
         updateMany: jest.fn().mockResolvedValue({ count: 4 }),
         create: jest.fn().mockResolvedValue({ id: 'new-ra-1' }),
@@ -292,15 +294,15 @@ describe('RolloverService', () => {
 
       expect(preview.canExecute).toBe(false);
       expect(preview.blockingReasons).toContain(
-        'Privilege escalation blocked: only administrators can appoint the ADMIN role',
+        'Use presidential handover. Standalone Admin appointments are retired.',
       );
       expect(preview.incomingAppointmentsValidation[0]?.isValid).toBe(false);
       expect(preview.incomingAppointmentsValidation[0]?.error).toBe(
-        'Privilege escalation blocked: only administrators can appoint the ADMIN role',
+        'Use presidential handover. Standalone Admin appointments are retired.',
       );
     });
 
-    it('allows admin caller to appoint ADMIN role during preview', async () => {
+    it('blocks even legacy administrators from appointing ADMIN during preview', async () => {
       prisma.academicTerm.findUnique.mockImplementation(
         ({ where }: { where: { id: string } }) => {
           if (where.id === mockToTerm.id) return Promise.resolve(mockToTerm);
@@ -345,9 +347,9 @@ describe('RolloverService', () => {
         adminCaller,
       );
 
-      expect(preview.canExecute).toBe(true);
-      expect(preview.blockingReasons).toHaveLength(0);
-      expect(preview.incomingAppointmentsValidation[0]?.isValid).toBe(true);
+      expect(preview.canExecute).toBe(false);
+      expect(preview.blockingReasons).toHaveLength(2);
+      expect(preview.incomingAppointmentsValidation[0]?.isValid).toBe(false);
     });
   });
 
@@ -465,7 +467,7 @@ describe('RolloverService', () => {
         if (where.id === studentId) {
           return Promise.resolve({
             id: studentId,
-            name: 'Incoming President',
+            name: 'Incoming Vice President',
             status: UserStatus.ACTIVE,
           });
         }
@@ -473,8 +475,8 @@ describe('RolloverService', () => {
       });
       prisma.role.findUnique.mockResolvedValue({
         id: 'role-pres-id',
-        code: RoleCode.PRESIDENT,
-        name: 'President',
+        code: RoleCode.VP,
+        name: 'Vice President',
       });
       prisma.roleAssignment.findMany.mockResolvedValueOnce([{ id: 'ra-outgoing-1' }]);
 
@@ -489,7 +491,7 @@ describe('RolloverService', () => {
         incomingAppointments: [
           {
             userId: studentId,
-            roleCode: RoleCode.PRESIDENT,
+            roleCode: RoleCode.VP,
           },
         ],
       });

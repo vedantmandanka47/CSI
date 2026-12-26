@@ -1,10 +1,16 @@
+import { AuthorityService } from '../../apps/api/src/modules/admin/authority.service.js';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import cookieParser from 'cookie-parser';
 import { AppModule } from '../../apps/api/src/app.module.js';
 import { PrismaService } from '../../apps/api/src/infra/prisma/prisma.service.js';
-import { hashPassword, generateSecureToken, hashToken, signCsrfToken } from '../../apps/api/src/common/crypto/tokens.js';
+import {
+  hashPassword,
+  generateSecureToken,
+  hashToken,
+  signCsrfToken,
+} from '../../apps/api/src/common/crypto/tokens.js';
 import { env } from '../../apps/api/src/config/env.js';
 import { assertStrictTestDatabase } from '../../apps/api/src/common/guards/test-db-guard.js';
 import { RoleCode, UserStatus, RegistrationStatus, ErrorCode } from '@csi/shared';
@@ -72,10 +78,10 @@ describe('RBAC & Audit Trail Subsystem (E2E) (ARCH-05, ARCH-06, SEC-23)', () => 
     memberRoleId = memberRole.id;
 
     const adminRole = await prisma.role.upsert({
-      where: { code: RoleCode.ADMIN },
+      where: { code: RoleCode.PRESIDENT },
       update: {},
       create: {
-        code: RoleCode.ADMIN,
+        code: RoleCode.PRESIDENT,
         name: 'Admin',
         description: 'Administrator with full system privileges',
       },
@@ -133,6 +139,7 @@ describe('RBAC & Audit Trail Subsystem (E2E) (ARCH-05, ARCH-06, SEC-23)', () => 
     const adminToken = generateSecureToken();
     await prisma.session.create({
       data: {
+        secondFactorAt: new Date(),
         userId: adminUserId,
         tokenHash: hashToken(adminToken),
         expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
@@ -156,13 +163,17 @@ describe('RBAC & Audit Trail Subsystem (E2E) (ARCH-05, ARCH-06, SEC-23)', () => 
       });
 
       await expect(
-        prisma.$executeRawUnsafe(`UPDATE "audit_log" SET "action" = 'TAMPERED' WHERE "action" = 'E2E_IMMUTABILITY_TEST'`),
+        prisma.$executeRawUnsafe(
+          `UPDATE "audit_log" SET "action" = 'TAMPERED' WHERE "action" = 'E2E_IMMUTABILITY_TEST'`,
+        ),
       ).rejects.toThrow();
     });
 
     it('strictly forbids DELETE operations at Postgres trigger level (Error P0001)', async () => {
       await expect(
-        prisma.$executeRawUnsafe(`DELETE FROM "audit_log" WHERE "action" = 'E2E_IMMUTABILITY_TEST'`),
+        prisma.$executeRawUnsafe(
+          `DELETE FROM "audit_log" WHERE "action" = 'E2E_IMMUTABILITY_TEST'`,
+        ),
       ).rejects.toThrow();
     });
   });
@@ -196,28 +207,32 @@ describe('RBAC & Audit Trail Subsystem (E2E) (ARCH-05, ARCH-06, SEC-23)', () => 
   });
 
   describe('3. ARCH-06: Per-Request Role & Permission Resolution', () => {
-    it('immediately reflects database role escalation on next request without new login/token', async () => {
+    it('requires a second factor when a password-only session gains admin access', async () => {
       // Verify member currently gets 403
       await request(app.getHttpServer())
         .get('/api/audit-logs')
         .set('Cookie', [memberSessionCookie])
         .expect(403);
 
-      // Dynamically grant admin role in database
-      await prisma.roleAssignment.create({
+      const grant = await prisma.roleAssignment.create({
         data: {
           userId: memberUserId,
           roleId: adminRoleId,
         },
       });
 
-      // Request again using the EXACT SAME session cookie — must now succeed (200 OK)!
-      const res = await request(app.getHttpServer())
+      try {
+        await request(app.getHttpServer())
+          .get('/api/audit-logs')
+          .set('Cookie', [memberSessionCookie])
+          .expect(401);
+      } finally {
+        await prisma.roleAssignment.delete({ where: { id: grant.id } });
+      }
+      await request(app.getHttpServer())
         .get('/api/audit-logs')
         .set('Cookie', [memberSessionCookie])
-        .expect(200);
-
-      expect(res.body.data).toBeDefined();
+        .expect(403);
     });
   });
 
@@ -475,8 +490,12 @@ describe('RBAC & Audit Trail Subsystem (E2E) (ARCH-05, ARCH-06, SEC-23)', () => 
         expect(res.status).toBe(200);
       }
 
-      const registeredCount = results.filter((r) => r.body.data.status === RegistrationStatus.REGISTERED).length;
-      const waitlistedCount = results.filter((r) => r.body.data.status === RegistrationStatus.WAITLISTED).length;
+      const registeredCount = results.filter(
+        (r) => r.body.data.status === RegistrationStatus.REGISTERED,
+      ).length;
+      const waitlistedCount = results.filter(
+        (r) => r.body.data.status === RegistrationStatus.WAITLISTED,
+      ).length;
 
       // Exactly 2 of the 4 could be seated (since capacity = 3 and 1 seat was ATTENDED)
       expect(registeredCount).toBe(2);
@@ -797,6 +816,157 @@ describe('RBAC & Audit Trail Subsystem (E2E) (ARCH-05, ARCH-06, SEC-23)', () => 
     });
   });
 
+  it('previews scoped appointments, enforces live settings and transfers authority exclusively', async () => {
+    const server = app.getHttpServer();
+    const csrf = signCsrfToken(env.CSRF_SECRET);
+    const post = (cookie: string, path: string, body: object) =>
+      request(server)
+        .post('/api/admin/' + path)
+        .set('Cookie', [cookie, 'csi_csrf=' + csrf])
+        .set('X-CSRF-Token', csrf)
+        .send(body);
+    const settings = (cookie: string) =>
+      request(server).get('/api/admin/settings').set('Cookie', cookie);
+    const initial = (await settings(adminSessionCookie).expect(200)).body.version;
+    const role = async (code: string) =>
+      prisma.role.upsert({
+        where: { code },
+        create: { code, name: code, description: code },
+        update: {},
+      });
+    await Promise.all(['core', 'subcore', 'mentor', 'vp'].map(role));
+    const makeTeam = (code: string) =>
+      prisma.committee.upsert({
+        where: { code },
+        create: { code, name: code, description: code },
+        update: {},
+      });
+    const tech = await makeTeam('p2tech'),
+      design = await makeTeam('p2design');
+    const vp = await prisma.user.create({
+      data: {
+        name: 'VP',
+        email: 'vp-phase2@example.org',
+        status: 'active',
+        passwordHash: 'disabled',
+      },
+    });
+    await prisma.roleAssignment.create({ data: { userId: vp.id, roleId: (await role('vp')).id } });
+    const token = generateSecureToken();
+    await prisma.session.create({
+      data: {
+        userId: vp.id,
+        tokenHash: hashToken(token),
+        secondFactorAt: new Date(),
+        expiresAt: new Date(Date.now() + 3600000),
+      },
+    });
+    const vpCookie = 'csi_session=' + token;
+    for (const cookie of [vpCookie, memberSessionCookie]) {
+      await settings(cookie).expect(403);
+      await post(cookie, 'settings/preview', {}).expect(403);
+      await post(cookie, 'settings/apply', {}).expect(403);
+    }
+    const commit = async (version: number, changes: object[]) => {
+      const batch = { version, reason: 'Test rollout', changes };
+      const { body } = await post(adminSessionCookie, 'settings/preview', batch).expect(201);
+      expect(body.descriptions).toHaveLength(changes.length);
+      const save = () => post(adminSessionCookie, 'settings/apply', { batch, digest: body.digest });
+      const response = await save().expect(201);
+      await save().expect(409);
+      return response.body.version;
+    };
+    const start = new Date(Date.now() - 60000).toISOString(),
+      end = new Date(Date.now() + 86400000).toISOString();
+    const appointment = { kind: 'appoint', userId: memberUserId, start, end };
+    const first = await commit(initial, [
+      {
+        kind: 'work',
+        id: tech.id,
+        guides: false,
+        templates: true,
+        fileRequired: true,
+        reminders: false,
+        maxMB: 2,
+      },
+      { ...appointment, role: 'core', committeeId: tech.id },
+      { ...appointment, role: 'subcore', committeeId: design.id },
+    ]);
+    const library = '/api/workspaces/' + tech.code + '/library';
+    const saveWork = (data: object) =>
+      request(server)
+        .post(library)
+        .set('Cookie', [memberSessionCookie, 'csi_csrf=' + csrf])
+        .set('X-CSRF-Token', csrf)
+        .send(data);
+    const draft = { action: 'save', title: 'Report', section: 'General', body: 'Text only' };
+    await saveWork({ ...draft, kind: 'guide' }).expect(403);
+    const submission = await saveWork({ ...draft, kind: 'submission' }).expect(201);
+    await saveWork({ action: 'decide', id: submission.body.id, step: 'submit' }).expect(400);
+    const list = async () =>
+      (
+        await request(server)
+          .get('/api/me/workspaces')
+          .set('Cookie', memberSessionCookie)
+          .expect(200)
+      ).body.workspaces;
+    expect(await list()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ code: tech.code, userRole: 'core' }),
+        expect.objectContaining({ code: design.code, userRole: 'subcore' }),
+      ]),
+    );
+    const profile = (await settings(adminSessionCookie)).body.people.find(
+      (p: { id: string }) => p.id === memberUserId,
+    );
+    const id = profile.roleAssignments.find(
+      (a: { committeeId: string }) => a.committeeId === tech.id,
+    ).id;
+    const second = await commit(first, [
+      { kind: 'end', id },
+      { kind: 'rule', subject: memberUserId, permission: 'self.dashboard', value: 'deny' },
+      { kind: 'toggle', setting: 'hiddenCommittees', id: design.id, disabled: true },
+    ]);
+    expect(await list()).toHaveLength(0);
+    await request(server)
+      .get('/api/workspaces/P2DESIGN')
+      .set('Cookie', memberSessionCookie)
+      .expect(403);
+    await request(server).get('/api/me/dashboard').set('Cookie', memberSessionCookie).expect(403);
+    await commit(second, [{ kind: 'restore', version: first }]);
+    expect(await list()).toHaveLength(1);
+    const status = (id: string, next: string, reason: string) =>
+      request(server)
+        .patch('/api/users/' + id + '/status')
+        .set('Cookie', [adminSessionCookie, 'csi_csrf=' + csrf])
+        .set('X-CSRF-Token', csrf)
+        .send({ status: next, reason });
+    await status(adminUserId, 'inactive', 'Do not lock out President').expect(403);
+    await status(memberUserId, 'inactive', '').expect(400);
+    await status(memberUserId, 'inactive', 'Temporary suspension').expect(200);
+    await request(server).get('/api/auth/me').set('Cookie', memberSessionCookie).expect(401);
+    await status(memberUserId, 'active', 'Reviewed').expect(200);
+    await request(server).get('/api/auth/me').set('Cookie', memberSessionCookie).expect(401);
+    const transfer = { userId: memberUserId, end, reason: 'Annual appointment' };
+    await post(vpCookie, 'emergency-handover', { ...transfer, userId: vp.id }).expect(400);
+    await post(vpCookie, 'emergency-handover', transfer).expect(201);
+    await settings(adminSessionCookie).expect(401);
+    await settings(memberSessionCookie).expect(401);
+    await settings(vpCookie).expect(403);
+    const current = await prisma.roleAssignment.findMany({
+      where: { role: { code: 'president' }, termEnd: { gt: new Date() } },
+    });
+    expect(current.map((a) => a.userId)).toEqual([memberUserId]);
+    await prisma.roleAssignment.create({data:{userId:adminUserId,roleId:memberRoleId}});
+    await app.get(AuthorityService).transfer(memberUserId, {...transfer,userId:adminUserId}, false);
+    await settings(vpCookie).expect(401);
+    const mentors = await prisma.roleAssignment.findMany({
+      where:{role:{code:'mentor'},termEnd:{gt:new Date()}},
+    });
+    expect(mentors.map(m=>m.userId).sort()).toEqual([memberUserId,vp.id].sort());
+    expect(mentors.every(m=>m.termEnd?.getTime()===Date.parse(end))).toBe(true);
+  });
+
   afterAll(async () => {
     await prisma.termRollover.deleteMany();
     await prisma.termSnapshot.deleteMany();
@@ -823,4 +993,3 @@ describe('RBAC & Audit Trail Subsystem (E2E) (ARCH-05, ARCH-06, SEC-23)', () => 
     await app.close();
   });
 });
-

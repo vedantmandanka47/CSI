@@ -1,5 +1,6 @@
 'use client';
 
+import {useDriveOpen} from '@/components/landing/drive-status';
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -8,6 +9,7 @@ import { useAuth } from '@/components/auth-context';
 import { PermissionCode, RoleCode } from '@csi/shared';
 
 export function Navbar() {
+  const driveOpen=useDriveOpen();
   const pathname = usePathname();
   const { user, isAuthenticated, isLoading, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -25,13 +27,12 @@ export function Navbar() {
     return () => layout.removeEventListener('change', close);
   }, [isAuthenticated, mobileMenuOpen]);
 
-  const isAdmin = Boolean(user && user.roles.includes(RoleCode.ADMIN));
+  const isAdmin = Boolean(user && user.roles.includes(RoleCode.PRESIDENT));
 
   const isExecutive =
     user &&
     (user.roles.includes(RoleCode.PRESIDENT) ||
-      user.roles.includes(RoleCode.VP) ||
-      user.roles.includes(RoleCode.ADMIN));
+      user.roles.includes(RoleCode.VP));
 
   const isVolunteerOrExecutive =
     user &&
@@ -39,8 +40,7 @@ export function Navbar() {
       user.roles.includes(RoleCode.VP) ||
       user.roles.includes(RoleCode.CORE) ||
       user.roles.includes(RoleCode.SUBCORE) ||
-      user.roles.includes(RoleCode.COMMITTEE) ||
-      user.roles.includes(RoleCode.ADMIN));
+      user.roles.includes(RoleCode.COMMITTEE));
 
   // A new document is needed when crossing the scanner's camera policy boundary.
   const linkComponent = (href: string) =>
@@ -49,13 +49,15 @@ export function Navbar() {
   const navLinks = [
     { href: '/', label: 'Home' },
     { href: '/events', label: 'Events' },
-    ...(isAuthenticated ? [{ href: '/dashboard', label: 'Dashboard' }, { href: '/passport', label: 'Passport' }] : []),
+    ...(isAuthenticated ? [{ href: '/dashboard', label: 'Dashboard' }] : []),
+    ...(isAuthenticated && !user?.applicant && user?.permissions.includes(PermissionCode.SELF_DASHBOARD) ? [{ href: '/passport', label: 'Passport' }] : []),
     ...(isVolunteerOrExecutive ? [{ href: '/workspaces', label: 'Workspaces' }] : []),
     ...(user?.permissions.includes(PermissionCode.ATTENDANCE_TAKE) ? [{ href: '/scanner', label: 'Scanner' }] : []),
     ...(user?.permissions.includes(PermissionCode.VENUE_BOOK) ? [{ href: '/admin/venues', label: 'Venues' }] : []),
+    ...(isExecutive||user?.roles.includes(RoleCode.TREASURER)?[{href:'/admin/payments',label:'Payments'}]:[]),
     { href: '/team', label: 'Team' },
     { href: '/about', label: 'About' },
-    ...(isAdmin ? [{ href: '/health', label: 'Status' }] : []),
+    ...(isAdmin ? [{ href: '/admin/settings', label: 'Settings' }, { href: '/health', label: 'Status' }] : []),
   ];
 
   return (
@@ -133,15 +135,15 @@ export function Navbar() {
                 </Link>
               )}
               <Link
-                href="/id-card"
+                href={user.permissions.includes(PermissionCode.SELF_IDCARD) ? '/id-card' : '/account'}
                 className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary-hover transition-colors hover:bg-primary/20"
               >
-                <span>ID Card</span>
+                <span>{user.permissions.includes(PermissionCode.SELF_IDCARD) ? 'ID Card' : 'Account'}</span>
               </Link>
               <div className="hidden max-w-24 flex-col text-right 2xl:flex">
                 <span className="truncate text-xs font-semibold text-text" title={user.full_name}>{user.full_name}</span>
                 <span className="text-xs uppercase tracking-wider text-text-muted">
-                  {user.roles[0] ?? 'member'}
+                  {user.applicant ? 'applicant' : (user.roles[0] ?? 'member')}
                 </span>
               </div>
               <button
@@ -160,12 +162,12 @@ export function Navbar() {
               >
                 Sign in
               </Link>
-              <Link
+              {driveOpen&&(<Link
                 href="/register"
                 className="whitespace-nowrap rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-all hover:brightness-95 active:scale-[0.99] motion-reduce:transition-none"
               >
                 Join
-              </Link>
+              </Link>)}
             </div>
           )}
         </div>
@@ -229,11 +231,11 @@ export function Navbar() {
                     Signed in as <span className="font-medium text-text">{user.full_name}</span>
                   </div>
                   <Link
-                    href="/id-card"
+                    href={user.permissions.includes(PermissionCode.SELF_IDCARD) ? '/id-card' : '/account'}
                     onClick={() => setMobileMenuOpen(false)}
                     className="w-full rounded-md bg-primary/10 px-3 py-2 text-center text-sm font-semibold text-primary-hover hover:bg-primary/20"
                   >
-                    Digital ID Pass
+                    {user.permissions.includes(PermissionCode.SELF_IDCARD) ? 'Digital ID Pass' : 'Account'}
                   </Link>
                   {isExecutive && (
                     <Link
@@ -264,13 +266,13 @@ export function Navbar() {
                   >
                     Sign In
                   </Link>
-                  <Link
+                  {driveOpen&&(<Link
                     href="/register"
                     onClick={() => setMobileMenuOpen(false)}
                     className="w-full rounded-md bg-primary px-3 py-2 text-center text-sm font-medium text-primary-foreground hover:opacity-90"
                   >
                     Register
-                  </Link>
+                  </Link>)}
                 </div>
               )}
             </div>

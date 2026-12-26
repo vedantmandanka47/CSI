@@ -21,7 +21,7 @@ export class MaintenanceController {
    * Triggers automated DPDP data retention purge & guest anonymization job.
    * Purges expired sessions, expired verification tokens, and anonymizes concluded event guest records.
    */
-  @RequirePermission(PermissionCode.ROSTER_MANAGE)
+  @RequirePermission(PermissionCode.SETTINGS_EDIT)
   @Post('retention-purge')
   @HttpCode(HttpStatus.OK)
   async triggerRetentionPurge(

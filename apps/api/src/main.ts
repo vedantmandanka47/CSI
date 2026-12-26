@@ -2,7 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { Logger } from 'nestjs-pino';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
-import express from 'express';
+import {jsonBody,formBody} from './common/body-limits.js';
 import { AppModule } from './app.module.js';
 import { env } from './config/env.js';
 
@@ -31,8 +31,8 @@ async function bootstrap() {
 
   // Configure explicit JSON and URL-encoded body limits at the HTTP gateway layer
   // Mitigates collection explosion / memory exhaustion DoS (GHSA-mrhx-c7xc-m3w5 / B11 / TASK-010)
-  app.use(express.json({ limit: '15mb' }));
-  app.use(express.urlencoded({ extended: true, limit: '15mb' }));
+  app.use(jsonBody);
+  app.use(formBody);
 
   // ARCH-19: Exact trusted proxy hops
   const expressApp = app.getHttpAdapter().getInstance();
@@ -45,8 +45,9 @@ async function bootstrap() {
   app.enableShutdownHooks();
 
   const port = env.API_PORT;
-  await app.listen(port);
-  logger.log(`🚀 CSI GCET API service listening on port ${port} (env: ${env.NODE_ENV})`);
+  if (process.env.API_LOOPBACK_ONLY === 'true') await app.listen(port, '127.0.0.1');
+  else await app.listen(port);
+  logger.log(`CSI GCET API service listening on port ${port} (env: ${env.NODE_ENV})`);
 }
 
 bootstrap().catch((err) => {

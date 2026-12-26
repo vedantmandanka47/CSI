@@ -5,6 +5,11 @@
    ============================================================================ */
 
 :root {
+  --font-roboto-mono: 'Roboto Mono Variable';
+  --font-space-grotesk: 'Space Grotesk Variable';
+  --font-dm-sans: 'DM Sans Variable';
+
+  --color-app-theme: #102b53;
   /* Surface & Canvas (Permanent Light Theme — Soft Slate Canvas) */
   --color-bg: #eef2f7;
   --color-surface: #ffffff;

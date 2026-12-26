@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import nodemailer, { type Transporter, type SendMailOptions as NodemailerMailOptions } from 'nodemailer';
 import { env } from '../../config/env.js';
 
@@ -13,6 +13,8 @@ export interface SentEmailRecord {
 }
 
 export interface SendMailOptions {
+  archive?:Buffer;
+  certificate?:Buffer;
   to: string;
   subject: string;
   text: string;
@@ -52,8 +54,8 @@ export class EmailService {
             : undefined,
       });
       this.logger.log(`Initialized SMTP transport pointing to ${env.MAIL_HOST}:${env.MAIL_PORT}`);
-    } catch (err) {
-      this.logger.error(`Failed to initialize SMTP transporter: ${(err as Error).message}`);
+    } catch {
+      this.logger.error('Failed to initialize SMTP transport.');
     }
   }
 
@@ -88,7 +90,7 @@ export class EmailService {
     const text =
       `Hello ${name},\n\n` +
       `Thank you for registering with the CSI GCET Student Branch.\n\n` +
-      `Please verify your institutional email address by visiting the following link:\n` +
+      `Please verify your email address by visiting the following link:\n` +
       `${verifyUrl}\n\n` +
       `This verification link will expire in 24 hours.\n\n` +
       `If you did not request this registration, please disregard this email.\n\n` +
@@ -123,7 +125,7 @@ export class EmailService {
       <h2 style="font-size: 18px; margin-top: 0; color: #111827;">Verify Your Email Address</h2>
       <p style="font-size: 14px; line-height: 1.6; color: #374151;">Hello ${name.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')},</p>
       <p style="font-size: 14px; line-height: 1.6; color: #374151;">
-        Thank you for joining the Computer Society of India Student Branch at GCET. To activate your membership and access the platform, please verify your email address.
+        Thank you for joining the Computer Society of India Student Branch at GCET. Verify your email address to track your application. Membership requires separate approval.
       </p>
       <div class="button-container">
         <a href="${verifyUrl}" class="btn" target="_blank" rel="noopener noreferrer">Verify Email Address</a>
@@ -244,39 +246,31 @@ export class EmailService {
 
     if (env.NODE_ENV === 'test') {
       this.sentEmails.push(record);
-      this.logger.debug(`[TEST] Captured outbound email to ${options.to} ('${options.subject}')`);
+      this.logger.debug('[TEST] Captured outbound email.');
       return true;
     }
 
     if (!this.transporter) {
-      this.logger.warn(
-        `Email transport not configured. Mocked delivery to ${options.to}: ${options.subject}`,
-      );
+      this.logger.warn('Email transport is unavailable.');
       return false;
     }
 
     try {
       await this.sendWithRetry({
+        ...(options.certificate?{attachments:[{filename:'CSI-certificate.pdf',content:options.certificate,contentType:'application/pdf'}]}:{}),
+        ...(options.archive?{attachments:[{filename:'CSI-records.zip',content:options.archive,contentType:'application/zip'}]}:{}),
         from: env.MAIL_FROM,
         to: options.to,
         subject: options.subject,
         text: options.text,
         html: options.html,
       });
-      this.logger.log(`Successfully dispatched email to ${options.to} ('${options.subject}')`);
+      this.logger.log('Email dispatched.');
       return true;
-    } catch (err) {
-      if (env.NODE_ENV === 'development') {
-        this.logger.warn(
-          `[DEV] SMTP delivery failed to ${options.to} (${(err as Error).message}). Continuing in dev mode.`,
-        );
-        return false;
-      }
-      this.logger.error(
-        `Failed to deliver email to ${options.to}: ${(err as Error).message}`,
-        (err as Error).stack,
-      );
-      throw err;
+    } catch {
+      this.logger.error('Email delivery failed after retries.');
+      if (env.NODE_ENV === 'development') return false;
+      throw new ServiceUnavailableException('Email delivery unavailable. Please try again later.');
     }
   }
 

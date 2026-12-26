@@ -32,6 +32,15 @@ test('committee member reaches the assigned workspace but cannot manage membersh
   await page.goto('/workspaces');
   await expect(page).toHaveURL(/\/workspaces\/tech$/);
   await expect(page.getByRole('heading', { name: 'Technology' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tasks', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'New task' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Guides' }).click();
+  await expect(page.getByLabel('Search guides')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New guide' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Submissions' }).click();
+  await page.getByRole('button', { name: 'New submission' }).click();
+  await page.getByLabel('Markdown', { exact: true }).fill('## Committee draft');
+  await expect(page.getByRole('heading', { name: 'Committee draft' })).toBeVisible();
   await page.getByRole('button', { name: 'Operations' }).click();
   await expect(page.getByRole('heading', { name: 'Your permissions' })).toBeVisible();
   await expect(page.locator('main a[href="/admin/members"]')).toHaveCount(0);
@@ -39,11 +48,11 @@ test('committee member reaches the assigned workspace but cannot manage membersh
   await expect(page.getByRole('main').getByRole('alert')).toContainText('You do not have access');
 });
 
-test('admin reviews a pending application in a keyboard dismissible dialog', async ({
+test('President reviews a pending application in a keyboard dismissible dialog', async ({
   page,
   api,
 }) => {
-  api.role = 'admin';
+  api.role = 'president';
   await page.setViewportSize({ width: 360, height: 760 });
   await page.goto('/admin/members');
   const approve = page.getByRole('button', { name: 'Approve', exact: true });
@@ -66,6 +75,10 @@ test('mobile menu restores focus and skip link bypasses the header', async ({ pa
   await expect(page.getByText('Skip to main content')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Signed certificate PDF')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Verify PDF' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByLabel('Verification code')).toBeFocused();
   await menu.press('Enter');
@@ -91,3 +104,25 @@ for (const width of [360, 1440]) {
     });
   });
 }
+
+test('only the President loads settings and previews a change before applying it', async ({
+  page,
+  api,
+}) => {
+  api.role = 'vp';
+  await page.goto('/admin/settings');
+  await expect(page.getByText('You do not have access to this page.')).toBeVisible();
+  expect(api.calls).not.toContain('GET /admin/settings');
+  api.role = 'president';
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.reload();
+  await page.getByRole('button', { name: 'Committees', exact: true }).click();
+  await page.getByLabel('Workspace', { exact: true }).selectOption({ label: 'Technology' });
+  await page.getByLabel('Reason for change').fill('Pause submissions');
+  await page.getByRole('button', { name: 'Disable', exact: true }).first().click();
+  await expect(page.getByText('Technology · uploads disabled')).toBeVisible();
+  expect(api.calls).not.toContain('POST /admin/settings/apply');
+  await page.getByRole('button', { name: 'Apply changes' }).click();
+  await expect(page.getByText('Revision 1', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});

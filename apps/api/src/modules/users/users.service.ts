@@ -1,17 +1,16 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { resolveAuthorizedPhotoUrl } from '../../common/utils/photo-consent.util.js';
 import {
   buildActiveRoleAssignmentWhere,
   extractActiveRoleCodes,
 } from '../../common/utils/role-tenure.util.js';
-import {
-  UserQuery,
-  UserSummary,
-  UserDetail,
-  UserStatus,
-  PaginationMeta,
-} from '@csi/shared';
+import { UserQuery, UserSummary, UserDetail, UserStatus, PaginationMeta } from '@csi/shared';
 import { Prisma } from '@prisma/client';
 
 @Injectable()
@@ -190,7 +189,10 @@ export class UsersService {
       phone: updated.phone,
       branch: updated.branch,
       year: updated.year,
-      photo: resolveAuthorizedPhotoUrl({ photo: updated.photo, photoConsent: updated.photoConsent }),
+      photo: resolveAuthorizedPhotoUrl({
+        photo: updated.photo,
+        photoConsent: updated.photoConsent,
+      }),
       photo_consent: updated.photoConsent,
       status: updated.status as UserStatus,
       created_at: updated.createdAt.toISOString(),
@@ -215,15 +217,31 @@ export class UsersService {
     actorId?: string,
     reason?: string,
   ): Promise<UserSummary> {
-    const existing = await this.prisma.user.findUnique({
-      where: { id },
-    });
-
-    if (!existing) {
-      throw new NotFoundException(`User with id '${id}' not found`);
-    }
-
     const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(74281903)`;
+      const existing = await tx.user.findUnique({
+        where: { id },
+        include: { roleAssignments: { include: { role: true } } },
+      });
+
+      if (!existing) {
+        throw new NotFoundException(`User with id '${id}' not found`);
+      }
+
+      if (!reason?.trim() || reason.length > 255)
+        throw new BadRequestException('Provide a reason of up to 255 characters.');
+      if (
+        id === actorId ||
+        existing.applicant ||
+        existing.status === 'pending' ||
+        status === 'pending' ||
+        existing.roleAssignments.some(
+          (a) => a.role.code === 'president' && (!a.termEnd || a.termEnd > new Date()),
+        )
+      ) {
+        throw new ForbiddenException('Cannot change this account through suspension controls.');
+      }
+
       const user = await tx.user.update({
         where: { id },
         data: { status },
@@ -265,11 +283,13 @@ export class UsersService {
       phone: updated.phone,
       branch: updated.branch,
       year: updated.year,
-      photo: resolveAuthorizedPhotoUrl({ photo: updated.photo, photoConsent: updated.photoConsent }),
+      photo: resolveAuthorizedPhotoUrl({
+        photo: updated.photo,
+        photoConsent: updated.photoConsent,
+      }),
       photo_consent: updated.photoConsent,
       status: updated.status as UserStatus,
       created_at: updated.createdAt.toISOString(),
     };
   }
 }
-

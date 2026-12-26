@@ -13,12 +13,28 @@ The web platform for the **Computer Society of India Student Branch** at G H Pat
 | --- | --- | --- |
 | Visitors | Browse events, register as a guest, verify a certificate or activity passport | `/events`, `/verify` |
 | Students and members | Create an account, verify email, manage registrations and waitlists, display a rotating QR pass, export an activity passport | `/register`, `/dashboard`, `/id-card`, `/passport` |
-| Volunteers and committees | Record attendance, sync queued check-ins, assign tasks, run checklists and review files | `/scanner`, `/workspaces` |
-| Branch administrators | Review applications, schedule recruitment, reserve venues, manage attendance and roll over academic terms | `/admin/members`, `/admin/drives`, `/admin/venues`, `/admin/attendance`, `/admin/terms` |
+| Volunteers and committees | Record attendance, sync queued check-ins, track tasks, run checklists and submit [committee work](docs/V1_COMMITTEE.md) | `/scanner`, `/workspaces` |
+| Branch administrators | Assign tasks, review applications, schedule recruitment, reserve venues, manage attendance and roll over academic terms | `/admin/members`, `/admin/drives`, `/admin/venues`, `/admin/attendance`, `/admin/terms` |
 
 The API checks permissions and committee tenure. Available actions depend on the signed-in user's assignments.
 
+### Branch finances
+
+Open [Branch finances](docs/V1_FINANCE.md) from the dashboard for event budgets, sponsor commitments, receipt review, adjustments and annual statements. The membership payments page shows fee totals. The finance page shows what the branch can spend.
+
 ### Event calendar
+
+Members can review verified events and announced skills on their dashboard. The same history appears in the expiry ZIP. See [reports and corrections](docs/V1_ATTENDANCE.md#personal-reports-and-corrections).
+
+Use [Certificate tasks](docs/V1_CERTIFICATES.md) to review externally designed PDFs, deliver signed copies and manage replacements. Members download their PDFs from the dashboard. Anyone can check an original file at `/verify`. Deployment requires OpenSSL and a configured CSI signer.
+
+Open [Annual handover](docs/V1_HANDOVER.md) at `/admin/handover` to choose unfinished events, reconcile funds and download records before the President closes the term.
+
+Open [Event documents](docs/V1_COMMITTEE.md#event-documents-and-media) at `/documents` for approved files shared with your role. Motion photos, reels and videos expire within seven days of upload. Download archival copies before the displayed deadline.
+
+Open [Attendance](docs/V1_ATTENDANCE.md) at `/admin/attendance` to preview registration lists, run sessions, review check-ins or download approved columns. Guests can request a temporary QR on the public event page.
+
+Use [Event planning](docs/V1_EVENTS.md) from the dashboard to propose events, review recurring dates and publish confirmed bookings. Registration for new events happens on the organizer’s external site.
 
 ![Desktop event calendar showing search, category filters and a workshop registration card](tests/browser/references/calendar-1440.png)
 
@@ -111,7 +127,7 @@ npm run test:browser
 
 Playwright builds the frontend and starts local servers on ports 34781 and 34782. Each test gets an isolated browser session with synthetic API responses. See the [browser test guide](tests/browser/README.md) for focused runs, failure traces and screenshot review.
 
-Run `npm run test:browser:live` only with a disposable, seeded test database and an open membership drive. This suite creates test accounts against the running API.
+Run `npm run build` with `API_INTERNAL_URL=http://127.0.0.1:4000`, then `npm run test:browser:live`. The [Version 1 release rehearsal](docs/V1_RELEASE.md) starts isolated PostgreSQL, SMTP, API and web processes. It requires PostgreSQL server tools, Chromium and free local ports 4000 and 34781.
 
 ### API integration tests
 
@@ -124,6 +140,8 @@ npm run test:e2e --prefix apps/api
 ```
 
 ## Release checks
+
+For Version 1 Beta, review the [pre-deployment audit](docs/PREDEPLOY_REPORT.md) and complete the [owner checklist](docs/OWNER_CHECKLIST.md) before opening recruitment.
 
 Verify the public HTTPS origin and email delivery, confirm the branch's Terms and Privacy wording, and test camera scanning and native sharing on physical devices. The [design system](DESIGN.md) documents the WCAG 2.2 AA target and responsive behavior.
 

@@ -22,7 +22,7 @@ import { Rollover } from '@/components/rollover';
 
 export default function TermsPage() {
   return (
-    <OperationsPage title="Academic terms" permission={PermissionCode.ROSTER_MANAGE}>
+    <OperationsPage title="Academic terms" permission={PermissionCode.SETTINGS_EDIT}>
       <Terms />
     </OperationsPage>
   );

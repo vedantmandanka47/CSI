@@ -113,7 +113,7 @@ All colors MUST be referenced via CSS variables in `apps/web/src/styles/tokens.c
 
 ## Typography
 
-- Use Space Grotesk for headings, DM Sans for body copy and Roboto Mono for codes, identifiers and short technical labels. Load the Latin fonts with `next/font` and `display: swap`.
+- Use Space Grotesk for headings, DM Sans for body copy and Roboto Mono for codes, identifiers and short technical labels. Import the pinned Fontsource variable packages in the root layout. Their CSS uses `font-display: swap` and bundles the font files with the site.
 - The home headline scales from 36px to 60px. Shared page titles scale from 30px to 36px. Body copy defaults to 16px with 1.6 line height. Keep readable labels at 12px or larger.
 - Allow headings, action groups and long identifiers to wrap. Avoid fixed heights on text containers.
 

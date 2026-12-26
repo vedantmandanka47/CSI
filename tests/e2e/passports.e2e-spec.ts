@@ -68,13 +68,13 @@ describe('Student Activity Passport & Extracurricular Dossier (E2E) (M14)', () =
       data: [
         { code: RoleCode.MEMBER, name: 'Student Member', description: 'General Member' },
         { code: RoleCode.CORE, name: 'Core Committee', description: 'Core Member' },
-        { code: RoleCode.ADMIN, name: 'Administrator', description: 'Full Admin' },
+        { code: RoleCode.PRESIDENT, name: 'Administrator', description: 'Full Admin' },
       ],
       skipDuplicates: true,
     });
     const memberRole = await prisma.role.findUniqueOrThrow({ where: { code: RoleCode.MEMBER } });
     const coreRole = await prisma.role.findUniqueOrThrow({ where: { code: RoleCode.CORE } });
-    const adminRole = await prisma.role.findUniqueOrThrow({ where: { code: RoleCode.ADMIN } });
+    const adminRole = await prisma.role.findUniqueOrThrow({ where: { code: RoleCode.PRESIDENT } });
 
     // 2. Create Technical Committee
     const techCommittee = await prisma.committee.create({
@@ -180,6 +180,7 @@ describe('Student Activity Passport & Extracurricular Dossier (E2E) (M14)', () =
     const tokenAdmin = generateSecureToken();
     await prisma.session.create({
       data: {
+        secondFactorAt: new Date(),
         userId: adminUser.id,
         tokenHash: hashToken(tokenAdmin),
         expiresAt: new Date(Date.now() + 86400000),

@@ -63,6 +63,7 @@ export class PassportAggregationService {
             category: true,
             startsAt: true,
             endsAt: true,
+            skills: true,
           },
         },
         session: {
@@ -278,7 +279,7 @@ export class PassportAggregationService {
         title: rec.event.title,
         category: cat,
         date: rec.event.startsAt.toISOString().split('T')[0] ?? '',
-        details: `Verified check-in via ${rec.method.replace('_', ' ')} (${rec.session.name})`,
+        details: `Verified check-in via ${rec.method.replace('_', ' ')} (${rec.session.name})` + (rec.event.skills?.length ? ` · Skills covered by the event · ${rec.event.skills.join(', ')}` : ''),
         verificationStatus: 'verified',
         verifiedAt: rec.verifiedAt.toISOString(),
       });

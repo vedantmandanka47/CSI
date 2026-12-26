@@ -22,6 +22,7 @@ export type TaskPriority = (typeof TaskPriority)[keyof typeof TaskPriority];
 export const ALL_TASK_PRIORITIES = Object.values(TaskPriority) as [string, ...string[]];
 
 export const CreateTaskSchema = z.object({
+  official: z.boolean().optional(),
   title: z
     .string()
     .trim()
@@ -61,6 +62,7 @@ export const TaskUserSummarySchema = z.object({
 });
 
 export const TaskResponseSchema = z.object({
+  official: z.boolean().optional(),
   id: z.string().uuid(),
   committeeId: z.string().uuid(),
   committeeCode: z.string().optional(),

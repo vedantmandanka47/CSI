@@ -10,7 +10,7 @@ Group=csi
 WorkingDirectory=/opt/csi-gcet-sb
 Environment=NODE_ENV=production
 EnvironmentFile=/etc/csi-gcet/web.env
-ExecStart=/usr/bin/npm run start --workspace=apps/web
+ExecStart=/usr/bin/npm run start --workspace=apps/web -- --hostname 127.0.0.1
 Restart=on-failure
 RestartSec=5s
 TimeoutStopSec=30s

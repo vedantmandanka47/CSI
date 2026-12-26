@@ -16,30 +16,24 @@ export const PasswordSchema = z
   .regex(/[0-9]/, 'Password must contain at least one number')
   .regex(/[^A-Za-z0-9]/, 'Password must contain at least one special character');
 
-export const InstitutionalEmailSchema = EmailSchema.refine(
-  (email) => /^[a-zA-Z0-9._%+-]+@(gcet\.edu\.in|gcet\.ac\.in)$/i.test(email),
-  {
-    message: 'Registration requires a valid GCET institutional email address (@gcet.edu.in or @gcet.ac.in)',
-  },
-);
-
 export const EnrollmentNoSchema = z
   .string()
   .trim()
   .optional()
   .nullable()
   .transform((val) => (val === '' ? null : val))
-  .refine(
-    (val) => val === null || val === undefined || /^[0-9A-Za-z]{6,20}$/.test(val),
-    {
-      message: 'Enrollment number must be between 6 and 20 alphanumeric characters',
-    },
-  );
+  .refine((val) => val === null || val === undefined || /^[0-9A-Za-z]{6,20}$/.test(val), {
+    message: 'Enrollment number must be between 6 and 20 alphanumeric characters',
+  });
 
 export const SignupPayloadSchema = z.object({
-  email: InstitutionalEmailSchema,
+  email: EmailSchema,
   password: PasswordSchema,
-  full_name: z.string().min(2, 'Name must be at least 2 characters').max(100, 'Name cannot exceed 100 characters').trim(),
+  full_name: z
+    .string()
+    .min(2, 'Name must be at least 2 characters')
+    .max(100, 'Name cannot exceed 100 characters')
+    .trim(),
   enrollment_no: EnrollmentNoSchema.optional(),
   phone: z.string().trim().optional().nullable(),
 });
@@ -47,6 +41,10 @@ export const SignupPayloadSchema = z.object({
 export type SignupPayload = z.infer<typeof SignupPayloadSchema>;
 
 export const LoginPayloadSchema = z.object({
+  otp: z
+    .string()
+    .regex(/^\d{6}$/)
+    .optional(),
   email: EmailSchema,
   password: z.string().min(1, 'Password is required'),
 });
@@ -54,6 +52,7 @@ export const LoginPayloadSchema = z.object({
 export type LoginPayload = z.infer<typeof LoginPayloadSchema>;
 
 export const ForgotPasswordPayloadSchema = z.object({
+  use_backup: z.boolean().optional(),
   email: EmailSchema,
 });
 
@@ -73,6 +72,7 @@ export const VerifyEmailPayloadSchema = z.object({
 export type VerifyEmailPayload = z.infer<typeof VerifyEmailPayloadSchema>;
 
 export const CurrentUserSchema = z.object({
+  applicant: z.boolean().optional(),
   id: z.string().uuid(),
   email: z.string().email(),
   full_name: z.string(),

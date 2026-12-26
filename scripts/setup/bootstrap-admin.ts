@@ -25,7 +25,10 @@ dotenv.config({ path: apiEnvPath });
 export const ALLOWED_LOCAL_HOSTS = ['localhost', '127.0.0.1', '::1'];
 export const ALLOWED_BOOTSTRAP_DATABASES = ['csi_gcet_dev', 'csi_gcet_test'];
 
-export function isProductionFlagActive(args: string[], env: NodeJS.ProcessEnv = process.env): boolean {
+export function isProductionFlagActive(
+  args: string[],
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
   return (
     args.includes('--production') ||
     args.includes('--remote') ||
@@ -182,11 +185,11 @@ export async function main() {
 
     // 2. Fetch the admin role ID
     const adminRoleRes = await client.query<{ id: string }>(
-      `SELECT id FROM roles WHERE code = 'admin';`,
+      `SELECT id FROM roles WHERE code = 'president';`,
     );
 
     if (adminRoleRes.rows.length === 0) {
-      console.error('[FATAL] Admin role not found in roles table. Please run db:seed first.');
+      console.error('[FATAL] President role not found in roles table. Please run db:seed first.');
       try {
         await client.end();
       } catch {
@@ -264,9 +267,7 @@ export async function main() {
       }
 
       if (!password && !isAutoOtp) {
-        const chooseGenerated = (
-          await rl.question('Generate a secure one-time password? (Y/n): ')
-        )
+        const chooseGenerated = (await rl.question('Generate a secure one-time password? (Y/n): '))
           .trim()
           .toLowerCase();
 
@@ -293,8 +294,8 @@ export async function main() {
     if (isAutoOtp) {
       password = generateSecureOtp(20);
       console.log('\n================================================================');
-      console.log(` 🔑 ONE-TIME ADMINISTRATOR PASSWORD: ${password}`);
-      console.log(' ⚠️  STORE THIS SECURELY NOW. It will NEVER be shown again.');
+      console.log(` ONE-TIME ADMINISTRATOR PASSWORD: ${password}`);
+      console.log(' WARNING: STORE THIS SECURELY NOW. It will NEVER be shown again.');
       console.log('================================================================\n');
     } else if (password.length < 12) {
       console.error('[FATAL] Password must be at least 12 characters.');
@@ -313,6 +314,11 @@ export async function main() {
     // 6. Execute atomic user creation and role assignment inside transaction
     console.log('Creating administrator account in database...');
     await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock(74281903)');
+    const check = await client.query('SELECT 1 FROM role_assignments WHERE role_id=$1 LIMIT 1', [
+      adminRoleId,
+    ]);
+    if (check.rowCount) throw new Error('Presidency already initialized');
 
     try {
       // Insert user
@@ -330,11 +336,11 @@ export async function main() {
         throw new Error('Failed to retrieve newly created user ID.');
       }
 
-      // Assign admin role
+      // Assign the first presidency
       await client.query(
         `
-        INSERT INTO role_assignments (user_id, role_id, term_start)
-        VALUES ($1, $2, CURRENT_TIMESTAMP);
+        INSERT INTO role_assignments (user_id, role_id, term_start, term_end)
+        VALUES ($1, $2, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP + INTERVAL '1 year');
       `,
         [userId, adminRoleId],
       );
@@ -345,13 +351,13 @@ export async function main() {
         INSERT INTO audit_log (actor_id, action, target_type, target_id, after_json)
         VALUES ($1, 'USER_BOOTSTRAP_ADMIN', 'users', $1, $2);
       `,
-        [userId, JSON.stringify({ name, email: email.toLowerCase(), role: 'admin' })],
+        [userId, JSON.stringify({ name, email: email.toLowerCase(), role: 'president' })],
       );
 
       await client.query('COMMIT');
       console.log(`\n[SUCCESS] Administrator "${name}" (${email}) created successfully.`);
       console.log(`[VERIFIED] User ID: ${userId}`);
-      console.log('[VERIFIED] Role: admin (active assignment)');
+      console.log('[VERIFIED] Role: president (active assignment)');
       console.log('[VERIFIED] Audit log entry recorded in append-only ledger.');
     } catch (txErr) {
       await client.query('ROLLBACK');

@@ -2,7 +2,8 @@ import { Injectable, NestMiddleware, Logger } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { hashToken } from '../crypto/tokens.js';
-import { RoleCode, computeEffectivePermissions } from '@csi/shared';
+import { currentPolicy, needsSecondFactor } from '../utils/account-access.js';
+import { RoleCode, effectiveAccess } from '@csi/shared';
 import { resolveAuthorizedPhotoUrl } from '../utils/photo-consent.util.js';
 import {
   buildActiveRoleAssignmentWhere,
@@ -47,14 +48,46 @@ export class AuthMiddleware implements NestMiddleware {
         return next();
       }
 
-      const roles = extractActiveRoleCodes(user.roleAssignments, now, {
-        fallbackToMember: true,
-      }) as RoleCode[];
-      const permissions = Array.from(computeEffectivePermissions(roles));
+      const roles = user.applicant
+        ? []
+        : (extractActiveRoleCodes(
+            user.roleAssignments.filter(
+              (a) =>
+                a.role.code !== RoleCode.ADMIN &&
+                (!user.membershipExpiresAt ||
+                  user.membershipExpiresAt > now ||
+                  a.role.code === 'mentor'),
+            ),
+            now,
+            {
+              fallbackToMember: !user.membershipExpiresAt,
+            },
+          ) as RoleCode[]);
+      if (needsSecondFactor(roles) && !session.secondFactorAt) return next();
+      const policy = await currentPolicy(this.prisma);
+      if (user.membershipExpiresAt && user.membershipExpiresAt <= now && !roles.length)
+        Object.assign(req, { recoveryOnly: true });
+      const permissions =
+        user.membershipExpiresAt && !roles.length ? [] : effectiveAccess(roles, user.id, policy);
+      if (
+        !roles.includes(RoleCode.PRESIDENT) &&
+        (policy.hiddenCommittees.length || policy.uploadsOff.length)
+      ) {
+        const { hiddenCommittees, uploadsOff } = policy;
+        const teams = await this.prisma.committee.findMany({
+          where: { id: { in: [...hiddenCommittees, ...uploadsOff] } },
+          select: { code: true, id: true },
+        });
+        Object.assign(req, {
+          workspaceBlocks: teams.filter((t) => hiddenCommittees.includes(t.id)).map((t) => t.code),
+          uploadBlocks: teams.filter((t) => uploadsOff.includes(t.id)).map((t) => t.code),
+        });
+      }
 
       const reqWithAuth = req as Request & { user?: unknown; sessionId?: string };
       reqWithAuth.user = {
         id: user.id,
+        applicant: user.applicant,
         email: user.email,
         full_name: user.name,
         status: user.status,
@@ -73,9 +106,7 @@ export class AuthMiddleware implements NestMiddleware {
     } catch (err: unknown) {
       // AUD-SEC-04: Log diagnostic context without leaking sensitive credentials
       const reqId = (req.headers['x-request-id'] as string) || 'unknown';
-      this.logger.warn(
-        `[Request ${reqId}] Session retrieval exception: ${(err as Error).message}`,
-      );
+      this.logger.warn(`[Request ${reqId}] Session retrieval exception: ${(err as Error).message}`);
       // Leaves req.user undefined; handled fail-closed by DenyByDefaultGuard
     }
     next();

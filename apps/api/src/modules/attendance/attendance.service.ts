@@ -1,3 +1,5 @@
+import { AttendanceRules } from './attendance-rules.js';
+import { hashToken } from '../../common/crypto/tokens.js';
 import {
   Injectable,
   NotFoundException,
@@ -37,6 +39,7 @@ export class AttendanceService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly idCardService: IdCardService,
+    private readonly rules: AttendanceRules,
   ) {}
 
   /**
@@ -101,7 +104,10 @@ export class AttendanceService {
       orderBy: { startsAt: 'desc' },
     });
     return sessions.map(({ id, name, startsAt, event }) => ({
-      id, name, starts_at: startsAt.toISOString(), event_title: event.title,
+      id,
+      name,
+      starts_at: startsAt.toISOString(),
+      event_title: event.title,
     }));
   }
 
@@ -212,12 +218,14 @@ export class AttendanceService {
       });
     }
 
-    const markedAt = input.client_marked_at ? new Date(input.client_marked_at) : new Date();
+    const markedAt = new Date();
     this.validateSessionBounds(session, markedAt, true);
 
+    if (input.qr_token.startsWith('csi_guest.'))
+      return this.guest(input, markedById, markedAt, false);
     // 1. Verify cryptographic QR Pass
     const verifyResult = await this.idCardService.verifyQrPass(input.qr_token, {
-      captureTimestamp: input.client_marked_at,
+      captureTimestamp: markedAt,
     });
     if (!verifyResult.valid || !verifyResult.user_id) {
       throw new BadRequestException({
@@ -240,7 +248,8 @@ export class AttendanceService {
       ) {
         throw new BadRequestException({
           code: ErrorCode.IDEMPOTENCY_PAYLOAD_MISMATCH,
-          message: 'Idempotency key (client_uuid) already used with a different session, member, or actor.',
+          message:
+            'Idempotency key (client_uuid) already used with a different session, member, or actor.',
         });
       }
       return this.mapRecord(existingByClientUuid);
@@ -275,6 +284,7 @@ export class AttendanceService {
 
     // 5. Create verified record within transaction
     return this.prisma.$transaction(async (tx) => {
+      const status = await this.rules.authorize(tx, session.id, markedById, memberId);
       const record = await tx.attendanceRecord.create({
         data: {
           sessionId: session.id,
@@ -282,28 +292,33 @@ export class AttendanceService {
           subjectType: RecipientType.MEMBER,
           subjectId: memberId,
           method: AttendanceMethod.QR_SCAN,
-          status: AttendanceStatus.VERIFIED,
+          status,
+          listMismatch: status === AttendanceStatus.FLAGGED_CONFLICT,
           clientUuid: input.client_uuid,
-          clientMarkedAt: input.client_marked_at ? new Date(input.client_marked_at) : new Date(),
+          clientMarkedAt: markedAt,
           verifiedAt: new Date(),
           markedById,
         },
       });
 
       // Update event registration status to 'attended'
-      await tx.registration.updateMany({
-        where: {
-          eventId: session.eventId,
-          userId: memberId,
-          status: RegistrationStatus.REGISTERED,
-        },
-        data: { status: RegistrationStatus.ATTENDED },
-      });
+      if (status === AttendanceStatus.VERIFIED)
+        await tx.registration.updateMany({
+          where: {
+            eventId: session.eventId,
+            userId: memberId,
+            status: RegistrationStatus.REGISTERED,
+          },
+          data: { status: RegistrationStatus.ATTENDED },
+        });
 
       await tx.auditLog.create({
         data: {
           actorId: markedById,
-          action: 'ATTENDANCE_RECORDED',
+          action:
+            status === AttendanceStatus.FLAGGED_CONFLICT
+              ? 'ATTENDANCE_LIST_MISMATCH'
+              : 'ATTENDANCE_RECORDED',
           targetType: 'attendance_record',
           targetId: record.id,
           afterJson: {
@@ -334,7 +349,7 @@ export class AttendanceService {
       });
     }
 
-    const markedAt = input.client_marked_at ? new Date(input.client_marked_at) : new Date();
+    const markedAt = new Date();
 
     // 1. Idempotent check by client_uuid (TASK-026 / F44)
     const existingByClientUuid = await this.prisma.attendanceRecord.findUnique({
@@ -348,7 +363,8 @@ export class AttendanceService {
       ) {
         throw new BadRequestException({
           code: ErrorCode.IDEMPOTENCY_PAYLOAD_MISMATCH,
-          message: 'Idempotency key (client_uuid) already used with a different session, member, or actor.',
+          message:
+            'Idempotency key (client_uuid) already used with a different session, member, or actor.',
         });
       }
       return this.mapRecord(existingByClientUuid);
@@ -365,12 +381,7 @@ export class AttendanceService {
 
     // 3. Verify TOTP code (accept current step +/- 1 step)
     const plainSecret = decryptAes256Gcm(session.totpSecret, env.APP_ENCRYPTION_KEY);
-    const isCodeValid = verifyTotp(
-      input.totp_code,
-      plainSecret,
-      session.totpStepSeconds,
-      1,
-    );
+    const isCodeValid = verifyTotp(input.totp_code, plainSecret, session.totpStepSeconds, 1);
 
     if (!isCodeValid) {
       throw new BadRequestException({
@@ -399,6 +410,7 @@ export class AttendanceService {
 
     // 6. Create verified record within transaction
     return this.prisma.$transaction(async (tx) => {
+      const status = await this.rules.authorize(tx, session.id, markedById, input.member_id);
       const record = await tx.attendanceRecord.create({
         data: {
           sessionId: session.id,
@@ -406,27 +418,32 @@ export class AttendanceService {
           subjectType: RecipientType.MEMBER,
           subjectId: input.member_id,
           method: AttendanceMethod.ROTATING_CODE,
-          status: AttendanceStatus.VERIFIED,
+          status,
+          listMismatch: status === AttendanceStatus.FLAGGED_CONFLICT,
           clientUuid: input.client_uuid,
-          clientMarkedAt: input.client_marked_at ? new Date(input.client_marked_at) : new Date(),
+          clientMarkedAt: markedAt,
           verifiedAt: new Date(),
           markedById,
         },
       });
 
-      await tx.registration.updateMany({
-        where: {
-          eventId: session.eventId,
-          userId: input.member_id,
-          status: RegistrationStatus.REGISTERED,
-        },
-        data: { status: RegistrationStatus.ATTENDED },
-      });
+      if (status === AttendanceStatus.VERIFIED)
+        await tx.registration.updateMany({
+          where: {
+            eventId: session.eventId,
+            userId: input.member_id,
+            status: RegistrationStatus.REGISTERED,
+          },
+          data: { status: RegistrationStatus.ATTENDED },
+        });
 
       await tx.auditLog.create({
         data: {
           actorId: markedById,
-          action: 'ATTENDANCE_RECORDED',
+          action:
+            status === AttendanceStatus.FLAGGED_CONFLICT
+              ? 'ATTENDANCE_LIST_MISMATCH'
+              : 'ATTENDANCE_RECORDED',
           targetType: 'attendance_record',
           targetId: record.id,
           afterJson: {
@@ -471,7 +488,8 @@ export class AttendanceService {
       ) {
         throw new BadRequestException({
           code: ErrorCode.IDEMPOTENCY_PAYLOAD_MISMATCH,
-          message: 'Idempotency key (client_uuid) already used with a different session, member, or actor.',
+          message:
+            'Idempotency key (client_uuid) already used with a different session, member, or actor.',
         });
       }
       return this.mapRecord(existingByClientUuid);
@@ -506,6 +524,7 @@ export class AttendanceService {
     }
 
     return this.prisma.$transaction(async (tx) => {
+      const status = await this.rules.authorize(tx, session.id, markedById, input.member_id);
       const record = await tx.attendanceRecord.create({
         data: {
           sessionId: session.id,
@@ -513,7 +532,8 @@ export class AttendanceService {
           subjectType: RecipientType.MEMBER,
           subjectId: input.member_id,
           method: AttendanceMethod.MANUAL,
-          status: AttendanceStatus.VERIFIED,
+          status,
+          listMismatch: status === AttendanceStatus.FLAGGED_CONFLICT,
           clientUuid: input.client_uuid,
           clientMarkedAt: new Date(),
           verifiedAt: new Date(),
@@ -522,19 +542,23 @@ export class AttendanceService {
         },
       });
 
-      await tx.registration.updateMany({
-        where: {
-          eventId: session.eventId,
-          userId: input.member_id,
-          status: RegistrationStatus.REGISTERED,
-        },
-        data: { status: RegistrationStatus.ATTENDED },
-      });
+      if (status === AttendanceStatus.VERIFIED)
+        await tx.registration.updateMany({
+          where: {
+            eventId: session.eventId,
+            userId: input.member_id,
+            status: RegistrationStatus.REGISTERED,
+          },
+          data: { status: RegistrationStatus.ATTENDED },
+        });
 
       await tx.auditLog.create({
         data: {
           actorId: markedById,
-          action: 'ATTENDANCE_MANUAL_OVERRIDE',
+          action:
+            status === AttendanceStatus.FLAGGED_CONFLICT
+              ? 'ATTENDANCE_LIST_MISMATCH'
+              : 'ATTENDANCE_MANUAL_OVERRIDE',
           targetType: 'attendance_record',
           targetId: record.id,
           afterJson: {
@@ -567,14 +591,37 @@ export class AttendanceService {
         const clientMarkedAt = new Date(op.client_marked_at);
         const now = new Date();
 
+        if (op.method === AttendanceMethod.QR_SCAN && op.payload.startsWith('csi_guest.')) {
+          const g = await this.guest(
+            { session_id: op.session_id, qr_token: op.payload, client_uuid: op.client_uuid },
+            markedById,
+            clientMarkedAt,
+            true,
+          );
+          const ok = g.status === AttendanceStatus.VERIFIED;
+          results.push({
+            client_uuid: op.client_uuid,
+            status: g.status,
+            record_id: g.id,
+            message: ok
+              ? 'Guest verified.'
+              : g.status === AttendanceStatus.REJECTED
+                ? 'Check-in rejected.'
+                : 'Registration mismatch. Review required.',
+          });
+          if (ok) syncedCount++;
+          else if (g.status === AttendanceStatus.REJECTED) rejectedCount++;
+          else conflictCount++;
+          continue;
+        }
         // 1. Idempotency: has this client_uuid already been processed? (TASK-026 / F44)
         const existing = await this.prisma.attendanceRecord.findUnique({
           where: { clientUuid: op.client_uuid },
         });
 
         if (existing) {
-          let memberMatches = true;
-          if (op.member_id) {
+          let memberMatches = false;
+          if (op.member_id && op.method !== AttendanceMethod.QR_SCAN) {
             memberMatches = existing.subjectId === op.member_id;
           } else if (op.method === AttendanceMethod.QR_SCAN && op.payload) {
             try {
@@ -595,11 +642,18 @@ export class AttendanceService {
           const sessionMatches = existing.sessionId === op.session_id;
           const actorMatches = existing.markedById === markedById;
 
-          if (!sessionMatches || !actorMatches || !memberMatches) {
+          if (
+            !sessionMatches ||
+            !actorMatches ||
+            !memberMatches ||
+            existing.subjectType !== RecipientType.MEMBER ||
+            existing.method !== op.method
+          ) {
             results.push({
               client_uuid: op.client_uuid,
               status: AttendanceStatus.REJECTED,
-              message: 'Idempotency key (client_uuid) already processed with a different session, member, or actor.',
+              message:
+                'Idempotency key (client_uuid) already processed with a different session, member, or actor.',
               record_id: existing.id,
             });
             rejectedCount++;
@@ -635,46 +689,13 @@ export class AttendanceService {
 
         // 3. Clock skew verification (flag if client marked at > 24 hours drift)
         const diffMs = Math.abs(now.getTime() - clientMarkedAt.getTime());
-        if (diffMs > 24 * 60 * 60 * 1000) {
-          let recId: string | undefined;
-          if (op.member_id) {
-            const existingSkew = await this.prisma.attendanceRecord.findUnique({
-              where: {
-                session_subject_unique: {
-                  sessionId: session.id,
-                  subjectType: RecipientType.MEMBER,
-                  subjectId: op.member_id,
-                },
-              },
-            });
-            if (existingSkew) {
-              recId = existingSkew.id;
-            } else {
-              const created = await this.prisma.attendanceRecord.create({
-                data: {
-                  sessionId: session.id,
-                  eventId: session.eventId,
-                  subjectType: RecipientType.MEMBER,
-                  subjectId: op.member_id,
-                  method: op.method,
-                  status: AttendanceStatus.FLAGGED_CONFLICT,
-                  clientUuid: op.client_uuid,
-                  clientMarkedAt,
-                  verifiedAt: now,
-                  markedById,
-                  notes: `Clock skew warning: Client timestamp deviated by ${Math.round(diffMs / 60000)} minutes.`,
-                },
-              });
-              recId = created.id;
-            }
-          }
+        if (clientMarkedAt > new Date(+now + 60000) || diffMs > 24 * 60 * 60 * 1000) {
           results.push({
             client_uuid: op.client_uuid,
-            status: AttendanceStatus.FLAGGED_CONFLICT,
-            message: 'Client clock skew exceeded tolerance window.',
-            record_id: recId,
+            status: AttendanceStatus.REJECTED,
+            message: 'Outside the 24-hour sync window.',
           });
-          conflictCount++;
+          rejectedCount++;
           continue;
         }
 
@@ -762,7 +783,9 @@ export class AttendanceService {
           const errMsg =
             valErr instanceof HttpException
               ? ((valErr.getResponse() as { message?: string })?.message ?? valErr.message)
-              : (valErr instanceof Error ? valErr.message : 'Validation failed.');
+              : valErr instanceof Error
+                ? valErr.message
+                : 'Validation failed.';
           results.push({
             client_uuid: op.client_uuid,
             status: AttendanceStatus.REJECTED,
@@ -774,6 +797,15 @@ export class AttendanceService {
 
         // 7. Record verified attendance & audit log atomically within transaction
         const rec = await this.prisma.$transaction(async (tx) => {
+          const status = await this.rules.authorize(
+            tx,
+            session.id,
+            markedById,
+            targetMemberId,
+            false,
+            false,
+            clientMarkedAt,
+          );
           const created = await tx.attendanceRecord.create({
             data: {
               sessionId: session.id,
@@ -781,7 +813,8 @@ export class AttendanceService {
               subjectType: RecipientType.MEMBER,
               subjectId: targetMemberId,
               method: op.method,
-              status: AttendanceStatus.VERIFIED,
+              status,
+              listMismatch: status === AttendanceStatus.FLAGGED_CONFLICT,
               clientUuid: op.client_uuid,
               clientMarkedAt,
               verifiedAt: now,
@@ -790,22 +823,25 @@ export class AttendanceService {
             },
           });
 
-          await tx.registration.updateMany({
-            where: {
-              eventId: session.eventId,
-              userId: targetMemberId,
-              status: RegistrationStatus.REGISTERED,
-            },
-            data: { status: RegistrationStatus.ATTENDED },
-          });
+          if (status === AttendanceStatus.VERIFIED)
+            await tx.registration.updateMany({
+              where: {
+                eventId: session.eventId,
+                userId: targetMemberId,
+                status: RegistrationStatus.REGISTERED,
+              },
+              data: { status: RegistrationStatus.ATTENDED },
+            });
 
           await tx.auditLog.create({
             data: {
               actorId: markedById,
               action:
-                op.method === AttendanceMethod.MANUAL
-                  ? 'ATTENDANCE_MANUAL_OVERRIDE'
-                  : 'ATTENDANCE_RECORDED',
+                status === AttendanceStatus.FLAGGED_CONFLICT
+                  ? 'ATTENDANCE_LIST_MISMATCH'
+                  : op.method === AttendanceMethod.MANUAL
+                    ? 'ATTENDANCE_MANUAL_OVERRIDE'
+                    : 'ATTENDANCE_RECORDED',
               targetType: 'attendance_record',
               targetId: created.id,
               afterJson: {
@@ -825,11 +861,18 @@ export class AttendanceService {
 
         results.push({
           client_uuid: op.client_uuid,
-          status: AttendanceStatus.VERIFIED,
-          message: 'Offline check-in successfully verified and reconciled.',
+          status:
+            rec.status === AttendanceStatus.FLAGGED_CONFLICT
+              ? AttendanceStatus.FLAGGED_CONFLICT
+              : AttendanceStatus.VERIFIED,
+          message:
+            rec.status === AttendanceStatus.FLAGGED_CONFLICT
+              ? 'Registration mismatch. Review required.'
+              : 'Offline check-in successfully verified and reconciled.',
           record_id: rec.id,
         });
-        syncedCount++;
+        if (rec.status === AttendanceStatus.FLAGGED_CONFLICT) conflictCount++;
+        else syncedCount++;
       } catch (err: unknown) {
         const errorMsg = err instanceof Error ? err.message : 'Unknown synchronization error';
         results.push({
@@ -857,6 +900,8 @@ export class AttendanceService {
     markedAt: Date,
     isOnline: boolean,
   ): void {
+    if ((isOnline ? Date.now() : +markedAt) < +session.startsAt)
+      throw new BadRequestException('Session has not started.');
     if (!session.isOpen) {
       throw new BadRequestException({
         code: 'SESSION_CLOSED',
@@ -890,7 +935,14 @@ export class AttendanceService {
    * and offline batch synchronization.
    */
   async validateAttendanceCandidate(params: {
-    session: { id: string; eventId: string; audience: string; startsAt: Date; endsAt: Date; isOpen: boolean };
+    session: {
+      id: string;
+      eventId: string;
+      audience: string;
+      startsAt: Date;
+      endsAt: Date;
+      isOpen: boolean;
+    };
     memberId: string;
     method: AttendanceMethod;
     markedAt: Date;
@@ -923,7 +975,8 @@ export class AttendanceService {
       if (!notes || notes.trim().length < 3) {
         throw new BadRequestException({
           code: 'MISSING_MANUAL_NOTES',
-          message: 'Manual attendance override requires a mandatory verification reason (minimum 3 characters).',
+          message:
+            'Manual attendance override requires a mandatory verification reason (minimum 3 characters).',
         });
       }
     }
@@ -944,6 +997,11 @@ export class AttendanceService {
     }
 
     if (session.audience === AttendanceAudience.PARTICIPANTS) {
+      const event = await this.prisma.event.findUnique({
+        where: { id: session.eventId },
+        select: { planId: true },
+      });
+      if (event?.planId) return;
       const reg = await this.prisma.registration.findFirst({
         where: {
           eventId: session.eventId,
@@ -973,10 +1031,7 @@ export class AttendanceService {
         where: {
           userId: memberId,
           termStart: { lte: checkTime },
-          OR: [
-            { termEnd: null },
-            { termEnd: { gte: checkTime } },
-          ],
+          OR: [{ termEnd: null }, { termEnd: { gte: checkTime } }],
         },
         include: { role: true },
       });
@@ -989,19 +1044,20 @@ export class AttendanceService {
         // Strict Core tier: Requires active Core role or Executive (Admin, President, VP) in current term
         const coreAllowed: RoleCode[] = [
           RoleCode.CORE,
+          RoleCode.TREASURER,
           RoleCode.PRESIDENT,
           RoleCode.VP,
-          RoleCode.ADMIN,
         ];
         isEligible = activeRoleCodes.some((code) => coreAllowed.includes(code));
       } else if (session.audience === AttendanceAudience.SUBCORE) {
         // Subcore tier: Requires active Subcore, Core, or Executive role in current term
         const subcoreAllowed: RoleCode[] = [
+          RoleCode.COMMITTEE,
           RoleCode.SUBCORE,
           RoleCode.CORE,
+          RoleCode.TREASURER,
           RoleCode.PRESIDENT,
           RoleCode.VP,
-          RoleCode.ADMIN,
         ];
         isEligible = activeRoleCodes.some((code) => subcoreAllowed.includes(code));
       } else if (session.audience === AttendanceAudience.VOLUNTEERS) {
@@ -1010,9 +1066,9 @@ export class AttendanceService {
           RoleCode.COMMITTEE,
           RoleCode.SUBCORE,
           RoleCode.CORE,
+          RoleCode.TREASURER,
           RoleCode.PRESIDENT,
           RoleCode.VP,
-          RoleCode.ADMIN,
         ];
         isEligible = activeRoleCodes.some((code) => volunteerAllowed.includes(code));
       }
@@ -1033,6 +1089,83 @@ export class AttendanceService {
     });
   }
 
+  private async guest(input: CheckInQrInput, actor: string, at: Date, offline: boolean) {
+    if (+at > Date.now() + 60000 || +at < Date.now() - 86400000)
+      throw new BadRequestException('Outside the sync window.');
+    return this.prisma.$transaction(async (tx) => {
+      const session = await tx.attendanceSession.findUniqueOrThrow({
+        where: { id: input.session_id },
+      });
+      const visitor = await tx.eventGuest.findUnique({
+        where: { passHash: hashToken(input.qr_token) },
+      });
+      if (
+        !visitor ||
+        visitor.eventId !== session.eventId ||
+        !visitor.passExpires ||
+        !visitor.passIssued ||
+        at < visitor.passIssued ||
+        at > visitor.passExpires
+      )
+        throw new BadRequestException('Invalid or expired guest pass.');
+      const existing = await tx.attendanceRecord.findUnique({
+        where: { clientUuid: input.client_uuid },
+      });
+      if (existing) {
+        if (
+          existing.sessionId !== session.id ||
+          existing.markedById !== actor ||
+          existing.subjectType !== 'guest' ||
+          existing.subjectId !== visitor.id
+        )
+          throw new BadRequestException('Check-in reference mismatch.');
+        return this.mapRecord(existing);
+      }
+      this.validateSessionBounds(session, at, !offline);
+      const status = await this.rules.authorize(
+        tx,
+        session.id,
+        actor,
+        visitor.id,
+        true,
+        false,
+        offline ? at : undefined,
+      );
+      if (
+        await tx.attendanceRecord.count({
+          where: { sessionId: session.id, subjectType: 'guest', subjectId: visitor.id },
+        })
+      )
+        throw new ConflictException('Guest already checked in.');
+      const record = await tx.attendanceRecord.create({
+        data: {
+          sessionId: session.id,
+          eventId: session.eventId,
+          subjectType: 'guest',
+          subjectId: visitor.id,
+          markedById: actor,
+          method: AttendanceMethod.QR_SCAN,
+          clientMarkedAt: at,
+          verifiedAt: new Date(),
+          clientUuid: input.client_uuid,
+          status,
+          listMismatch: status === AttendanceStatus.FLAGGED_CONFLICT,
+        },
+      });
+      if (status === 'verified')
+        await tx.eventGuest.update({ where: { id: visitor.id }, data: { status: 'attended' } });
+      await tx.auditLog.create({
+        data: {
+          actorId: actor,
+          targetId: record.id,
+          targetType: 'attendance_record',
+          action: status === 'verified' ? 'ATTENDANCE_RECORDED' : 'ATTENDANCE_LIST_MISMATCH',
+          afterJson: { offline, sessionId: session.id },
+        },
+      });
+      return this.mapRecord(record);
+    });
+  }
   private mapSession(s: {
     id: string;
     eventId: string;

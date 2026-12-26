@@ -88,7 +88,7 @@ npm run db:seed
 
 ## 6. First Administrator Creation
 
-Bootstrap the initial administrator account interactively:
+Bootstrap the first President on an empty installation. The command name is retained for compatibility.
 
 ```bash
 # Local development bootstrap:
@@ -97,7 +97,7 @@ npm run bootstrap:admin
 # Remote / Staging / Production bootstrap (requires explicit confirmation):
 npm run bootstrap:admin -- --production
 ```
-Follow the prompts to enter your administrator email and choose or generate a secure one-time password. Production bootstrapping enforces a safety gate requiring explicit confirmation phrase entry (`CONFIRM_PRODUCTION_BOOTSTRAP`) and verifies that no prior administrator exists.
+Follow the prompts to enter your President email and choose or generate a secure one-time password. Production bootstrapping enforces a safety gate requiring explicit confirmation phrase entry (`CONFIRM_PRODUCTION_BOOTSTRAP`) and verifies that no President has ever been appointed. The initial term lasts one year. Standalone Admin assignments have no administrative privileges. Existing installations require an explicitly authorized first appointment.
 
 ---
 
@@ -131,6 +131,33 @@ Navigate to `http://localhost:3000/health` in your browser to verify that the Ne
 ## Account email
 
 Run a local SMTP inbox such as Mailpit on localhost port 1025 before testing signup or recovery. For an unauthenticated inbox set both `MAIL_USER` and `MAIL_PASS` to empty strings. Read verification and reset links in the local inbox. The API never returns the links. Verification expires after 24 hours and password reset after one hour.
+
+### Version 1 authority and access
+
+Apply the president_authority migration with the API stopped. Verify the serving President before reopening access. The migration adds Treasurer and Mentor roles and keeps former Admin records for historical reporting. It never chooses a successor. A populated installation with no President needs an authorized, dated role assignment to the verified incumbent, an audit entry and revocation of old sessions before cutover.
+
+- **President settings** at `/admin/settings` covers appointments, permissions, committees, version history and normal handover. Set the reason, preview the changes and apply the reviewed version. A stale version needs a new preview.
+- **Manage accounts** at `/admin/people` lets leadership suspend or restore an account with a reason. Suspension ends sessions. An active VP can use the emergency transfer panel to appoint another eligible member.
+- **Bulk changes** accepts a JSON array of up to 100 actions. The exported access snapshot contains private records. Treat it as an inventory and keep it out of source control. Only the action array is accepted for import.
+- **Restoration** creates a fresh revision of permission overrides and committee switches. It leaves appointments, committee names, suspensions and presidential succession unchanged. Change those separately.
+- **Emergency rollback** requires a compatible build that preserves President-only access. Reverting to a build that recognizes legacy Admin grants could reinstate retired privileges. Reconcile assignments and revoke sessions before reopening a restored installation.
+
+Example bulk changes for a committee role
+
+```json
+[
+  { "kind": "rule", "subject": "subcore", "permission": "assets.upload", "value": "deny" },
+  { "kind": "rule", "subject": "core", "permission": "venue.book", "value": "inherit" }
+]
+```
+
+### Version 1 account access
+
+Apply the account security migration before starting the updated API. A new signup during an open drive can use any valid email address. Verification opens the application dashboard. Paid access waits for the Phase 3 approval workflow. Existing active accounts retain their current assignments for review.
+
+Open **Dashboard → Account security** to verify a separate recovery email or end other sessions. To recover access, enter the primary address on the password reset page and select delivery to the verified backup address. Replacing a backup requires the current password and a new verification code.
+
+President, VP and Treasurer sessions require an authenticator. On first sign-in, paste the emailed setup code, enter the private key as a time-based account in an authenticator app and submit the six-digit code within ten minutes. Use the app for subsequent sign-ins. Old password-only sessions cannot exercise privileged roles. Password recovery leaves the authenticator in place. Keep APP_ENCRYPTION_KEY stable and backed up securely. There is no self-service lost-authenticator reset in this phase.
 
 For deployment, set `PUBLIC_APP_URL` to the public HTTPS frontend origin. Configure `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM`, `MAIL_USER` and `MAIL_PASS` on the API server. Use port 465 for implicit TLS or a port supporting STARTTLS. Leave the credentials empty for an unauthenticated relay. Test both messages with a controlled mailbox before release.
 

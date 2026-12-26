@@ -7,6 +7,8 @@ export const RoleCode = {
   CORE: 'core',
   PRESIDENT: 'president',
   VP: 'vp',
+  TREASURER: 'treasurer',
+  MENTOR: 'mentor',
   FACULTY: 'faculty',
   ADMIN: 'admin',
 } as const;

@@ -7,15 +7,17 @@ import type { parsePublicStatus } from '@/lib/public-data';
 type Status = ReturnType<typeof parsePublicStatus>;
 const DriveContext = createContext<Status>(null);
 
-export function DriveProvider({ initial, children }: { initial: Status; children: ReactNode }) {
-  const [status, setStatus] = useState(initial);
+export function useDriveOpen(){return !!useContext(DriveContext)?.open}
+
+export function DriveProvider({ initial, children }: { initial?: Status; children: ReactNode }) {
+  const [status, setStatus] = useState(initial ?? null);
   const at = status?.refreshAt;
 
   // The server supplies the first snapshot. Only recheck status when a boundary
   // passes, without fetching the event calendar or replacing the open FAQ.
   useEffect(() => {
-    if (!at) return;
-    const deadline = at;
+    if (!at && initial!==undefined) return;
+    const deadline = at??0;
     const controller = new AbortController();
     const { signal } = controller;
     let timer: number;
@@ -37,8 +39,7 @@ export function DriveProvider({ initial, children }: { initial: Status; children
       if (remaining > 0) {
         timer = window.setTimeout(schedule, Math.min(remaining, 2_147_483_647));
       } else if (document.visibilityState === 'visible') {
-        document.removeEventListener('visibilitychange', schedule);
-        void refresh();
+        void refresh().then(()=>{if(!signal.aborted&&initial===undefined)timer=window.setTimeout(schedule,60000)});
       }
     }
     document.addEventListener('visibilitychange', schedule);
@@ -48,7 +49,7 @@ export function DriveProvider({ initial, children }: { initial: Status; children
       window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', schedule);
     };
-  }, [at]);
+  }, [at,initial]);
 
   return <DriveContext.Provider value={status}>{children}</DriveContext.Provider>;
 }

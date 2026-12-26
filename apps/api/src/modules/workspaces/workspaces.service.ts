@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { resolveAuthorizedPhotoUrl } from '../../common/utils/photo-consent.util.js';
 import {
@@ -37,7 +33,7 @@ export class WorkspacesService {
       case RoleCode.CORE:
         return 'Core Committee Head';
       case RoleCode.SUBCORE:
-        return 'Sub-Core Executive';
+        return 'Executive';
       case RoleCode.COMMITTEE:
         return 'Committee Volunteer';
       case RoleCode.FACULTY:
@@ -70,10 +66,7 @@ export class WorkspacesService {
    * Committee members receive access strictly to their actively assigned committees.
    */
   async getMyWorkspaces(userId: string, userRoles: RoleCode[]): Promise<WorkspacesListResponse> {
-    const isExecutive =
-      userRoles.includes(RoleCode.PRESIDENT) ||
-      userRoles.includes(RoleCode.VP) ||
-      userRoles.includes(RoleCode.ADMIN);
+    const isExecutive = userRoles.includes(RoleCode.PRESIDENT) || userRoles.includes(RoleCode.VP);
 
     const now = new Date();
 
@@ -83,9 +76,7 @@ export class WorkspacesService {
       });
 
       const executiveRole =
-        userRoles.find(
-          (r) => r === RoleCode.ADMIN || r === RoleCode.PRESIDENT || r === RoleCode.VP,
-        ) || RoleCode.ADMIN;
+        userRoles.find((r) => r === RoleCode.PRESIDENT || r === RoleCode.VP) || RoleCode.ADMIN;
 
       const workspaces: CommitteeWorkspaceSummary[] = allCommittees.map((c) => ({
         id: c.id,
@@ -130,7 +121,9 @@ export class WorkspacesService {
     const seenCommittees = new Set<string>();
     const workspaces: CommitteeWorkspaceSummary[] = [];
 
-    for (const assignment of activeAssignments) {
+    for (const assignment of activeAssignments.sort(
+      (a, b) => Number(b.role.code === RoleCode.CORE) - Number(a.role.code === RoleCode.CORE),
+    )) {
       if (assignment.committee && !seenCommittees.has(assignment.committee.id)) {
         seenCommittees.add(assignment.committee.id);
         workspaces.push({
@@ -186,13 +179,10 @@ export class WorkspacesService {
       });
     }
 
-    const isExecutive =
-      userRoles.includes(RoleCode.PRESIDENT) ||
-      userRoles.includes(RoleCode.VP) ||
-      userRoles.includes(RoleCode.ADMIN);
+    const isExecutive = userRoles.includes(RoleCode.PRESIDENT) || userRoles.includes(RoleCode.VP);
 
     let activeRoleCode: string = isExecutive
-      ? (userRoles.find((r) => r === RoleCode.ADMIN || r === RoleCode.PRESIDENT || r === RoleCode.VP) ?? RoleCode.ADMIN)
+      ? (userRoles.find((r) => r === RoleCode.PRESIDENT || r === RoleCode.VP) ?? RoleCode.ADMIN)
       : RoleCode.MEMBER;
     let activeTermStart = now.toISOString();
     let activeTermEnd: string | null = null;
@@ -219,9 +209,11 @@ export class WorkspacesService {
       }
 
       // Check tenure states
-      const activeAssignment = assignments.find(
-        (a) => a.termStart <= now && (!a.termEnd || a.termEnd >= now),
-      );
+      const activeAssignment = assignments
+        .sort(
+          (a, b) => Number(b.role.code === RoleCode.CORE) - Number(a.role.code === RoleCode.CORE),
+        )
+        .find((a) => a.termStart <= now && (!a.termEnd || a.termEnd >= now));
 
       if (!activeAssignment) {
         // Check if future tenure
@@ -281,13 +273,8 @@ export class WorkspacesService {
     committeeCode: string,
     ip?: string,
   ): Promise<CommitteeWorkspaceDetails> {
-    const {
-      committee,
-      isExecutive,
-      activeRoleCode,
-      activeTermStart,
-      activeTermEnd,
-    } = await this.validateCommitteeAccess(userId, userRoles, committeeCode);
+    const { committee, isExecutive, activeRoleCode, activeTermStart, activeTermEnd } =
+      await this.validateCommitteeAccess(userId, userRoles, committeeCode);
 
     const now = new Date();
 
@@ -317,9 +304,7 @@ export class WorkspacesService {
 
     const members: CommitteeMemberItem[] = allAssignments.map((ra) => {
       const isActive =
-        ra.termStart <= now &&
-        (!ra.termEnd || ra.termEnd >= now) &&
-        ra.user.status === 'active';
+        ra.termStart <= now && (!ra.termEnd || ra.termEnd >= now) && ra.user.status === 'active';
 
       return {
         userId: ra.user.id,
@@ -367,18 +352,19 @@ export class WorkspacesService {
 
     const coreHeads = activeMembers.filter((m) => m.roleCode === RoleCode.CORE).length;
     const subcoreExecutives = activeMembers.filter((m) => m.roleCode === RoleCode.SUBCORE).length;
-    const committeeVolunteers = activeMembers.filter((m) => m.roleCode === RoleCode.COMMITTEE).length;
+    const committeeVolunteers = activeMembers.filter(
+      (m) => m.roleCode === RoleCode.COMMITTEE,
+    ).length;
 
     // Retrieve recent and upcoming events
     const events = await this.prisma.event.findMany({
       where: {
-        state: { not: 'cancelled' },
+        state: { not: 'cancelled' },endsAt:{gte:new Date(+now-30*86400000)},
       },
       include: {
         venue: true,
       },
-      orderBy: { startsAt: 'desc' },
-      take: 8,
+      orderBy: { startsAt: 'asc' },
     });
 
     const recentEvents: CommitteeWorkspaceEvent[] = events.map((e) => ({

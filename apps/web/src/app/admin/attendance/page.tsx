@@ -12,14 +12,22 @@ import { Input, Select } from '@/components/ui/field';
 import { EmptyState, Notice } from '@/components/ui/feedback';
 import { Pagination, TableRegion } from '@/components/ui/data-view';
 import { formatEventDateTime } from '@/lib/utils';
+import { Records } from './records';
 export default function Attendance() {
+  const { user } = useAuth();
+  const oversight = user?.roles.some((r) => r === 'mentor' || r === 'faculty');
   return (
-    <OperationsPage title="Attendance sessions" permission={PermissionCode.ATTENDANCE_TAKE}>
+    <OperationsPage
+      title="Attendance sessions"
+      permission={oversight ? undefined : PermissionCode.ATTENDANCE_TAKE}
+    >
       <Events />
     </OperationsPage>
   );
 }
 function Events() {
+  const { user } = useAuth();
+  const take = user?.permissions.includes(PermissionCode.ATTENDANCE_TAKE);
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState('');
   const { data, feedback } = useRecords<{
@@ -29,12 +37,14 @@ function Events() {
   const id = selected || data?.data[0]?.id;
   return (
     <>
-      <a
-        className="inline-flex min-h-12 items-center rounded-md bg-primary px-5 font-semibold text-primary-foreground"
-        href="/scanner"
-      >
-        Open scanner
-      </a>
+      {take && (
+        <a
+          className="inline-flex min-h-12 items-center rounded-md bg-primary px-5 font-semibold text-primary-foreground"
+          href="/scanner"
+        >
+          Open scanner
+        </a>
+      )}
       {feedback}
       {data &&
         (!data.data.length ? (
@@ -62,7 +72,8 @@ function Events() {
                 setSelected('');
               }}
             />
-            {id && <Sessions key={id} eventId={id} />}
+            {id && <Records key={'records' + id} id={id} />}
+            {id && take && <Sessions key={id} eventId={id} />}
           </>
         ))}
     </>

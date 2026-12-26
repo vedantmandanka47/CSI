@@ -7,7 +7,7 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 APP_DIR=/opt/csi-gcet-sb
 
 # 1. Daily database + storage backup at 02:15 IST (02:15 local server time)
-15 2 * * * cd "$APP_DIR" && set -a && source /etc/csi-gcet/api.env && set +a && npx tsx scripts/database/backup.ts --database csi_gcet_prod --output /var/backups/csi-gcet >> /var/log/csi-gcet/backup.log 2>&1
+15 2 * * * cd "$APP_DIR" && set -a && source /etc/csi-gcet/api.env && set +a && npx tsx scripts/database/backup.ts --database csi_gcet_prod --output /var/backups/csi-gcet >> /var/log/csi-gcet/backup.log 2>&1 && bash deploy/offsite.sh >> /var/log/csi-gcet/offsite.log 2>&1
 
 # 2. Weekly backup archive verification (--verify-only) every Sunday at 03:00
 0 3 * * 0 cd "$APP_DIR" && set -a && source /etc/csi-gcet/api.env && set +a && npx tsx scripts/database/restore-drill.ts --backups-dir /var/backups/csi-gcet --reports-dir /var/backups/csi-gcet/drill_reports --verify-only >> /var/log/csi-gcet/restore-drill.log 2>&1

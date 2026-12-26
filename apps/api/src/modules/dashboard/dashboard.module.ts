@@ -1,3 +1,4 @@
+import { HomeController, HomeService } from './home.js';
 import { Module } from '@nestjs/common';
 import { DashboardService } from './dashboard.service.js';
 import { DashboardController } from './dashboard.controller.js';
@@ -6,9 +7,8 @@ import { RateLimiterService } from '../../common/services/rate-limiter.service.j
 
 @Module({
   imports: [PrismaModule],
-  controllers: [DashboardController],
-  providers: [DashboardService, RateLimiterService],
+  controllers: [HomeController, DashboardController],
+  providers: [HomeService, DashboardService, RateLimiterService],
   exports: [DashboardService],
 })
 export class DashboardModule {}
-

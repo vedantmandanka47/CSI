@@ -83,6 +83,8 @@ export const PERMISSION_MATRIX: Readonly<Record<RoleCode, ReadonlySet<Permission
     PermissionCode.ROSTER_MANAGE,
     PermissionCode.DRIVE_TOGGLE,
     PermissionCode.AUDIT_VIEW,
+    PermissionCode.SETTINGS_EDIT,
+    PermissionCode.ROLE_GRANT_ADMIN,
   ]),
 
   [RoleCode.VP]: new Set<PermissionCode>([
@@ -103,7 +105,6 @@ export const PERMISSION_MATRIX: Readonly<Record<RoleCode, ReadonlySet<Permission
     PermissionCode.VENUE_BOOK,
     PermissionCode.EXPORT_DATA,
     PermissionCode.ROSTER_MANAGE,
-    PermissionCode.DRIVE_TOGGLE,
     PermissionCode.AUDIT_VIEW,
   ]),
 
@@ -115,28 +116,18 @@ export const PERMISSION_MATRIX: Readonly<Record<RoleCode, ReadonlySet<Permission
     PermissionCode.EXPORT_DATA,
   ]),
 
-  [RoleCode.ADMIN]: new Set<PermissionCode>([
+  [RoleCode.ADMIN]: new Set<PermissionCode>(),
+  [RoleCode.MENTOR]: new Set<PermissionCode>([
+    PermissionCode.PUBLIC_VIEW,
+    PermissionCode.SELF_DASHBOARD,
+  ]),
+  [RoleCode.TREASURER]: new Set<PermissionCode>([
     PermissionCode.PUBLIC_VIEW,
     PermissionCode.SELF_DASHBOARD,
     PermissionCode.SELF_IDCARD,
-    PermissionCode.EVENT_REGISTER,
-    PermissionCode.EVENT_VIEW_OWN,
     PermissionCode.ATTENDANCE_TAKE,
     PermissionCode.ATTENDANCE_MANAGE,
-    PermissionCode.EVENT_CREATE,
-    PermissionCode.EVENT_EDIT,
-    PermissionCode.CERT_GENERATE,
-    PermissionCode.ASSETS_UPLOAD,
-    PermissionCode.WORKSPACE_LOGISTICS,
-    PermissionCode.WORKSPACE_TECHNICAL,
-    PermissionCode.WORKSPACE_GRAPHICS,
-    PermissionCode.VENUE_BOOK,
-    PermissionCode.EXPORT_DATA,
-    PermissionCode.ROSTER_MANAGE,
-    PermissionCode.DRIVE_TOGGLE,
-    PermissionCode.AUDIT_VIEW,
-    PermissionCode.SETTINGS_EDIT,
-    PermissionCode.ROLE_GRANT_ADMIN,
+    PermissionCode.EVENT_VIEW_OWN,
   ]),
 };
 

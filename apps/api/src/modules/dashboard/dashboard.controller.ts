@@ -1,9 +1,10 @@
 import { Controller, Get } from '@nestjs/common';
 import { DashboardService } from './dashboard.service.js';
 import { CurrentUser, PermissionCode } from '@csi/shared';
-import { RequirePermission, ReqUser } from '../../common/decorators/index.js';
+import { NoStore, RequirePermission, ReqUser } from '../../common/decorators/index.js';
 import { RateLimiterService } from '../../common/services/rate-limiter.service.js';
 
+@NoStore()
 @Controller()
 export class DashboardController {
   constructor(
@@ -33,4 +34,3 @@ export class DashboardController {
     return { data };
   }
 }
-

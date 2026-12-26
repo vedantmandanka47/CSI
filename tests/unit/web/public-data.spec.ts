@@ -95,7 +95,7 @@ describe('post-login navigation', () => {
   });
   it.each(['', '//example.org', 'https://example.org', '/admin', '/events/..', '/events/a%2Fb'])(
     'falls back to home for %s', (path) => {
-      expect(loginDestination('?redirect=' + path)).toBe('/');
+      expect(loginDestination('?redirect=' + path)).toBe('/dashboard');
     },
   );
 });

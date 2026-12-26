@@ -216,6 +216,9 @@ export class TermsService {
       });
     }
 
+    if (term.status === TermStatus.ARCHIVED || (data.status && data.status !== term.status))
+      throw new BadRequestException('Use rollover for term changes. Archived terms are read-only.');
+
     const startDate = data.startDate ? new Date(data.startDate) : term.startDate;
     const endDate = data.endDate ? new Date(data.endDate) : term.endDate;
 
@@ -275,15 +278,15 @@ export class TermsService {
       });
     }
 
-    if (term.isCurrent || term.status === TermStatus.ACTIVE) {
+    if (term.isCurrent || term.status !== TermStatus.DRAFT) {
       throw new BadRequestException({
         code: ErrorCode.TERM_CANNOT_DELETE_ACTIVE,
-        message: 'Active or current academic terms cannot be deleted',
+        message: 'Only draft terms can be deleted',
       });
     }
 
     await this.prisma.academicTerm.delete({
-      where: { id },
+      where: { id, status: TermStatus.DRAFT, isCurrent: false },
     });
 
     await this.prisma.auditLog.create({

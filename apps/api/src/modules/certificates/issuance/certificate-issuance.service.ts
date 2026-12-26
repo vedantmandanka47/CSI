@@ -89,6 +89,7 @@ export class CertificateIssuanceService {
       throw new NotFoundException(`Event with ID '${input.eventId}' was not found.`);
     }
 
+    if(event.planId)throw new BadRequestException('Use the reviewed PDF workflow for planned events.');
     // 3. Resolve Template Configuration
     let templateConfig = input.templateConfig;
     if (templateConfig) {

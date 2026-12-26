@@ -1,3 +1,5 @@
+import { DocumentsController } from './documents.js';
+import { Library, LibraryController } from './library.js';
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../infra/prisma/prisma.module.js';
 import { AuditLogsModule } from '../audit-logs/audit-logs.module.js';
@@ -10,8 +12,9 @@ import { WorkspaceAssetStorageService } from './workspace-asset-storage.service.
 
 @Module({
   imports: [PrismaModule, AuditLogsModule],
-  controllers: [WorkspacesController],
+  controllers: [DocumentsController, LibraryController, WorkspacesController],
   providers: [
+    Library,
     WorkspacesService,
     TasksService,
     ChecklistsService,

@@ -1,3 +1,4 @@
+import { access } from './library.js';
 import {
   Injectable,
   NotFoundException,
@@ -96,11 +97,12 @@ export class AssetsService {
       committeeCode,
     );
 
+    if(committeeCode==='motion')throw new BadRequestException('Use Motion library submissions for time-limited media.');
     if (input.eventId) {
       const event = await this.prisma.event.findUnique({
         where: { id: input.eventId },
       });
-      if (!event) {
+      if (!event || event.filesClosed) {
         throw new NotFoundException({
           code: ErrorCode.EVENT_NOT_FOUND,
           message: `Event '${input.eventId}' not found`,
@@ -110,7 +112,7 @@ export class AssetsService {
 
     if (input.taskId) {
       const task = await this.prisma.task.findFirst({
-        where: { id: input.taskId, committeeId: committee.id },
+        where: { id: input.taskId, committeeId: committee.id,OR:[{eventId:null},{event:{filesClosed:false}}] },
       });
       if (!task) {
         throw new NotFoundException({
@@ -134,6 +136,17 @@ export class AssetsService {
 
     try {
       const asset = await this.prisma.$transaction(async (tx) => {
+        if (input.eventId || input.taskId) {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(74281903)`;
+          const linked = input.taskId ? await tx.task.findFirstOrThrow({
+            where: { id: input.taskId, committeeId: committee.id },
+          }) : null;
+          if (linked?.eventId && input.eventId && linked.eventId !== input.eventId)
+            throw new BadRequestException('Task belongs to another event.');
+          const eventId = input.eventId ?? linked?.eventId;
+          if (eventId && !(await tx.event.count({ where: { id: eventId, filesClosed: false } })))
+            throw new NotFoundException('Event is closed.');
+        }
         const created = await tx.committeeAsset.create({
           data: {
             id: assetId,
@@ -353,7 +366,11 @@ export class AssetsService {
       reviewNotes: asset.reviewNotes,
       reviewedById: asset.reviewedById,
       reviewedBy: asset.reviewedBy
-        ? { id: asset.reviewedBy.id, fullName: asset.reviewedBy.name, email: asset.reviewedBy.email }
+        ? {
+            id: asset.reviewedBy.id,
+            fullName: asset.reviewedBy.name,
+            email: asset.reviewedBy.email,
+          }
         : null,
       reviewedAt: asset.reviewedAt ? asset.reviewedAt.toISOString() : null,
       uploadedById: asset.uploadedById,
@@ -430,21 +447,14 @@ export class AssetsService {
     ip?: string,
   ): Promise<AssetResponse> {
     const { committee, isExecutive, activeRoleCode } =
-      await this.workspacesService.validateCommitteeAccess(
-        userId,
-        userRoles,
-        committeeCode,
-      );
+      await this.workspacesService.validateCommitteeAccess(userId, userRoles, committeeCode);
 
-    const isLeadOrExecutive =
-      isExecutive ||
-      activeRoleCode === RoleCode.CORE ||
-      activeRoleCode === RoleCode.SUBCORE;
+    const isLeadOrExecutive = isExecutive || activeRoleCode === RoleCode.CORE;
 
     if (!isLeadOrExecutive) {
       throw new ForbiddenException({
         code: ErrorCode.ASSET_REVIEW_UNAUTHORIZED,
-        message: 'Only committee heads, sub-core executives, or branch leadership can review assets',
+        message: 'Only committee heads or branch leadership can review assets',
       });
     }
 
@@ -464,11 +474,22 @@ export class AssetsService {
       });
     }
 
+    const first = asset.status === AssetStatus.DRAFT;
+    if (
+      first
+        ? activeRoleCode !== RoleCode.CORE &&
+          !(await access(this.prisma, userId, committeeCode)).head
+        : asset.status !== AssetStatus.UNDER_REVIEW || !isExecutive
+    )
+      throw new ForbiddenException('This review needs the current stage approver.');
     const updated = await this.prisma.$transaction(async (tx) => {
       const saved = await tx.committeeAsset.update({
-        where: { id: assetId },
+        where: { id: assetId, status: asset.status },
         data: {
-          status: input.status,
+          status:
+            first && input.status === AssetStatus.APPROVED
+              ? AssetStatus.UNDER_REVIEW
+              : input.status,
           reviewNotes: input.reviewNotes ?? null,
           reviewedById: userId,
           reviewedAt: new Date(),
@@ -521,7 +542,11 @@ export class AssetsService {
       reviewNotes: updated.reviewNotes,
       reviewedById: updated.reviewedById,
       reviewedBy: updated.reviewedBy
-        ? { id: updated.reviewedBy.id, fullName: updated.reviewedBy.name, email: updated.reviewedBy.email }
+        ? {
+            id: updated.reviewedBy.id,
+            fullName: updated.reviewedBy.name,
+            email: updated.reviewedBy.email,
+          }
         : null,
       reviewedAt: updated.reviewedAt ? updated.reviewedAt.toISOString() : null,
       uploadedById: updated.uploadedById,
@@ -546,11 +571,7 @@ export class AssetsService {
     ip?: string,
   ): Promise<{ success: boolean; assetId: string }> {
     const { committee, isExecutive, activeRoleCode } =
-      await this.workspacesService.validateCommitteeAccess(
-        userId,
-        userRoles,
-        committeeCode,
-      );
+      await this.workspacesService.validateCommitteeAccess(userId, userRoles, committeeCode);
 
     const asset = await this.prisma.committeeAsset.findFirst({
       where: { id: assetId, committeeId: committee.id },
@@ -566,7 +587,7 @@ export class AssetsService {
     const isUploader = asset.uploadedById === userId;
     const isLead = activeRoleCode === RoleCode.CORE;
 
-    if (!isUploader && !isLead && !isExecutive) {
+    if (asset.status !== AssetStatus.DRAFT || (!isUploader && !isLead && !isExecutive)) {
       throw new ForbiddenException({
         code: ErrorCode.FORBIDDEN,
         message: 'Only the uploader, committee lead, or executive may delete this asset',
@@ -575,7 +596,7 @@ export class AssetsService {
 
     await this.prisma.$transaction(async (tx) => {
       await tx.committeeAsset.delete({
-        where: { id: assetId },
+        where: { id: assetId, status: AssetStatus.DRAFT },
       });
 
       await tx.auditLog.create({

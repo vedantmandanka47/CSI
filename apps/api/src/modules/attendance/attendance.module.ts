@@ -1,3 +1,6 @@
+import { RostersController } from './rosters.js';
+import { GuestPassController } from './guest-pass.js';
+import { AttendanceRules } from './attendance-rules.js';
 import { Module } from '@nestjs/common';
 import { AttendanceService } from './attendance.service.js';
 import { AttendanceController } from './attendance.controller.js';
@@ -7,9 +10,8 @@ import { RateLimiterService } from '../../common/services/rate-limiter.service.j
 
 @Module({
   imports: [PrismaModule, IdCardModule],
-  controllers: [AttendanceController],
-  providers: [AttendanceService, RateLimiterService],
+  controllers: [RostersController, GuestPassController, AttendanceController],
+  providers: [AttendanceRules, AttendanceService, RateLimiterService],
   exports: [AttendanceService],
 })
 export class AttendanceModule {}
-

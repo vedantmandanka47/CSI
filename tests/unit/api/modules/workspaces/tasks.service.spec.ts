@@ -102,18 +102,13 @@ describe('TasksService (Unit)', () => {
 
       mockPrisma.task.create.mockResolvedValue(createdRecord);
 
-      const result = await service.createTask(
-        'user-creator',
-        [RoleCode.COMMITTEE],
-        'technical',
-        {
-          title: 'Deploy test infrastructure',
-          description: 'Set up staging databases',
-          status: TaskStatus.TODO,
-          priority: TaskPriority.HIGH,
-          dueDate: '2026-11-20T00:00:00.000Z',
-        },
-      );
+      const result = await service.createTask('user-creator', [RoleCode.PRESIDENT], 'technical', {
+        title: 'Deploy test infrastructure',
+        description: 'Set up staging databases',
+        status: TaskStatus.TODO,
+        priority: TaskPriority.HIGH,
+        dueDate: '2026-11-20T00:00:00.000Z',
+      });
 
       expect(result.id).toBe('task-1');
       expect(result.title).toBe('Deploy test infrastructure');
@@ -142,7 +137,7 @@ describe('TasksService (Unit)', () => {
       });
 
       await expect(
-        service.createTask('user-creator', [RoleCode.COMMITTEE], 'technical', {
+        service.createTask('user-creator', [RoleCode.PRESIDENT], 'technical', {
           title: 'Some task',
           status: TaskStatus.TODO,
           priority: TaskPriority.MEDIUM,
@@ -159,7 +154,7 @@ describe('TasksService (Unit)', () => {
       mockPrisma.event.findUnique.mockResolvedValue(null);
 
       await expect(
-        service.createTask('user-creator', [RoleCode.COMMITTEE], 'technical', {
+        service.createTask('user-creator', [RoleCode.PRESIDENT], 'technical', {
           title: 'Some task',
           status: TaskStatus.TODO,
           priority: TaskPriority.MEDIUM,
@@ -179,7 +174,7 @@ describe('TasksService (Unit)', () => {
         status: TaskStatus.TODO,
         priority: TaskPriority.MEDIUM,
         dueDate: null,
-        assignedToId: null,
+        assignedToId: 'user-creator',
         createdById: 'user-creator',
       };
 
@@ -230,11 +225,11 @@ describe('TasksService (Unit)', () => {
       ).rejects.toThrow(ForbiddenException);
     });
 
-    it('should delete task when user is committee lead', async () => {
+    it('should delete task when the President deletes a task without history', async () => {
       mockWorkspacesService.validateCommitteeAccess.mockResolvedValue({
         committee: mockCommittee,
-        isExecutive: false,
-        activeRoleCode: RoleCode.CORE,
+        isExecutive: true,
+        activeRoleCode: RoleCode.PRESIDENT,
         activeTermStart: '2026-08-01T00:00:00.000Z',
         activeTermEnd: null,
       });
@@ -247,9 +242,16 @@ describe('TasksService (Unit)', () => {
       });
       mockPrisma.task.delete.mockResolvedValue({ id: 'task-1' });
 
-      const result = await service.deleteTask('lead-user', [RoleCode.CORE], 'technical', 'task-1');
+      const result = await service.deleteTask(
+        'lead-user',
+        [RoleCode.PRESIDENT],
+        'technical',
+        'task-1',
+      );
       expect(result.success).toBe(true);
-      expect(mockPrisma.task.delete).toHaveBeenCalledWith({ where: { id: 'task-1' } });
+      expect(mockPrisma.task.delete).toHaveBeenCalledWith({
+        where: { id: 'task-1', versions: { none: {} }, comments: { none: {} } },
+      });
     });
   });
 });

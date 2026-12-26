@@ -41,8 +41,8 @@ export class DashboardService {
     }
 
     // Term validity
-    const validUntil = new Date(user.createdAt);
-    validUntil.setFullYear(validUntil.getFullYear() + 1);
+    const validUntil = new Date(user.membershipExpiresAt ?? user.createdAt);
+    if(!user.membershipExpiresAt) validUntil.setFullYear(validUntil.getFullYear() + 1);
 
     const roles = extractActiveRoleCodes(user.roleAssignments, now, {
       ensureMember: true,

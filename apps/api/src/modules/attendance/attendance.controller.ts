@@ -19,9 +19,10 @@ import {
   CheckInManualSchema,
   BatchSyncAttendanceSchema,
 } from '@csi/shared';
-import { RequirePermission, ReqUser } from '../../common/decorators/index.js';
+import { RequirePermission, NoStore, ReqUser } from '../../common/decorators/index.js';
 import { RateLimiterService } from '../../common/services/rate-limiter.service.js';
 
+@NoStore()
 @Controller()
 export class AttendanceController {
   constructor(
@@ -101,10 +102,7 @@ export class AttendanceController {
   @Post('attendance/check-in/qr')
   @HttpCode(HttpStatus.OK)
   @RequirePermission(PermissionCode.ATTENDANCE_TAKE)
-  async checkInQr(
-    @Body() rawBody: unknown,
-    @ReqUser() currentUser: CurrentUser,
-  ) {
+  async checkInQr(@Body() rawBody: unknown, @ReqUser() currentUser: CurrentUser) {
     await this.rateLimiter.assertLimit(`check-in:${currentUser.id}`, 60, 60 * 1000);
     const parseResult = CheckInQrSchema.safeParse(rawBody);
     if (!parseResult.success) {
@@ -125,10 +123,7 @@ export class AttendanceController {
   @Post('attendance/check-in/totp')
   @HttpCode(HttpStatus.OK)
   @RequirePermission(PermissionCode.ATTENDANCE_TAKE)
-  async checkInTotp(
-    @Body() rawBody: unknown,
-    @ReqUser() currentUser: CurrentUser,
-  ) {
+  async checkInTotp(@Body() rawBody: unknown, @ReqUser() currentUser: CurrentUser) {
     await this.rateLimiter.assertLimit(`check-in:${currentUser.id}`, 60, 60 * 1000);
     const parseResult = CheckInTotpSchema.safeParse(rawBody);
     if (!parseResult.success) {
@@ -149,10 +144,7 @@ export class AttendanceController {
   @Post('attendance/check-in/manual')
   @HttpCode(HttpStatus.OK)
   @RequirePermission(PermissionCode.ATTENDANCE_TAKE)
-  async checkInManual(
-    @Body() rawBody: unknown,
-    @ReqUser() currentUser: CurrentUser,
-  ) {
+  async checkInManual(@Body() rawBody: unknown, @ReqUser() currentUser: CurrentUser) {
     await this.rateLimiter.assertLimit(`check-in:${currentUser.id}`, 60, 60 * 1000);
     const parseResult = CheckInManualSchema.safeParse(rawBody);
     if (!parseResult.success) {
@@ -173,10 +165,7 @@ export class AttendanceController {
   @Post('attendance/sync')
   @HttpCode(HttpStatus.OK)
   @RequirePermission(PermissionCode.ATTENDANCE_TAKE)
-  async syncOfflineOperations(
-    @Body() rawBody: unknown,
-    @ReqUser() currentUser: CurrentUser,
-  ) {
+  async syncOfflineOperations(@Body() rawBody: unknown, @ReqUser() currentUser: CurrentUser) {
     await this.rateLimiter.assertLimit(`sync-offline:${currentUser.id}`, 30, 60 * 1000);
     const parseResult = BatchSyncAttendanceSchema.safeParse(rawBody);
     if (!parseResult.success) {
@@ -194,4 +183,3 @@ export class AttendanceController {
     return { data };
   }
 }
-

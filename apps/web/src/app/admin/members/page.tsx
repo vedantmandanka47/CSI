@@ -14,6 +14,7 @@ import { useAuth } from '@/components/auth-context';
 export default function Members() {
   return (
     <OperationsPage title="Membership applications" permission={PermissionCode.ROSTER_MANAGE}>
+<p>Manual validation for legacy accounts only. Review new applications under Payments.</p>
       <Applications />
     </OperationsPage>
   );
@@ -35,9 +36,8 @@ function Applications() {
   return (
     <>
       <div className="flex flex-wrap gap-3">
-        <ButtonLink variant="secondary" href="/admin/terms">
-          Academic terms
-        </ButtonLink>
+        <ButtonLink variant="secondary" href="/admin/people">Manage accounts</ButtonLink>
+        {user?.roles.includes('president')&&<ButtonLink variant="secondary" href="/admin/settings">President settings</ButtonLink>}
         {user?.permissions.includes(PermissionCode.DRIVE_TOGGLE) && (
           <ButtonLink variant="secondary" href="/admin/drives">
             Recruitment windows

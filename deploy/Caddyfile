@@ -14,7 +14,7 @@
 
 	# Health check & API reverse proxy
 	handle /api/* {
-		reverse_proxy 127.0.0.1:4000 {
+		reverse_proxy {$API_UPSTREAM:127.0.0.1:4000} {
 			header_up X-Real-IP {remote_host}
 			header_up X-Forwarded-Proto {scheme}
 			health_uri /api/health
@@ -25,7 +25,7 @@
 
 	# Next.js frontend
 	handle {
-		reverse_proxy 127.0.0.1:3000 {
+		reverse_proxy {$WEB_UPSTREAM:127.0.0.1:3000} {
 			header_up X-Real-IP {remote_host}
 			header_up X-Forwarded-Proto {scheme}
 		}

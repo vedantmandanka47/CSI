@@ -41,6 +41,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     void refreshUser();
+    if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
+      void navigator.serviceWorker
+        .register('/sw.js', { updateViaCache: 'none' })
+        .catch(() => undefined);
+    }
+    const invalidate = () => {
+      setUser(null);
+      setCurrentQueueUserId(null);
+    };
+    const signedOut = (e: StorageEvent) => {
+      if (e.key === 'csi:logout') invalidate();
+    };
+    const restore = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        invalidate();
+        void refreshUser();
+      }
+    };
+    const hide = (e: PageTransitionEvent) => {
+      if (e.persisted) document.documentElement.style.visibility = 'hidden';
+    };
+    const show = () => {
+      document.documentElement.style.visibility = '';
+    };
+    window.addEventListener('storage', signedOut);
+    window.addEventListener('pagehide', hide);
+    window.addEventListener('pageshow', restore);
+    window.addEventListener('pageshow', show);
+    return () => {
+      window.removeEventListener('storage', signedOut);
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pageshow', restore);
+      window.removeEventListener('pageshow', show);
+    };
   }, [refreshUser]);
 
   useEffect(() => {
@@ -63,7 +97,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = async (payload: LoginPayload): Promise<CurrentUser> => {
-    const res = await apiClient.post<{ message: string; user: CurrentUser }>('/auth/login', payload);
+    const res = await apiClient.post<{ message: string; user: CurrentUser }>(
+      '/auth/login',
+      payload,
+    );
     setUser(res.user);
     setCurrentQueueUserId(res.user?.id ?? null);
     return res.user;
@@ -75,6 +112,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await apiClient.post('/auth/logout', {});
     } finally {
       setCurrentQueueUserId(null);
+      setUser(null);
+      try {
+        localStorage.setItem('csi:logout', String(Date.now()));
+      } catch {
+        /* Storage disabled */
+      }
       if (loggingOutUserId) {
         try {
           await quarantinePendingOperations(loggingOutUserId);
@@ -83,7 +126,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           // Gracefully suppress storage cleanup errors during logout
         }
       }
-      setUser(null);
     }
   };
 
@@ -110,4 +152,3 @@ export function useAuth(): AuthContextType {
   }
   return context;
 }
-
