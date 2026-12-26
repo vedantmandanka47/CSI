@@ -8,6 +8,7 @@ import '@/styles/globals.css';
 
 export const metadata: Metadata = {
   // Only explicitly public routes opt in to indexing. Never publish credential URLs.
+  icons: { icon: '/brand/csi-logo.png', apple: '/app-icon/180' },
   robots: { index: false, follow: false },
   title: 'CSI GCET SB — Computer Society of India GCET Student Branch',
   description: 'Official web platform of Computer Society of India Student Branch at GCET.',
