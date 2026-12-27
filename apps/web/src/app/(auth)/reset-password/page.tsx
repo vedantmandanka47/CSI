@@ -79,7 +79,7 @@ function ResetForm({ token }: { token: string }) {
     <AuthLayout
       headline="Pick a new password."
       subheadline="Choose a strong password you have not used elsewhere to secure your account."
-      terminalSnippet="> auth.reset(token)"
+      scene="reset"
     >
       <div className="space-y-6 text-left">
         <div className="space-y-1.5">

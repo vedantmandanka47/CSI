@@ -39,7 +39,7 @@ export default function ForgotPasswordPage() {
     <AuthLayout
       headline="Locked out? Happens."
       subheadline="Enter your email and we will send a one-time reset link to get you back in."
-      terminalSnippet="> auth.recover('email')"
+      scene="recover"
     >
       <div className="space-y-6 text-left">
         <div className="space-y-1.5">

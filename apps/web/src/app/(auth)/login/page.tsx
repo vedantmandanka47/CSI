@@ -110,7 +110,7 @@ function LoginForm() {
   return (
     <AuthLayout
       headline="Welcome back."
-      terminalSnippet="> auth.session('csi-gcet')"
+      scene="login"
       panelDetail={panelDetail}
     >
       <div className="space-y-6 text-left">

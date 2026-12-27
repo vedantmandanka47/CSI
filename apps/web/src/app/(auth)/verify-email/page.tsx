@@ -121,7 +121,7 @@ function VerifyToken({ token }: { token: string | null }) {
     <AuthLayout
       headline="Check your inbox."
       subheadline="Verify your email to track your application. Membership approval is separate."
-      terminalSnippet="> auth.verify(token)"
+      scene="verify"
       panelDetail={panelDetail}
     >
       <div className="space-y-6 text-left">

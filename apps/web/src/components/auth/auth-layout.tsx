@@ -5,10 +5,12 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowLeft } from 'lucide-react';
 
+import { AccountIllustration, type AccountArt } from './account-illustration';
+
 interface AuthLayoutProps {
   headline: string;
   subheadline?: string;
-  terminalSnippet: string;
+  scene: AccountArt;
   panelDetail?: React.ReactNode;
   children: React.ReactNode;
 }
@@ -16,7 +18,7 @@ interface AuthLayoutProps {
 export function AuthLayout({
   headline,
   subheadline,
-  terminalSnippet,
+  scene,
   panelDetail,
   children,
 }: AuthLayoutProps) {
@@ -48,7 +50,7 @@ export function AuthLayout({
 
       {/* Desktop Left Branded Navy Panel */}
       <aside
-        className="relative hidden lg:col-span-5 lg:flex lg:flex-col lg:justify-between overflow-hidden rounded-3xl bg-auth-navy p-8 xl:p-12 text-white"
+        className="relative hidden lg:col-span-5 lg:flex lg:flex-col lg:justify-between gap-6 overflow-hidden rounded-3xl bg-auth-navy p-8 xl:p-12 text-white"
       >
         <div className="relative z-10 flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white p-1">
@@ -71,20 +73,17 @@ export function AuthLayout({
           </div>
         </div>
 
-        <div className="relative z-10 my-auto py-10 space-y-6">
+        <AccountIllustration scene={scene} />
+        <div className="space-y-5">
           <div className="space-y-3">
-            <p className="font-auth-display text-4xl xl:text-5xl font-bold tracking-tight leading-[1.08] text-white">
+            <p className="account-headline font-auth-display font-bold tracking-tight text-white">
               {headline}
             </p>
             {subheadline && (
-              <p className="max-w-md text-sm leading-relaxed text-white/75">{subheadline}</p>
+              <p className="max-w-md text-base leading-relaxed text-white/85">{subheadline}</p>
             )}
           </div>
           {panelDetail}
-        </div>
-
-        <div className="relative z-10 border-t border-white/15 pt-5">
-          <code className="font-mono text-xs text-white/70">{terminalSnippet}</code>
         </div>
       </aside>
 

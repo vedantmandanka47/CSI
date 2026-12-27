@@ -24,7 +24,7 @@ describe('Keyboard navigation landmarks', () => {
         ? heading
         : createElement(AuthLayout, {
             headline: 'Account',
-            terminalSnippet: 'CSI',
+            scene: 'login',
             children: heading,
           });
     const html = renderToStaticMarkup(createElement(SiteChrome, { children }));

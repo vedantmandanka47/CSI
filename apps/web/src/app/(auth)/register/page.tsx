@@ -93,7 +93,7 @@ export default function RegisterPage() {
       <AuthLayout
         headline="Build things. Together."
         subheadline="Your student branch account is ready for email verification."
-        terminalSnippet="> join('csi-gcet') // pending verification"
+        scene="register"
         panelDetail={panelDetail}
       >
         <div className="space-y-6 text-left">
@@ -133,7 +133,7 @@ export default function RegisterPage() {
     <AuthLayout
       headline="Build things. Together."
       subheadline="Join students across CE and IT building real software, running labs, and shipping projects."
-      terminalSnippet="> join('csi-gcet')"
+      scene="register"
       panelDetail={panelDetail}
     >
       <div className="space-y-6 text-left">
