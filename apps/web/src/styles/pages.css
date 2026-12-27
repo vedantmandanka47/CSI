@@ -399,7 +399,7 @@
   border: none;
   border-top: 6px solid var(--color-primary-container);
 }
-.account-list > .md-card:has(form, [aria-expanded='true']) {
+.account-list > .md-card:has(details[open], [aria-expanded='true']) {
   grid-column: 1/-1;
 }
 .operations-canvas :is(.drive-record, .proposal-record, .certificate-row, .term-record) {
@@ -418,4 +418,42 @@
   background: var(--color-surface);
   border-radius: var(--radius-xl);
   padding: 24px;
+}
+
+.operations-canvas .account-list > .md-card > div:first-child > div {
+  min-width: 0;
+}
+.operations-canvas .account-list > .md-card > div:first-child > span {
+  flex-shrink: 0;
+}
+.verify-options > .md-card {
+  display: flex;
+  flex-direction: column;
+}
+.verify-options > .md-card form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.verify-options > .md-card form > button {
+  margin-top: auto;
+}
+.verify-options > .md-card form > div:first-child {
+  margin-bottom: 16px;
+}
+.verify-options > .md-card form > p:not([role]) {
+  margin: 0 0 16px;
+}
+@media (max-width: 599px) {
+  .chapter-hero::before {
+    top: -4%;
+    right: -20%;
+  }
+  .chapter-hero::after {
+    width: 65%;
+    bottom: -13%;
+  }
+  .settings-index {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

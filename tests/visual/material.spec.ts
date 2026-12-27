@@ -56,6 +56,16 @@ for (const width of [390, 820, 1440])
       await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
       await page.addInitScript(() => sessionStorage.setItem('csi:intro', '1'));
       const fixtures: Record<string, unknown> = {
+        '/me/workspaces': {
+          isExecutive: false,
+          workspaces: ['Technology', 'Design'].map((name, i) => ({
+            id: String(i + 1),
+            name,
+            code: i ? 'design' : 'tech',
+            userRoleName: 'Executive',
+            termStart: '2026-08-01T00:00:00Z',
+          })),
+        },
         '/me/passport': {
           student: {
             id,
@@ -77,10 +87,31 @@ for (const width of [390, 820, 1440])
         },
         '/attendance/sessions': { data: [] },
         '/admin/drives': { data: [{ id, type: 'membership', ...status.membership_drive }] },
-        '/users': { data: [], meta: { total: 0, total_pages: 1 } },
+        '/users': {
+          data: ['Sample Member', 'Demo Executive'].map((name, i) => ({
+            id: String(i + 1),
+            name,
+            email: 'sample' + i + '@example.test',
+            status: 'active',
+            branch: 'CE',
+            year: 2,
+          })),
+          meta: { total: 2, total_pages: 1 },
+        },
         '/admin/terms': { data: [] },
         '/admin/rollover/history': { data: [] },
-        '/venues': { data: [] },
+        '/venues': {
+          data: ['Workshop lab', 'Seminar room'].map((name, i) => ({
+            id: String(i + 1),
+            name,
+            room_number: String(i + 101),
+            building: 'Example block',
+            capacity: 60,
+            is_active: true,
+            is_available: !i,
+            av_capabilities: ['Projector'],
+          })),
+        },
         '/membership/ledger': {
           drive: { plans: [], upi: null, finishPending: true },
           history: [],
@@ -91,8 +122,12 @@ for (const width of [390, 820, 1440])
           items: [],
         },
         '/membership/health': { lastRun: null, lastBackup: null, failures: 0 },
-        '/health': { status: 'ok' },
-        '/health/ready': { status: 'ready', database: 'connected' },
+        '/health': { timestamp: '2026-09-02T09:00:00Z', status: 'ok' },
+        '/health/ready': {
+          timestamp: '2026-09-02T09:00:00Z',
+          status: 'ready',
+          database: 'connected',
+        },
       };
       await page.route('**/api/**', (route) => {
         const path = new URL(route.request().url()).pathname.slice(4);
@@ -100,6 +135,7 @@ for (const width of [390, 820, 1440])
       });
       const report = [];
       for (const route of [...guest, ...signed]) {
+        api.venueBooking = route === '/admin/venues';
         api.role = guest.includes(route)
           ? 'guest'
           : route.startsWith('/workspaces')
@@ -108,12 +144,23 @@ for (const width of [390, 820, 1440])
         const response = await page.goto(route, { waitUntil: 'domcontentloaded' });
         await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(360);
+        if (route === '/admin/people')
+          await expect(page.getByText('Sample Member', { exact: true })).toBeVisible();
+        if (route === '/workspaces')
+          await expect(page.getByRole('link', { name: 'Open Technology' })).toBeVisible();
+        if (route === '/id-card')
+          await expect(
+            page.getByAltText('Rotating membership QR code for attendance'),
+          ).toBeVisible();
+        if (route === '/admin/venues')
+          await expect(page.getByText('Workshop lab', { exact: true })).toBeVisible();
         const state = await page.evaluate(() => ({
+          pathname: location.pathname,
           overflow: document.documentElement.scrollWidth - innerWidth,
           theme: getComputedStyle(document.documentElement).colorScheme,
           heading: document.querySelector('h1')?.textContent,
           unavailable:
-            /unexpected request|unable to load|something went wrong|not available|could not load|try again later/i.test(
+            /you do not have access to this page|invalid date|unexpected request|unable to load|something went wrong|not available|could not load|try again later/i.test(
               document.body.innerText,
             ),
         }));
@@ -133,6 +180,8 @@ for (const width of [390, 820, 1440])
           await page.waitForTimeout(500);
           await capture();
         }
+        expect.soft(state.pathname, route).toBe(route);
+        expect.soft(state.heading, route).toBeTruthy();
         expect.soft(state.theme, route).toBe(theme);
         expect.soft(state.unavailable, route).toBe(false);
         expect.soft(response?.status(), route).toBeLessThan(400);

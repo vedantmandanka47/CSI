@@ -19,6 +19,7 @@ type Role =
   | 'vp';
 type State = {
   role: Role;
+  venueBooking?: boolean;
   full: boolean;
   external?: boolean;
   outage: boolean;
@@ -85,6 +86,7 @@ export const test = base.extend<{ api: State }>({
                         'drive.toggle',
                         'attendance.take',
                         'attendance.manage',
+                        ...(api.venueBooking ? ['venue.book'] : []),
                       ]
                     : []),
                 ],
