@@ -93,3 +93,68 @@
     grid-row: 1 / span 2;
   }
 }
+
+.auth-stage {
+  padding: clamp(12px, 2vw, 28px);
+}
+.auth-stage aside::after {
+  content: '';
+  position: absolute;
+  right: -18%;
+  top: 4%;
+  width: 72%;
+  aspect-ratio: 1;
+  border: clamp(32px, 6vw, 100px) solid var(--color-auth-text);
+  border-radius: 48% 52% 33% 67%;
+  transform: rotate(-27deg);
+  opacity: 0.065;
+}
+.auth-stage main {
+  box-shadow: var(--elevation-1);
+}
+.auth-stage main h1::before {
+  content: '';
+  display: block;
+  width: 42px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  margin-bottom: 20px;
+  background: var(--color-primary);
+}
+.auth-stage main form button[type='submit'] {
+  border-radius: var(--radius-pill);
+}
+.auth-stage footer {
+  text-align: center;
+}
+.verify-options > div:first-child {
+  grid-column: 1/-1;
+  padding: 16px 0 12px;
+}
+.verify-options > .md-card,
+.verification-record > .md-card {
+  border: none;
+  padding: clamp(20px, 2.3vw, 36px);
+  min-width: 0;
+}
+.verify-options .verify-mark {
+  width: 54px;
+  height: 54px;
+  padding: 13px;
+  margin-bottom: 20px;
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+}
+.verify-options > .md-card:last-child .verify-mark {
+  background: var(--color-tertiary-container);
+  color: var(--color-on-tertiary-container);
+}
+.verify-options form > button {
+  width: 100%;
+}
+.verification-record dl {
+  display: grid;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}

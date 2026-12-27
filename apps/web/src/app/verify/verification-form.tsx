@@ -5,7 +5,7 @@ import { useAction } from '@/components/operations';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { FileText, Upload } from 'lucide-react';
+import { FileText, Upload, FileCheck2, ScanLine } from 'lucide-react';
 import { Field, Input } from '@/components/ui/field';
 import { Card } from '@/components/ui/card';
 import { SectionHeader } from '@/components/ui/section-header';
@@ -16,7 +16,7 @@ export default function VerificationForm() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   return (
-    <div className="mx-auto max-w-xl space-y-6 px-4 py-12">
+    <div className="verify-options mx-auto grid max-w-6xl gap-4 px-4 py-8 sm:px-7 lg:grid-cols-2">
       <SectionHeader
         as="h1"
         monoLabel="Public verification"
@@ -25,7 +25,8 @@ export default function VerificationForm() {
       />
       <Detector />
       <Card>
-        <h2 className="mb-4 font-bold">Legacy certificates and activity passports</h2>
+        <ScanLine aria-hidden className="verify-mark" />
+        <h2 className="mb-4 font-display text-xl font-bold">Legacy certificates and activity passports</h2>
         <form
           className="space-y-5"
           onSubmit={(e) => {
@@ -75,6 +76,7 @@ function Detector() {
   const [result, set] = useState('');
   return (
     <Card>
+      <FileCheck2 aria-hidden className="verify-mark" />
       <form
         className="space-y-4"
         onSubmit={(e) => {

@@ -21,9 +21,9 @@ export function AuthLayout({
   children,
 }: AuthLayoutProps) {
   return (
-    <div className="min-h-screen bg-auth-canvas font-auth-sans text-text lg:grid lg:grid-cols-12">
+    <div className="auth-stage min-h-screen bg-auth-canvas font-auth-sans text-text lg:grid lg:grid-cols-12">
       {/* Mobile Slim Branded Header */}
-      <header className="flex items-center justify-between bg-auth-navy px-5 py-3.5 text-white lg:hidden">
+      <header className="flex items-center justify-between rounded-2xl bg-auth-navy px-5 py-4 text-white lg:hidden">
         <Link href="/" className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-sm">
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white p-0.5">
             <Image
@@ -48,7 +48,7 @@ export function AuthLayout({
 
       {/* Desktop Left Branded Navy Panel */}
       <aside
-        className="relative hidden lg:col-span-5 lg:flex lg:flex-col lg:justify-between overflow-hidden bg-auth-navy p-10 xl:p-14 text-white"
+        className="relative hidden lg:col-span-5 lg:flex lg:flex-col lg:justify-between overflow-hidden rounded-3xl bg-auth-navy p-8 xl:p-12 text-white"
         style={{
           backgroundImage:
             'linear-gradient(to right, var(--color-auth-navy-subtle) 1px, transparent 1px), linear-gradient(to bottom, var(--color-auth-navy-subtle) 1px, transparent 1px)',
@@ -93,8 +93,8 @@ export function AuthLayout({
         </div>
       </aside>
 
-      {/* Right Form Column (Directly on Off-White Canvas, No Card/Shadow) */}
-      <div className="lg:col-span-7 flex flex-col justify-between px-5 py-8 sm:px-10 lg:px-16 xl:px-24">
+      {/* Account form */}
+      <div className="lg:col-span-7 flex min-w-0 flex-col justify-between gap-5 py-5 sm:px-6 lg:px-10">
         <nav aria-label="Account navigation" className="hidden lg:flex items-center justify-end">
           <Link
             href="/"
@@ -105,7 +105,7 @@ export function AuthLayout({
           </Link>
         </nav>
 
-        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-lg my-auto py-4 motion-safe:animate-[auth-enter_200ms_ease-out]">
+        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-xl my-auto rounded-2xl bg-surface p-5 sm:p-9 motion-safe:animate-[auth-enter_200ms_ease-out]">
           {children}
         </main>
 

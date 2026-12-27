@@ -76,7 +76,7 @@ function Details({ result }: { result: Result }) {
         {Object.entries({ ...rows, Issuer: result.issuingInstitution }).map(
           ([label, value]) =>
             value != null && (
-              <div key={label} className="grid gap-1 py-3 sm:grid-cols-2">
+              <div key={label} className="grid gap-2 rounded-md bg-surface-low px-4 py-3 sm:grid-cols-[2fr_3fr]">
                 <dt className="text-sm text-text-muted">{label}</dt>
                 <dd className="break-words font-semibold">{value}</dd>
               </div>
@@ -111,7 +111,7 @@ export function VerificationResult({ raw, passport = false }: { raw: string; pas
     return () => controller.abort();
   }, [code, passport, attempt]);
   return (
-    <div className="mx-auto max-w-xl space-y-6 px-4 py-12">
+    <div className="verification-record chapter-intro mx-auto max-w-3xl space-y-4 px-4 py-8">
       <SectionHeader as="h1" monoLabel="CSI GCET" title="Verification result" />
       {!code ? (
         <Notice error>{problems.invalid}</Notice>
