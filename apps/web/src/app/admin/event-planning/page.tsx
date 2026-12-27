@@ -128,7 +128,7 @@ function Board() {
   const slots = data.calendar.filter((c) => !room || c.venueId === room);
   return (
     <>
-      <div className="flex flex-wrap items-end gap-3 justify-between">
+      <div className="action-shelf flex flex-wrap items-end gap-3 justify-between">
         <Input
           label="Search proposals"
           type="search"
@@ -319,7 +319,7 @@ function Board() {
                 ? 'approve'
                 : null;
         return (
-          <Card className="space-y-4 break-words" key={p.id}>
+          <Card className="proposal-record space-y-4 break-words" key={p.id}>
             <Badge variant="primary">
               {p.state} · {r.committees.find((c) => c.id === p.committeeId)?.name}
             </Badge>
@@ -332,7 +332,7 @@ function Board() {
             {p.reason && <Notice>{p.reason}</Notice>}
             <details>
               <summary className="cursor-pointer font-semibold">Proposal and workflow</summary>
-              <div className="space-y-2 py-3 whitespace-pre-line">
+              <div className="space-y-2 rounded-lg bg-surface-low p-4 whitespace-pre-line">
                 <p>{d.description}</p>
                 {Object.entries({
                   Skills: d.skills.join(', '),

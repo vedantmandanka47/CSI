@@ -3,7 +3,9 @@ import { HandoverReview } from '@/components/handover';
 export default function Page() {
   return (
     <OperationsPage title="Annual handover">
-      <HandoverReview />
+      <div className="handover-steps space-y-4">
+        <HandoverReview />
+      </div>
     </OperationsPage>
   );
 }

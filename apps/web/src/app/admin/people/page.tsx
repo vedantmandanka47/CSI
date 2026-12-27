@@ -36,7 +36,7 @@ function Directory() {
   return (
     <>
       {president && (
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="action-shelf flex flex-wrap items-center gap-3">
           {data?.preview && (
             <p className="w-full text-sm text-text-muted">
               Local preview. Use synthetic details and @example.test addresses only. Roster edits
@@ -94,7 +94,7 @@ function Directory() {
           <p className="text-sm text-text-muted">
             {data.meta.total} {search ? 'matching ' : ''}accounts
           </p>
-          <div className="space-y-3">
+          <div className="account-list grid gap-3">
             {data.data.map((p) => (
               <Card key={p.id} className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">

@@ -39,7 +39,7 @@ function Events() {
     <>
       {take && (
         <a
-          className="inline-flex min-h-12 items-center rounded-md bg-primary px-5 font-semibold text-primary-foreground"
+          className="inline-flex min-h-12 items-center rounded-pill bg-primary px-5 font-semibold text-primary-foreground"
           href="/scanner"
         >
           Open scanner
@@ -90,7 +90,7 @@ function Sessions({ eventId }: { eventId: string }) {
   const current = data?.data.find((s) => s.id === active) ?? data?.data[0];
   return (
     <>
-      <div className="flex flex-wrap gap-3">
+      <div className="action-shelf flex flex-wrap gap-3">
         {manage && <Button onClick={() => setDialog('new')}>Create session</Button>}
         <Button variant="secondary" onClick={reload}>
           Refresh sessions
@@ -244,7 +244,7 @@ function SessionCode({ session }: { session: AttendanceSession }) {
       : '',
   );
   return (
-    <Card className="space-y-3 text-center">
+    <Card className="session-display space-y-3 text-center">
       <h2 className="font-display text-xl font-bold">{session.name}</h2>
       {feedback}
       {data?.data.is_open ? (

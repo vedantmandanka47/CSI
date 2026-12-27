@@ -303,3 +303,119 @@
   background: var(--color-surface-raised);
   border: 0;
 }
+
+.operations-canvas .action-shelf,
+.operations-canvas .payment-setup,
+.operations-canvas .certificate-overview {
+  padding: 16px;
+  border: none;
+  background: var(--color-surface-raised);
+  border-radius: var(--radius-xl);
+}
+.operations-canvas .action-shelf > * {
+  max-width: 100%;
+}
+.operations-canvas .md-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.operations-canvas .md-card > h2:first-child {
+  font-size: var(--md-headline-sm);
+  line-height: 1.25;
+}
+.operations-canvas details > summary {
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-low);
+}
+.operations-canvas details[open] > summary {
+  background: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+}
+.operations-canvas .balance-strip > .md-card {
+  border: none;
+  border-radius: var(--radius-lg);
+  font-variant-numeric: tabular-nums;
+}
+.balance-strip > .md-card:first-child {
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+}
+.balance-strip > .md-card:first-child p {
+  color: inherit;
+}
+.balance-strip > .md-card:nth-child(2) {
+  background: var(--color-tertiary-container);
+  color: var(--color-on-tertiary-container);
+}
+.balance-strip > .md-card:nth-child(2) p {
+  color: inherit;
+}
+.period-breakdown > div {
+  background: var(--color-surface-low);
+  padding: 14px;
+  border-radius: var(--radius-md);
+}
+.period-breakdown dd {
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.settings-index {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+.settings-index button {
+  padding-inline: 12px;
+  justify-content: start;
+  font-size: var(--md-label-lg);
+}
+.settings-index button[aria-pressed='true'] {
+  border-radius: var(--radius-md) var(--radius-pill) var(--radius-pill) var(--radius-md);
+}
+.settings-layout > .md-card {
+  padding: clamp(16px, 2vw, 32px);
+  border: none;
+}
+.settings-layout > .md-card > h2 {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+@media (min-width: 1200px) {
+  .settings-index {
+    grid-template-columns: 1fr;
+    position: sticky;
+    top: 16px;
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+}
+.account-list,
+.venue-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
+}
+.account-list > .md-card,
+.operations-canvas .venue-record {
+  border: none;
+  border-top: 6px solid var(--color-primary-container);
+}
+.account-list > .md-card:has(form, [aria-expanded='true']) {
+  grid-column: 1/-1;
+}
+.operations-canvas :is(.drive-record, .proposal-record, .certificate-row, .term-record) {
+  border: none;
+  border-inline-start: 7px solid var(--color-primary-container);
+  padding: clamp(18px, 2vw, 32px);
+}
+.operations-canvas .session-display {
+  max-width: 38rem;
+  margin-inline: auto;
+  padding: clamp(16px, 3vw, 48px);
+  background: var(--color-surface-raised);
+}
+.handover-steps :is(section, article) {
+  border: none;
+  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  padding: 24px;
+}

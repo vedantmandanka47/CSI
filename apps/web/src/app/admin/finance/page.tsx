@@ -117,7 +117,7 @@ function Finance() {
     entries.find((e) => e.id === id)?.description ?? 'Membership fee';
   return (
     <>
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="balance-strip grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         {Object.entries({
           'Available balance': s.available,
           'Reserved fees': s.reserved,
@@ -132,7 +132,7 @@ function Finance() {
       </section>
       <Card className="space-y-3">
         <h2 className="font-bold">Current period</h2>
-        <dl className="grid gap-3 grid-cols-2 lg:grid-cols-3">
+        <dl className="period-breakdown grid gap-2 grid-cols-2 lg:grid-cols-3">
           {Object.entries({
             'Opening balance': s.opening,
             'Approved fees': s.membership,
@@ -154,7 +154,7 @@ function Finance() {
       </Card>
       {a.detail && (
         <>
-          <nav aria-label="Finance sections" className="flex flex-wrap gap-2">
+          <nav aria-label="Finance sections" className="section-switcher flex flex-wrap gap-2">
             {tabs.map((t) => (
               <Button
                 key={t}

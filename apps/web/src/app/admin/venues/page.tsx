@@ -97,9 +97,9 @@ function Registry() {
               </Select>
             </div>
             {!filtered.length && <EmptyState title="No matching venues" />}
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="venue-list grid gap-3">
               {filtered.map((v) => (
-                <Card key={v.id} className="min-w-0 space-y-3 break-words">
+                <Card key={v.id} className="venue-record min-w-0 space-y-3 break-words">
                   <Badge variant={v.is_active && v.is_available ? 'success' : 'default'}>
                     {!v.is_active ? 'Inactive' : v.is_available ? 'Operational' : 'Maintenance'}
                   </Badge>

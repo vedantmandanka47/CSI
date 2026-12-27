@@ -35,7 +35,7 @@ function Applications() {
   }>('/admin/members/applications?' + query, 200);
   return (
     <>
-      <div className="flex flex-wrap gap-3">
+      <div className="action-shelf flex flex-wrap gap-3">
         <ButtonLink variant="secondary" href="/admin/people">Manage accounts</ButtonLink>
         {user?.roles.includes('president')&&<ButtonLink variant="secondary" href="/admin/settings">President settings</ButtonLink>}
         {user?.permissions.includes(PermissionCode.DRIVE_TOGGLE) && (
@@ -45,7 +45,7 @@ function Applications() {
         )}
       </div>
       <Card className="space-y-5">
-        <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
+        <div className="grid gap-4 rounded-xl bg-surface-low p-4 sm:grid-cols-[2fr_1fr]">
           <Input
             id="search"
             type="search"

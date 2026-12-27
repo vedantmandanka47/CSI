@@ -105,7 +105,7 @@ function Queue({
   }
   return (
     <>
-      <Card className="space-y-3">
+      <Card className="certificate-overview space-y-3">
         <h2 className="text-xl font-bold">
           {started
             ? done === eligible && eligible > 0
@@ -134,7 +134,7 @@ function Queue({
         const draft = ['design', 'leadership', 'approved'].includes(row.stage);
         const review = (row.stage === 'design' && r.head) || (row.stage === 'leadership' && r.lead);
         return (
-          <Card key={row.id} className="space-y-3 break-words">
+          <Card key={row.id} className="certificate-row space-y-3 break-words">
             <h3 className="font-bold">
               {row.name} · {row.guest ? 'Guest' : 'Member'}
               {row.late ? ' · Late check-in' : ''}

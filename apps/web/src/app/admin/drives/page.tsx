@@ -41,7 +41,7 @@ function Windows() {
       {data?.data.map((d) => {
         const status = driveState(d, now);
         return (
-          <Card key={d.id} className="flex flex-wrap items-center justify-between gap-5">
+          <Card key={d.id} className="drive-record flex flex-wrap items-center justify-between gap-5">
             <div className="min-w-0 space-y-2 break-words">
               <h2 className="font-display text-xl font-semibold capitalize">{d.type} drive</h2>
               <Badge variant={status === 'Open' ? 'success' : 'default'}>{status}</Badge>

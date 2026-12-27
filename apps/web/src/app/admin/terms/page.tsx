@@ -42,7 +42,7 @@ function Terms() {
   };
   return (
     <>
-      <div className="flex flex-wrap gap-3">
+      <div className="action-shelf flex flex-wrap gap-3">
         <Button onClick={() => setModal('new')}>Create term</Button>
         <Button variant="secondary" onClick={() => setModal('history')}>
           Rollover history
@@ -58,7 +58,7 @@ function Terms() {
       {feedback}
       {data && (
         <>
-          <Card className="space-y-4 break-words">
+          <Card className="term-record space-y-4 break-words">
             <SectionHeader
               monoLabel="Current term"
               title={current?.name || 'No active term'}

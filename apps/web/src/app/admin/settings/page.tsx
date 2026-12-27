@@ -159,12 +159,12 @@ function Editor() {
         <span className="text-sm text-text-muted">Revision {version}</span>
         <ButtonLink href="/admin/people" variant="secondary">Manage accounts</ButtonLink>
       </div>
-      <div className="grid items-start gap-5 md:grid-cols-[13rem_minmax(0,1fr)]">
-        <nav aria-label="Settings sections" className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-surface p-2 md:grid-cols-1">
+      <div className="settings-layout grid items-start gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
+        <nav aria-label="Settings sections" className="settings-index grid gap-1 rounded-xl bg-surface-raised p-2">
           {sections.map((s) => (
             <Button
               key={s}
-              className="min-h-11 justify-start text-left"
+              className="min-h-11 min-w-0 justify-start text-left [overflow-wrap:anywhere]"
               disabled={busy}
               aria-pressed={section === s}
               variant={section === s ? 'primary' : 'ghost'}
