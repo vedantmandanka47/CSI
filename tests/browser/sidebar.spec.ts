@@ -1,5 +1,35 @@
 import { test, expect } from './fixtures';
 
+test('quick navigation moves from bar to rail to drawer and retains theme preference', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/events');
+  const quick = page.getByRole('navigation', { name: 'Quick navigation' });
+  await expect(quick).toHaveCSS('flex-direction', 'row');
+  await expect(quick.locator('[aria-current=page]')).toHaveText('Events');
+  const more = quick.getByRole('button', { name: 'Toggle navigation menu' });
+  await more.click();
+  await page.getByRole('button', { name: 'dark theme' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.keyboard.press('Escape');
+  await expect(more).toBeFocused();
+  await page.setViewportSize({ width: 820, height: 1000 });
+  await expect(quick).toHaveCSS('flex-direction', 'column');
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await expect(page.getByRole('button', { name: 'dark theme' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(quick).toBeHidden();
+  await expect(page.getByRole('navigation', { name: 'Primary navigation' })).toBeVisible();
+  await page.getByRole('button', { name: 'system theme' }).click();
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});
+
 test('desktop sidebar follows account permissions and marks the current page', async ({
   page,
   api,

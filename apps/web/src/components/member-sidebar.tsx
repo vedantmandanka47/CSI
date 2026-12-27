@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import Link from 'next/link';
-import Image from 'next/image';
+import { Brand, CompactNav, DestinationLink, ThemeSwitch } from './adaptive-nav';
 import { usePathname } from 'next/navigation';
 import {
   Activity,
@@ -95,24 +94,22 @@ export function MemberSidebar({ user }: { user: CurrentUser }) {
   useEffect(() => {
     close();
     document.querySelector('aside nav [aria-current="page"]')?.scrollIntoView({ block: 'nearest' });
-    const desktop = window.matchMedia('(min-width: 1024px)');
+    const desktop = window.matchMedia('(min-width: 1200px)');
     desktop.addEventListener('change', close);
     return () => desktop.removeEventListener('change', close);
   }, [pathname]);
 
-  const BrandLink = pathname === '/scanner' ? 'a' : Link;
-  const brand = (
-    <BrandLink onClick={close} className="flex items-center gap-3 font-display font-bold" href="/">
-      <Image src="/brand/csi-logo.png" width={36} height={36} alt="" />
-      CSI GCET SB
-    </BrandLink>
-  );
+  const brand = <Brand close={close} />;
+  const quick = sections(user)
+    .flatMap(([, items]) => items)
+    .filter((item) => item[3] !== false)
+    .slice(0, 4);
   const panel = (
-    <div className="flex h-full flex-col bg-surface text-text">
-      <div className="flex min-h-16 items-center justify-between border-b border-border px-5">
+    <div className="flex h-full w-full flex-col bg-surface-low text-text">
+      <div className="flex min-h-20 items-center justify-between px-4">
         {brand}
         <button
-          className="grid size-11 place-items-center lg:hidden"
+          className="grid size-11 place-items-center min-[1200px]:hidden"
           aria-label="Close navigation"
           onClick={close}
         >
@@ -131,28 +128,16 @@ export function MemberSidebar({ user }: { user: CurrentUser }) {
               <p className="mb-1 px-3 text-xs font-semibold uppercase tracking-wider text-text-muted">
                 {title}
               </p>
-              {links.map(([href, label, Icon]) => {
-                const active =
-                  pathname === href || (href !== '/' && pathname.startsWith(href + '/'));
-                // The scanner needs a fresh document for the camera permissions policy.
-                const Destination = pathname === '/scanner' || href === '/scanner' ? 'a' : Link;
-                return (
-                  <Destination
-                    key={href}
-                    href={href}
-                    onClick={close}
-                    aria-current={active ? 'page' : undefined}
-                    className={`flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors ${active ? 'bg-primary text-primary-foreground' : 'text-text-muted hover:bg-surface-raised hover:text-text'}`}
-                  >
-                    <Icon size={18} aria-hidden="true" />
-                    {label}
-                  </Destination>
-                );
-              })}
+              {links.map((item) => (
+                <DestinationLink key={item[0]} item={item} close={close} />
+              ))}
             </div>
           );
         })}
       </nav>
+      <div className="px-4 pb-3">
+        <ThemeSwitch />
+      </div>
       <div className="flex items-center gap-3 border-t border-border px-4 py-3">
         <span
           aria-hidden="true"
@@ -184,10 +169,9 @@ export function MemberSidebar({ user }: { user: CurrentUser }) {
   );
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-border lg:block">
-        {panel}
-      </aside>
-      <header className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b border-border bg-surface px-3 lg:hidden">
+      <aside className="md-drawer">{panel}</aside>
+      <header className="md-top">{brand}</header>
+      <CompactNav items={quick}>
         <button
           aria-label="Toggle navigation menu"
           aria-haspopup="dialog"
@@ -198,12 +182,14 @@ export function MemberSidebar({ user }: { user: CurrentUser }) {
               ?.querySelector('[aria-current="page"]')
               ?.scrollIntoView({ block: 'nearest' });
           }}
-          className="grid size-11 place-items-center rounded-md hover:bg-surface-raised"
+          className="md-compact-item"
         >
-          <Menu size={22} />
+          <span className="md-indicator md-destination">
+            <Menu size={22} aria-hidden />
+          </span>
+          More
         </button>
-        {brand}
-      </header>
+      </CompactNav>
       <dialog
         ref={drawer}
         id="member-drawer"
@@ -211,7 +197,7 @@ export function MemberSidebar({ user }: { user: CurrentUser }) {
         onClick={(e) => {
           if (e.target === e.currentTarget) close();
         }}
-        className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-72 max-w-[90vw] bg-surface p-0 backdrop:bg-text/50 lg:hidden"
+        className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-72 max-w-[90vw] md-dialog rounded-r-xl bg-surface p-0 backdrop:bg-scrim/50 min-[1200px]:hidden"
       >
         {panel}
       </dialog>

@@ -120,9 +120,7 @@ function animate(root: HTMLDivElement) {
   let fadeTimer = 0,
     dismissTimer = 0,
     deadline = 0;
-  const COLORS = ['--brand', '--shape-2', '--shape-3', '--shape-4'].map((n) =>
-    getComputedStyle(root).getPropertyValue(n).trim(),
-  );
+  const COLORS = ['--brand', '--shape-2', '--shape-3', '--shape-4'];
   const SHAPES: Array<(angle: number) => number> = [
     (a) => 290 * (1 + 0.11 * Math.cos(8 * a)),
     (a) => 270 / Math.pow(Math.cos(a) ** 4 + Math.sin(a) ** 4, 0.25),
@@ -155,7 +153,6 @@ function animate(root: HTMLDivElement) {
       p3 = p2 * p;
     return (2 * p3 - 3 * p2 + 1) * x + (p3 - 2 * p2 + p) * v * MOVE + (3 * p2 - 2 * p3) * y;
   };
-  const rgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
   const set = (el: HTMLElement | SVGElement, transform: string, opacity: number) => {
     el.style.transform = transform;
     if (opacity !== undefined) el.style.opacity = String(opacity);
@@ -230,7 +227,7 @@ function animate(root: HTMLDivElement) {
   const tint = (it: Shape, p: number) => {
     if (it.p === p) return;
     it.p = p;
-    it.path.style.fill = `rgb(${rgb(COLORS[it.k]!).map((c) => Math.round(c + (255 - c) * p))})`;
+    it.path.style.fill = `color-mix(in srgb, var(${COLORS[it.k]}) ${(1 - p) * 100}%, var(--paper))`;
   };
   const place = (it: Shape, a: number, r: number, rot: number, s: number, o: number) =>
     set(

@@ -49,7 +49,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
 
   return (
     <DriveProvider>
-      <div className={sidebarUser ? 'flex min-h-screen flex-col lg:pl-64' : 'flex min-h-screen flex-col'}>
+      <div className="md-shell flex min-h-screen flex-col">
         {skipLink}
         {sidebarUser ? <MemberSidebar user={sidebarUser} /> : <Navbar />}
         <main

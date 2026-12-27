@@ -92,6 +92,8 @@ test('mobile menu restores focus and skip link bypasses the header', async ({ pa
 for (const width of [360, 1440]) {
   test('calendar reference at ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 360 ? 800 : 900 });
+    // The first-visit animation has its own tests. Capture the settled calendar here.
+    await page.addInitScript(() => sessionStorage.setItem('csi:intro', '1'));
     await page.goto('/events');
     await expect(page.getByRole('heading', { name: 'Robotics lab' })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);

@@ -118,11 +118,21 @@ for (const width of [390, 820, 1440])
             ),
         }));
         report.push({ route, status: response?.status(), ...state });
-        await page.screenshot({
-          path: join(dir, (route.slice(1).replaceAll('/', '-') || 'home') + '.png'),
-          animations: 'disabled',
-          fullPage: true,
-        });
+        const capture = () =>
+          page.screenshot({
+            path: join(dir, (route.slice(1).replaceAll('/', '-') || 'home') + '.png'),
+            animations: 'disabled',
+            fullPage: true,
+          });
+        try {
+          await capture();
+        } catch (error) {
+          // Chromium sometimes fails its first capture while the compositor settles.
+          if (!(error instanceof Error && error.message.includes('Unable to capture screenshot')))
+            throw error;
+          await page.waitForTimeout(500);
+          await capture();
+        }
         expect.soft(state.theme, route).toBe(theme);
         expect.soft(state.unavailable, route).toBe(false);
         expect.soft(response?.status(), route).toBeLessThan(400);
