@@ -33,7 +33,7 @@ function Directory() {
       </EmptyState>
     );
   return (
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="workspace-directory grid gap-3">
       {data.workspaces.map((ws) => (
         <Card
           key={ws.id}
@@ -51,7 +51,7 @@ function Directory() {
                 : 'Since ' + memberDate(ws.termStart)}
           </p>
           <ButtonLink
-            className="mt-auto"
+            className="mt-auto w-full"
             variant="secondary"
             href={'/workspaces/' + encodeURIComponent(ws.code)}
           >

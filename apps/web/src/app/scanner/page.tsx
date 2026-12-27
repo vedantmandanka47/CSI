@@ -30,7 +30,7 @@ type Feedback = { error?: boolean; message: string };
 export default function ScannerPage() {
   const { user, isLoading } = useAuth();
   return (
-    <div className="mx-auto max-w-2xl space-y-6 px-4 py-10">
+    <div className="chapter-intro mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-7">
       <SectionHeader as="h1" title="Attendance scanner" monoLabel="Volunteer station" />
       {isLoading ? (
         <p role="status">Checking permissions…</p>
@@ -232,165 +232,167 @@ function Station({ operator, manage }: { operator: string; manage: boolean }) {
     }
   }
   return (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p role="status" className="font-semibold">
-          {online ? 'Online' : 'Offline'} · {pending} pending
-        </p>
-        {manage && (
-          <a href="/admin/attendance" className="font-semibold text-primary underline">
-            Manage sessions
-          </a>
+    <div className="scan-station grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="min-w-0 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface px-5 py-4">
+          <p role="status" className="font-semibold">
+            {online ? 'Online' : 'Offline'} · {pending} pending
+          </p>
+          {manage && (
+            <a href="/admin/attendance" className="font-semibold text-primary underline">
+              Manage sessions
+            </a>
+          )}
+        </div>
+        {!online && (
+          <p className="text-sm">
+            Scans are saved locally until you reconnect. QR passes may expire before sync. Use a
+            rotating code for longer outages.
+          </p>
         )}
-      </div>
-      {!online && (
-        <p className="text-sm">
-          Scans are saved locally until you reconnect. QR passes may expire before sync. Use a
-          rotating code for longer outages.
-        </p>
-      )}
-      {sessionError ? (
-        <RetryPanel
-          message="Could not load open sessions."
-          onRetry={() => setRefresh((n) => n + 1)}
-        />
-      ) : !sessions ? (
-        <p role="status">Loading open sessions…</p>
-      ) : !sessions.length ? (
-        <EmptyState title="No open sessions">
-          <Button onClick={() => setRefresh((n) => n + 1)}>Refresh sessions</Button>
-        </EmptyState>
-      ) : (
-        <Select
-          label="Open session"
-          id="session"
-          value={session}
-          disabled={busy || camera}
-          onChange={(e) => {
-            setSession(e.target.value);
-            setFeedback(undefined);
-          }}
-        >
-          <option value="">Choose a session</option>
-          {sessions.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.event_title} · {s.name} · {memberDate(s.starts_at)}
-            </option>
-          ))}
-        </Select>
-      )}
-      {session && (
-        <Card className="space-y-5">
+        {sessionError ? (
+          <RetryPanel
+            message="Could not load open sessions."
+            onRetry={() => setRefresh((n) => n + 1)}
+          />
+        ) : !sessions ? (
+          <p role="status">Loading open sessions…</p>
+        ) : !sessions.length ? (
+          <EmptyState title="No open sessions">
+            <Button onClick={() => setRefresh((n) => n + 1)}>Refresh sessions</Button>
+          </EmptyState>
+        ) : (
           <Select
-            id="method"
-            label="Check-in method"
-            value={method}
-            disabled={busy}
+            label="Open session"
+            id="session"
+            value={session}
+            disabled={busy || camera}
             onChange={(e) => {
-              setCamera(false);
-              setMethod(e.target.value as AttendanceMethod);
+              setSession(e.target.value);
               setFeedback(undefined);
             }}
           >
-            <option value={AttendanceMethod.QR_SCAN}>QR scan</option>
-            <option value={AttendanceMethod.ROTATING_CODE}>Rotating code</option>
-            <option value={AttendanceMethod.MANUAL}>Manual check-in</option>
+            <option value="">Choose a session</option>
+            {sessions.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.event_title} · {s.name} · {memberDate(s.starts_at)}
+              </option>
+            ))}
           </Select>
-          {qr && (
-            <>
-              {camera && (
-                <QrCamera
-                  key={session}
-                  onScan={(token) => {
-                    setCamera(false);
-                    void submit(token);
-                  }}
-                  onError={(message) => {
-                    setCamera(false);
-                    setFeedback({ error: true, message });
-                  }}
-                />
-              )}
-              <Button
-                className="w-full"
-                disabled={busy}
-                size="lg"
-                onClick={() => {
-                  setFeedback(undefined);
-                  setCamera(!camera);
-                }}
-              >
-                {camera ? 'Stop camera' : 'Start camera'}
-              </Button>
-              <p className="text-sm text-text-muted">
-                Center one member ID in the frame. Scanning submits it immediately.
-              </p>
-            </>
-          )}
-          {!camera && (
-            <form
-              key={session + method}
-              className="space-y-4"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const fields = new FormData(e.currentTarget);
-                const payload = String(fields.get('payload')).trim();
-                const member = fields.get('member')?.toString().trim();
-                if (!payload || (manual && payload.length < 3)) {
-                  setFeedback({ error: true, message: 'Enter a valid value.' });
-                  return;
-                }
-                e.currentTarget.reset();
-                void submit(payload, member);
+        )}
+        {session && (
+          <Card className="space-y-5">
+            <Select
+              id="method"
+              label="Check-in method"
+              value={method}
+              disabled={busy}
+              onChange={(e) => {
+                setCamera(false);
+                setMethod(e.target.value as AttendanceMethod);
+                setFeedback(undefined);
               }}
             >
-              {!qr && (
-                <Input
-                  id="member"
-                  name="member"
-                  label="Member UUID"
-                  required
-                  pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
-                  autoComplete="off"
-                />
-              )}
-              {manual ? (
-                <Textarea
-                  required
-                  id="notes"
-                  name="payload"
-                  label="Reason for manual check-in"
-                  minLength={3}
-                  maxLength={500}
-                />
-              ) : (
-                <Input
-                  id="payload"
-                  name="payload"
-                  label={qr ? 'Handheld scanner input' : 'Six-digit code'}
-                  autoComplete="off"
-                  required
-                  type={qr ? 'password' : 'text'}
-                  inputMode={qr ? 'text' : 'numeric'}
-                  pattern={qr ? undefined : '[0-9]{6}'}
-                />
-              )}
-              {manual && !online && <p>Manual check-in requires a connection.</p>}
-              <Button
-                type="submit"
-                className="w-full"
-                variant={qr ? 'secondary' : 'primary'}
-                isLoading={busy}
-                disabled={manual && !online}
+              <option value={AttendanceMethod.QR_SCAN}>QR scan</option>
+              <option value={AttendanceMethod.ROTATING_CODE}>Rotating code</option>
+              <option value={AttendanceMethod.MANUAL}>Manual check-in</option>
+            </Select>
+            {qr && (
+              <>
+                {camera && (
+                  <QrCamera
+                    key={session}
+                    onScan={(token) => {
+                      setCamera(false);
+                      void submit(token);
+                    }}
+                    onError={(message) => {
+                      setCamera(false);
+                      setFeedback({ error: true, message });
+                    }}
+                  />
+                )}
+                <Button
+                  className="w-full"
+                  disabled={busy}
+                  size="lg"
+                  onClick={() => {
+                    setFeedback(undefined);
+                    setCamera(!camera);
+                  }}
+                >
+                  {camera ? 'Stop camera' : 'Start camera'}
+                </Button>
+                <p className="text-sm text-text-muted">
+                  Center one member ID in the frame. Scanning submits it immediately.
+                </p>
+              </>
+            )}
+            {!camera && (
+              <form
+                key={session + method}
+                className="space-y-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const fields = new FormData(e.currentTarget);
+                  const payload = String(fields.get('payload')).trim();
+                  const member = fields.get('member')?.toString().trim();
+                  if (!payload || (manual && payload.length < 3)) {
+                    setFeedback({ error: true, message: 'Enter a valid value.' });
+                    return;
+                  }
+                  e.currentTarget.reset();
+                  void submit(payload, member);
+                }}
               >
-                Check in
-              </Button>
-            </form>
-          )}
-          {feedback && <Notice error={feedback.error}>{feedback.message}</Notice>}
-        </Card>
-      )}
-      <Card className="space-y-4">
+                {!qr && (
+                  <Input
+                    id="member"
+                    name="member"
+                    label="Member UUID"
+                    required
+                    pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+                    autoComplete="off"
+                  />
+                )}
+                {manual ? (
+                  <Textarea
+                    required
+                    id="notes"
+                    name="payload"
+                    label="Reason for manual check-in"
+                    minLength={3}
+                    maxLength={500}
+                  />
+                ) : (
+                  <Input
+                    id="payload"
+                    name="payload"
+                    label={qr ? 'Handheld scanner input' : 'Six-digit code'}
+                    autoComplete="off"
+                    required
+                    type={qr ? 'password' : 'text'}
+                    inputMode={qr ? 'text' : 'numeric'}
+                    pattern={qr ? undefined : '[0-9]{6}'}
+                  />
+                )}
+                {manual && !online && <p>Manual check-in requires a connection.</p>}
+                <Button
+                  type="submit"
+                  className="w-full"
+                  variant={qr ? 'secondary' : 'primary'}
+                  isLoading={busy}
+                  disabled={manual && !online}
+                >
+                  Check in
+                </Button>
+              </form>
+            )}
+            {feedback && <Notice error={feedback.error}>{feedback.message}</Notice>}
+          </Card>
+        )}
+      </div>
+      <Card className="min-w-0 space-y-4">
         <h2 className="font-display text-xl font-semibold">Offline queue</h2>
         {storageError && (
           <Notice error>Device storage unavailable. Offline check-in cannot be saved.</Notice>
@@ -433,6 +435,6 @@ function Station({ operator, manage }: { operator: string; manage: boolean }) {
           </details>
         )}
       </Card>
-    </>
+    </div>
   );
 }

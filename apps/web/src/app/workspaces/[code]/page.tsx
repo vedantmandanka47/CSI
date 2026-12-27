@@ -72,7 +72,7 @@ function Workspace({ path }: { path: string }) {
   );
   return (
     <>
-      <Card className="space-y-4 break-words">
+      <Card className="workspace-identity flex flex-wrap items-center gap-4 break-words">
         <SectionHeader title={committee.name} description={committee.description} />
         <Badge variant="primary">{access.roleName}</Badge>
         {access.termEnd && <p>Term ends {memberDate(access.termEnd)}</p>}
@@ -91,7 +91,7 @@ function Workspace({ path }: { path: string }) {
           </Select>
         )}
       </Card>
-      <nav aria-label="Workspace sections" className="flex flex-wrap gap-2">
+      <nav aria-label="Workspace sections" className="section-switcher flex flex-wrap gap-2">
         {tabs
           .filter((t) =>
             t === 'Guides'
@@ -122,7 +122,7 @@ function Workspace({ path }: { path: string }) {
             }}
           />
           <PriorityTasks path={path} show={() => setTab('Tasks')} />
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-3 md:grid-cols-2">
             <Card className="space-y-3">
               <SectionHeader title="Open sessions" />
               {activeSessions.length ? (
@@ -211,7 +211,7 @@ function Workspace({ path }: { path: string }) {
             onChange={(e) => setSearch(e.target.value)}
           />
           {!roster.length && <EmptyState title="No matching members" />}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="workspace-directory grid gap-3">
             {roster.map((m) => (
               <Card key={m.userId + m.roleCode} className="min-w-0 space-y-2 break-words">
                 <h2 className="font-display text-lg font-bold">{m.name}</h2>

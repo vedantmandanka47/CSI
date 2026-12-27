@@ -26,7 +26,7 @@ export function OperationsPage({
     (permission && !user?.permissions.includes(permission)) ||
     (adminOnly && !user?.roles.includes(RoleCode.PRESIDENT));
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6 lg:px-8">
+    <div className="operations-canvas mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
       <SectionHeader
         as="h1"
         monoLabel={workspace ? 'Committee' : 'Administration'}

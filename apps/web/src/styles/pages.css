@@ -248,3 +248,58 @@
     bottom: calc(var(--nav-bar) + env(safe-area-inset-bottom) + 12px);
   }
 }
+
+.workspace-directory {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+}
+.workspace-directory > .md-card {
+  border: none;
+  border-radius: var(--radius-xl) var(--radius-xl) var(--radius-xl) var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+.workspace-directory > .md-card::before {
+  content: '';
+  display: block;
+  background: var(--color-primary-container);
+  width: 56px;
+  height: 16px;
+  border-radius: var(--radius-pill);
+}
+.workspace-directory > .md-card:nth-child(even)::before {
+  background: var(--color-tertiary-container);
+  width: 36px;
+}
+.workspace-identity > div:first-child {
+  flex: 1 1 21rem;
+  min-width: 0;
+}
+.workspace-identity > div:has(select),
+.document-find > div {
+  flex: 1 1 15rem;
+}
+.section-switcher {
+  padding: 10px;
+  background: var(--color-surface-strong);
+  border-radius: var(--radius-xl);
+}
+.section-switcher button {
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+.health-readout > .md-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  border: none;
+}
+.health-readout > .md-card > * {
+  margin: 0;
+}
+.health-readout > .md-card p {
+  grid-column: 1/-1;
+}
+.scan-station > .md-card {
+  background: var(--color-surface-raised);
+  border: 0;
+}

@@ -38,7 +38,7 @@ function Files() {
   return (
     <>
       <p>Download approved files for your work. Save official records to CSI Drive manually.</p>
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="document-find flex flex-wrap items-end gap-3 rounded-xl bg-surface p-5">
         <Input
           id="search"
           label="Search event, file title or type"
@@ -51,7 +51,7 @@ function Files() {
       </div>
       {feedback}
       {rows?.length === 0 && <p>No matching files shared with you.</p>}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="workspace-directory grid gap-3">
         {rows?.map((i) => (
           <Card key={i.id} className="space-y-2 break-words">
             <p className="text-sm">
@@ -68,7 +68,7 @@ function Files() {
               </p>
             )}
             <a
-              className="block text-primary underline"
+              className="block rounded-lg bg-surface-raised p-3 font-semibold text-primary underline"
               href={'/api/documents/' + i.id + '/download'}
             >
               Download {i.file.name}
