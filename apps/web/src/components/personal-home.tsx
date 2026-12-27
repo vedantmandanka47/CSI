@@ -164,13 +164,13 @@ export function PersonalHome() {
     ['president', 'vp', 'core', 'subcore', 'committee'].includes(role),
   );
   return (
-    <>
+    <div className="member-feed grid gap-4">
       {data.available !== undefined && (
         <Card className="space-y-4">
           <h2 className="font-display text-xl font-bold">
             {data.reserved === undefined ? 'Membership income' : 'Officer overview'}
           </h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="officer-metrics grid grid-cols-2 gap-2 sm:grid-cols-3">
             {Object.entries({
               'Ready for approval': data.decisions,
               'Awaiting payment': data.payments,
@@ -266,7 +266,7 @@ export function PersonalHome() {
       )}
       {(data.feed || inbox) && data.schedule?.map((n) => <Notice key={n.id}>{n.message}</Notice>)}
       {work && (
-        <section id="work">
+        <section id="work" className="min-w-0">
           <Card className="space-y-3">
             <h2 className="text-xl font-bold">My work</h2>
             {!!data.reviews?.length && (
@@ -407,7 +407,7 @@ export function PersonalHome() {
           </details>
         )}
       </Card>
-    </>
+    </div>
   );
 }
 

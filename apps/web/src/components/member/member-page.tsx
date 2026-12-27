@@ -16,7 +16,7 @@ type Props<T> = {
 export function MemberPage<T>(props: Props<T>) {
   const { user, isLoading } = useAuth();
   return (
-    <div className="mx-auto max-w-5xl space-y-7 px-4 py-10 sm:px-6 lg:px-8">
+    <div className="member-canvas mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
       <SectionHeader
         as="h1"
         monoLabel="Member area"
@@ -68,9 +68,9 @@ function MemberContent<T>({ load, children, title }: Props<T>) {
 
 export function MemberStats({ values }: { values: Record<string, string | number> }) {
   return (
-    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <dl className="member-metrics grid grid-cols-2 gap-2 sm:grid-cols-4">
       {Object.entries(values).map(([label, value]) => (
-        <div key={label} className="rounded-lg border border-border bg-surface p-4 sm:p-5">
+        <div key={label} className="min-w-0 rounded-xl bg-surface-raised p-4 sm:p-5 [overflow-wrap:anywhere]">
           <dt className="text-sm text-text-muted">{label}</dt>
           <dd className="mt-2 font-display text-3xl font-bold tabular-nums">{value}</dd>
         </div>

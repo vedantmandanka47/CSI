@@ -158,3 +158,93 @@
   gap: 6px;
   overflow-wrap: anywhere;
 }
+
+.member-canvas > div:first-child:has(h1),
+.operations-canvas > div:first-child {
+  padding: clamp(20px, 2.5vw, 32px);
+  background: var(--color-surface-raised);
+  border-radius: var(--radius-2xl) var(--radius-2xl) var(--radius-md) var(--radius-md);
+}
+:is(.member-canvas, .operations-canvas) > div:first-child:has(h1) > a {
+  width: fit-content;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+.member-profile.md-card {
+  background: linear-gradient(110deg, var(--color-surface), var(--color-surface-raised));
+  border: none;
+  border-inline-start: 8px solid var(--color-primary);
+  padding: clamp(20px, 2.5vw, 36px);
+}
+.member-feed {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+}
+.member-feed > * {
+  min-width: 0;
+}
+.member-feed > .md-card:last-child,
+.member-feed > .md-card:has(.officer-metrics),
+.security-panels > .md-card:last-child,
+.security-panels > p {
+  grid-column: 1/-1;
+}
+.security-panels > p:empty {
+  margin: 0;
+  position: absolute;
+}
+.member-feed #work > .md-card {
+  height: 100%;
+}
+.member-feed .md-card,
+.security-panels .md-card {
+  border: none;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.member-feed .md-card h2,
+.security-panels h2 {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.member-feed .md-card h2::before,
+.security-panels h2::before {
+  content: '';
+  width: 8px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  flex-shrink: 0;
+  background: var(--color-primary);
+}
+.member-metrics > div:nth-child(2) {
+  background: color-mix(in srgb, var(--color-tertiary-container) 50%, var(--color-surface));
+}
+.member-metrics > div:first-child {
+  background: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+}
+.member-metrics > div:first-child dt {
+  color: inherit;
+}
+.identity-pass.md-card {
+  border: 0;
+  border-top: 10px solid var(--color-primary);
+  box-shadow: var(--elevation-2);
+}
+.passport-history > .md-card {
+  border: 0;
+  border-radius: var(--radius-md) var(--radius-2xl) var(--radius-2xl) var(--radius-2xl);
+}
+.passport-history time {
+  background: var(--color-surface-raised);
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+}
+@media (max-width: 599px) {
+  .member-canvas .passport-message {
+    bottom: calc(var(--nav-bar) + env(safe-area-inset-bottom) + 12px);
+  }
+}

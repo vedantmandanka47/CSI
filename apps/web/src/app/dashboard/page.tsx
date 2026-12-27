@@ -24,7 +24,7 @@ export default function Dashboard() {
   const { user } = useAuth();
   if (user?.applicant || (user && !user.permissions.includes(PermissionCode.SELF_DASHBOARD)))
     return (
-      <section key={user.id} className="mx-auto max-w-2xl space-y-6 px-5 py-16">
+      <section key={user.id} className="member-canvas mx-auto max-w-3xl space-y-5 px-5 py-8">
         <Badge>{user.applicant ? 'Applicant' : 'My account'}</Badge>
         <h1 className="font-display text-3xl font-bold">Welcome, {user.full_name}</h1>
         <Membership applicant={user.applicant} name={user.full_name} />
@@ -62,7 +62,7 @@ function Overview({ data }: { data: MemberDashboardData }) {
   const status = membershipState(profile.status, profile.valid_until);
   return (
     <>
-      <Card className="flex flex-wrap items-center justify-between gap-5">
+      <Card className="member-profile flex flex-wrap items-center justify-between gap-5">
         <div className="min-w-0 space-y-2 break-words">
           <Badge variant={status === 'active' ? 'success' : 'default'}>Membership · {status}</Badge>
           <h2 className="font-display text-2xl font-bold">{profile.name}</h2>
@@ -89,7 +89,7 @@ function Overview({ data }: { data: MemberDashboardData }) {
       <PersonalHome />
       <Membership name={profile.name} />
       <Install />
-      <Link href="/account" className="inline-block font-semibold underline">
+      <Link href="/account" className="inline-flex min-h-12 items-center rounded-pill bg-secondary-container px-5 font-semibold text-on-secondary-container hover:underline">
         Account security
       </Link>
       <MemberStats
@@ -100,7 +100,7 @@ function Overview({ data }: { data: MemberDashboardData }) {
           Certificates: stats.certificates_count,
         }}
       />
-      <div className="grid gap-8 lg:grid-cols-[3fr_2fr]">
+      <div className="grid gap-5 lg:grid-cols-[3fr_2fr]">
         <div className="min-w-0 space-y-5">
           <SectionHeader title="Upcoming events" actionHref="/events" actionLabel="Browse events" />
           {!upcoming.length && (

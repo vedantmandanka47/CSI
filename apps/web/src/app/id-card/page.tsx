@@ -60,7 +60,7 @@ function Pass({
       </Notice>
     );
   return (
-    <Card className="mx-auto max-w-md space-y-5 text-center">
+    <Card className="identity-pass mx-auto max-w-md space-y-4 text-center">
       <Badge variant="success">Active member</Badge>
       <div className="space-y-1 break-words">
         <h2 className="font-display text-2xl font-bold">{profile.name}</h2>
@@ -82,7 +82,7 @@ function Pass({
       <p className="text-sm text-text-muted">
         New code in {Math.max(0, Math.ceil((refreshAt - now) / 1000))} seconds
       </p>
-      <div className="space-y-2 border-t border-border pt-4">
+      <div className="space-y-2 rounded-xl bg-surface-raised p-4">
         <p className="font-semibold">Valid until {memberDate(profile.valid_until)}</p>
         <p className="text-sm text-text-muted">
           Show this screen at check-in. Keep your QR code private.

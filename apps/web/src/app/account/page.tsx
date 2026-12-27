@@ -23,15 +23,15 @@ const load = () => apiClient.get<Account>('/auth/account', { cache: 'no-store' }
 export default function AccountPage() {
   const { user, isLoading } = useAuth();
   return (
-    <div className="mx-auto max-w-2xl space-y-6 px-5 py-14">
-      <Link href="/dashboard" className="text-sm underline">
+    <div className="mx-auto max-w-6xl space-y-5 px-4 py-8 sm:px-7">
+      <Link href="/dashboard" className="text-sm font-semibold text-primary underline">
         Dashboard
       </Link>
       <h1 className="font-display text-3xl font-bold">Account security</h1>
       {isLoading ? (
         'Checking session…'
       ) : user ? (
-        <div key={user.id} className="space-y-6">
+        <div key={user.id} className="security-panels grid items-start gap-4 lg:grid-cols-2">
           {user.permissions.includes(PermissionCode.SELF_DASHBOARD) && <Preferences />}
           <Settings />
         </div>

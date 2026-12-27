@@ -65,7 +65,7 @@ function Passport({ record, reload }: { record: StudentPassportResponse; reload:
   }
   return (
     <>
-      <Card className="space-y-4 break-words">
+      <Card className="member-profile space-y-4 break-words">
         <h2 className="font-display text-2xl font-bold">{student.name}</h2>
         {latest && (
           <p className="text-sm text-text-muted">
@@ -125,7 +125,7 @@ function Passport({ record, reload }: { record: StudentPassportResponse; reload:
           <ButtonLink href="/events">Browse events</ButtonLink>
         </EmptyState>
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="passport-history grid gap-4 sm:grid-cols-2">
         {filtered.map((a) => {
           const path = 'certificates/' + encodeURIComponent(a.id.slice(5)) + '/download';
           return (
@@ -156,12 +156,12 @@ function Passport({ record, reload }: { record: StudentPassportResponse; reload:
         })}
       </div>
       {error && (
-        <div className="sticky bottom-4">
+        <div className="passport-message sticky bottom-4">
           <Notice error>{error}</Notice>
         </div>
       )}
       {shareFile && (
-        <div className="sticky bottom-4 rounded-md border border-border bg-surface p-3">
+        <div className="passport-message sticky bottom-4 rounded-md border border-border bg-surface p-3">
           <Button onClick={share}>Share {shareFile.name}</Button>
         </div>
       )}
