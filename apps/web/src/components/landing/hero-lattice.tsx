@@ -26,21 +26,13 @@ export function HeroLattice() {
             />
             <circle cx="30" cy="30" r="1.5" className="fill-primary/40" />
           </pattern>
-          <radialGradient id="lattice-gradient" cx="50%" cy="40%" r="50%">
-            <stop offset="0%" stopColor="white" stopOpacity="0.8" />
-            <stop offset="80%" stopColor="white" stopOpacity="0.1" />
-            <stop offset="100%" stopColor="white" stopOpacity="0" />
-          </radialGradient>
-          <mask id="lattice-mask">
-            <rect width="100%" height="100%" fill="url(#lattice-gradient)" />
-          </mask>
         </defs>
 
         <rect
           width="100%"
           height="100%"
           fill="url(#indigo-lattice)"
-          mask="url(#lattice-mask)"
+          opacity="0.35"
         />
       </svg>
     </div>

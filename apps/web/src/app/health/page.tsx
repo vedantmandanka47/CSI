@@ -25,7 +25,7 @@ function Diagnostics() {
             ? probe.data?.status === 'ready' && probe.data.database === 'connected'
             : probe.data?.status === 'ok';
           return (
-            <Card key={title} className="space-y-4">
+            <Card key={title}>
               <h2 className="font-display text-xl font-bold">{title}</h2>
               {probe.error ? <Notice error>Probe unavailable</Notice> : probe.feedback}
               {probe.data && (

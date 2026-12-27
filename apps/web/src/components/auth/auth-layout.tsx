@@ -49,11 +49,6 @@ export function AuthLayout({
       {/* Desktop Left Branded Navy Panel */}
       <aside
         className="relative hidden lg:col-span-5 lg:flex lg:flex-col lg:justify-between overflow-hidden rounded-3xl bg-auth-navy p-8 xl:p-12 text-white"
-        style={{
-          backgroundImage:
-            'linear-gradient(to right, var(--color-auth-navy-subtle) 1px, transparent 1px), linear-gradient(to bottom, var(--color-auth-navy-subtle) 1px, transparent 1px)',
-          backgroundSize: '32px 32px',
-        }}
       >
         <div className="relative z-10 flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white p-1">

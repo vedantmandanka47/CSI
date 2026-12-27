@@ -46,10 +46,6 @@
   position: absolute;
   inset: -50%;
   opacity: 0;
-  background: linear-gradient(
-    135deg,
-    transparent 42%,
-    color-mix(in srgb, var(--paper) 45%, transparent) 50%,
-    transparent 58%
-  );
+  background: color-mix(in srgb, var(--paper) 22%, transparent);
+  clip-path: polygon(92% 0, 100% 0, 100% 8%, 8% 100%, 0 100%, 0 92%);
 }

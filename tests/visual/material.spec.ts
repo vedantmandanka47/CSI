@@ -154,7 +154,46 @@ for (const width of [390, 820, 1440])
           ).toBeVisible();
         if (route === '/admin/venues')
           await expect(page.getByText('Workshop lab', { exact: true })).toBeVisible();
+        if (route === '/health') {
+          const badges = page.locator('.health-readout > .md-card > span');
+          await expect(badges).toHaveCount(2);
+          for (const badge of await badges.all()) {
+            const offset = await badge.evaluate((node) => {
+              const heading = node.parentElement!.querySelector('h2')!.getBoundingClientRect();
+              const bounds = node.getBoundingClientRect();
+              return Math.abs(heading.y + heading.height / 2 - bounds.y - bounds.height / 2);
+            });
+            expect.soft(offset, 'Health badge center').toBeLessThanOrEqual(1);
+          }
+        }
+        if (route === '/workspaces') {
+          const decorations = await page
+            .locator('.workspace-directory > .md-card')
+            .evaluateAll((cards) =>
+              cards.map((card) => getComputedStyle(card, '::before').content),
+            );
+          expect.soft(decorations).toEqual(['none', 'none']);
+        }
         const state = await page.evaluate(() => ({
+          gradients:
+            document.querySelectorAll('linearGradient, radialGradient').length +
+            Array.from(document.querySelectorAll('body, body *')).filter((element) =>
+              getComputedStyle(element).backgroundImage.includes('gradient('),
+            ).length,
+          inconsistentGroups: [
+            '.team-grid',
+            '.chapter-tiles',
+            '.member-metrics',
+            '.balance-strip',
+          ].filter(
+            (selector) =>
+              new Set(
+                Array.from(
+                  document.querySelectorAll(selector + ' > *'),
+                  (item) => getComputedStyle(item).backgroundColor,
+                ),
+              ).size > 1,
+          ),
           pathname: location.pathname,
           overflow: document.documentElement.scrollWidth - innerWidth,
           theme: getComputedStyle(document.documentElement).colorScheme,
@@ -180,6 +219,8 @@ for (const width of [390, 820, 1440])
           await page.waitForTimeout(500);
           await capture();
         }
+        expect.soft(state.gradients, route).toBe(0);
+        expect.soft(state.inconsistentGroups, route).toEqual([]);
         expect.soft(state.pathname, route).toBe(route);
         expect.soft(state.heading, route).toBeTruthy();
         expect.soft(state.theme, route).toBe(theme);

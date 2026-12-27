@@ -9,7 +9,8 @@
     border-radius var(--duration-spring) var(--ease-spring),
     transform var(--duration-spring) var(--ease-spring),
     box-shadow var(--duration-short);
-  background-image: linear-gradient(var(--layer, transparent), var(--layer, transparent));
+  --layer: transparent;
+  box-shadow: inset 0 0 0 100vmax var(--layer), var(--action-elevation, 0 0 transparent);
 }
 :is(.md-action, .md-chip, .md-destination, [role='tab'], [role='menuitem']):hover:not(:disabled) {
   --layer: color-mix(in srgb, currentColor var(--state-hover), transparent);
@@ -27,10 +28,10 @@
   min-width: 56px;
   min-height: 56px;
   border-radius: var(--radius-lg);
-  box-shadow: var(--elevation-3);
+  --action-elevation: var(--elevation-3);
 }
 .md-fab:hover {
-  box-shadow: var(--elevation-4);
+  --action-elevation: var(--elevation-4);
 }
 .md-card {
   box-shadow: var(--elevation-1);

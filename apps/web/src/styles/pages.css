@@ -48,13 +48,6 @@
   border-radius: var(--radius-lg);
   padding: clamp(20px, 2vw, 32px);
 }
-.chapter-tiles > .md-card:nth-child(4n + 2),
-.team-grid > .md-card:nth-child(3n + 2) {
-  background: var(--color-surface-raised);
-}
-.chapter-tiles > .md-card:nth-child(4n + 3) {
-  background: color-mix(in srgb, var(--color-tertiary-container) 42%, var(--color-surface));
-}
 .chapter-intro .chapter-tiles > .md-card::before {
   counter-increment: item;
   content: counter(item, decimal-leading-zero);
@@ -174,7 +167,7 @@
   color: var(--color-primary);
 }
 .member-profile.md-card {
-  background: linear-gradient(110deg, var(--color-surface), var(--color-surface-raised));
+  background: var(--color-surface);
   border: none;
   border-inline-start: 8px solid var(--color-primary);
   padding: clamp(20px, 2.5vw, 36px);
@@ -219,16 +212,6 @@
   flex-shrink: 0;
   background: var(--color-primary);
 }
-.member-metrics > div:nth-child(2) {
-  background: color-mix(in srgb, var(--color-tertiary-container) 50%, var(--color-surface));
-}
-.member-metrics > div:first-child {
-  background: var(--color-primary-container);
-  color: var(--color-on-primary-container);
-}
-.member-metrics > div:first-child dt {
-  color: inherit;
-}
 .identity-pass.md-card {
   border: 0;
   border-top: 10px solid var(--color-primary);
@@ -257,18 +240,6 @@
   border-radius: var(--radius-xl) var(--radius-xl) var(--radius-xl) var(--radius-sm);
   overflow-wrap: anywhere;
 }
-.workspace-directory > .md-card::before {
-  content: '';
-  display: block;
-  background: var(--color-primary-container);
-  width: 56px;
-  height: 16px;
-  border-radius: var(--radius-pill);
-}
-.workspace-directory > .md-card:nth-child(even)::before {
-  background: var(--color-tertiary-container);
-  width: 36px;
-}
 .workspace-identity > div:first-child {
   flex: 1 1 21rem;
   min-width: 0;
@@ -293,8 +264,9 @@
   gap: 12px;
   border: none;
 }
-.health-readout > .md-card > * {
-  margin: 0;
+.health-readout > .md-card > span {
+  justify-self: end;
+  align-self: center;
 }
 .health-readout > .md-card p {
   grid-column: 1/-1;
@@ -336,20 +308,6 @@
   border: none;
   border-radius: var(--radius-lg);
   font-variant-numeric: tabular-nums;
-}
-.balance-strip > .md-card:first-child {
-  background: var(--color-primary-container);
-  color: var(--color-on-primary-container);
-}
-.balance-strip > .md-card:first-child p {
-  color: inherit;
-}
-.balance-strip > .md-card:nth-child(2) {
-  background: var(--color-tertiary-container);
-  color: var(--color-on-tertiary-container);
-}
-.balance-strip > .md-card:nth-child(2) p {
-  color: inherit;
 }
 .period-breakdown > div {
   background: var(--color-surface-low);
