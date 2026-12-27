@@ -86,7 +86,7 @@ export function CommitteeGrid({
   roster?: Appointment[];
 }) {
   return (
-    <div className="grid gap-5 md:grid-cols-3">
+    <div className="team-grid grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {committees.slice(0, preview ? 3 : committees.length).map(({ title, work, icon: Icon }) => (
         <Card key={title} className="space-y-3">
           <TeamImage label={title} icon={Icon} />

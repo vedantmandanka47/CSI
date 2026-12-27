@@ -31,7 +31,7 @@ export function EventFilters({
   onStatusChange,
 }: EventFiltersProps) {
   return (
-    <div className="space-y-4 rounded-xl border-[1.5px] border-border bg-surface p-4 sm:p-6">
+    <div className="space-y-5 rounded-2xl bg-surface p-4 sm:p-6">
       {/* Top row: Status Tabs & Search Bar & Calendar export */}
       <FilterToolbar>
         {/* Status Tabs */}

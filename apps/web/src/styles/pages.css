@@ -1,0 +1,95 @@
+.chapter-hero {
+  margin: clamp(12px, 2vw, 32px);
+  padding: clamp(32px, 6vw, 88px) 0;
+  border-radius: var(--radius-2xl) var(--radius-2xl) var(--radius-3xl) var(--radius-sm);
+  background: var(--color-surface-raised);
+  overflow: clip;
+}
+.chapter-hero::before,
+.chapter-hero::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  right: -6%;
+  top: -18%;
+  width: 43%;
+  aspect-ratio: 1;
+  background: var(--color-primary-container);
+  border-radius: 45% 55% 60% 40%/60% 36% 64% 40%;
+  transform: rotate(30deg);
+}
+.chapter-hero::after {
+  top: auto;
+  bottom: -38%;
+  right: 18%;
+  width: 28%;
+  background: var(--color-tertiary-container);
+}
+.chapter-hero [role='status'],
+.chapter-body #events > div:last-child > a {
+  padding: 10px 16px;
+  background: var(--color-surface);
+  border-radius: var(--radius-pill);
+}
+.chapter-body #about,
+.chapter-intro > div:first-child,
+.reading-page > div:first-child {
+  padding: clamp(20px, 3vw, 40px);
+  border-radius: var(--radius-2xl) var(--radius-2xl) var(--radius-md) var(--radius-md);
+  background: var(--color-surface-raised);
+}
+.chapter-tiles {
+  gap: 8px;
+  counter-reset: item;
+}
+.chapter-tiles > .md-card,
+.team-grid > .md-card {
+  border: none;
+  border-radius: var(--radius-lg);
+  padding: clamp(20px, 2vw, 32px);
+}
+.chapter-tiles > .md-card:nth-child(4n + 2),
+.team-grid > .md-card:nth-child(3n + 2) {
+  background: var(--color-surface-raised);
+}
+.chapter-tiles > .md-card:nth-child(4n + 3) {
+  background: color-mix(in srgb, var(--color-tertiary-container) 42%, var(--color-surface));
+}
+.chapter-intro .chapter-tiles > .md-card::before {
+  counter-increment: item;
+  content: counter(item, decimal-leading-zero);
+  display: inline-block;
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.event-collection {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+}
+.event-collection > .md-card:only-child {
+  max-width: 42rem;
+}
+.event-facts > * {
+  background: var(--color-surface);
+  padding: 16px;
+  border-radius: var(--radius-lg);
+}
+.reading-topic {
+  display: grid;
+  gap: 12px 28px;
+  background: var(--color-surface);
+  padding: clamp(20px, 3vw, 36px);
+  border-radius: var(--radius-xl);
+}
+@media (min-width: 960px) {
+  .reading-topic {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
+  }
+  .reading-topic > :not(h2) {
+    grid-column: 2;
+  }
+  .reading-topic h2 {
+    grid-row: 1 / span 2;
+  }
+}

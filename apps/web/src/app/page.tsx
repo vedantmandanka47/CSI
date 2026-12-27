@@ -70,16 +70,16 @@ export default async function HomePage() {
         {/* Section 1: Hero */}
         <section
           id="hero"
-          className="relative isolate flex items-center border-b-[1.5px] border-border py-16 sm:py-24"
+          className="chapter-hero relative isolate flex items-center"
         >
           <HeroLattice />
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
               <div className="lg:col-span-7 space-y-6 text-left">
                 <DriveLabel />
 
                 {/* Student-Voice Headline */}
-                <h1 className="font-display text-4xl font-bold tracking-tight text-text sm:text-5xl lg:text-6xl leading-[1.08]">
+                <h1 className="font-display text-4xl font-bold tracking-tight text-text sm:text-5xl lg:text-[clamp(2.5rem,4vw,4.75rem)] leading-[1.08]">
                   Learn it. Build it.{' '}
                   <span className="block text-primary">Ship it. Together.</span>
                 </h1>
@@ -111,8 +111,8 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <div className="mx-auto w-full max-w-7xl divide-y divide-border-strong px-4 sm:px-6 lg:px-8">
-          <section id="events" className="space-y-7 py-12 sm:py-16">
+        <div className="mx-auto w-full max-w-7xl chapter-body px-4 sm:px-6 lg:px-8">
+          <section id="events" className="space-y-6 py-8">
             <SectionHeader title={moreEvents.length ? 'More upcoming events' : 'Event calendar'}
               actionHref="/events" actionLabel="Browse all events" />
             {moreEvents.length > 0 && (
@@ -126,7 +126,7 @@ export default async function HomePage() {
             </div>
           </section>
 
-          <section id="about" className="space-y-7 py-12 sm:py-16">
+          <section id="about" className="space-y-6 py-8">
             <SectionHeader title="CSI at GCET" description="At G H Patel College of Engineering & Technology, our student branch connects the Computer Society of India’s national network with campus workshops, competitions and student projects."
               actionLabel="Our chapter" actionHref="/about" />
             {status ? <Counter metrics={status.metrics} /> : (
@@ -134,15 +134,15 @@ export default async function HomePage() {
             )}
           </section>
 
-          <section id="activities" className="space-y-7 py-12 sm:py-16">
+          <section id="activities" className="space-y-6 py-8">
             <SectionHeader title="What members can do" />
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="chapter-tiles grid sm:grid-cols-2">
               {activities.map((activity) => {
                 const Icon = activityIcons[activity.id];
                 return (
                   <Card key={activity.id} className="space-y-3">
                     <h3 className="flex items-center gap-3 font-display text-lg font-bold">
-                      <Icon aria-hidden="true" className="h-6 w-6 shrink-0 text-primary" />{activity.title}
+                      <Icon aria-hidden="true" className="size-12 shrink-0 rounded-lg bg-primary-container p-3 text-on-primary-container" />{activity.title}
                     </h3>
                     <p className="text-sm leading-relaxed text-text-muted">{activity.description}</p>
                     <ul className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border pt-3 text-xs font-medium">
@@ -158,7 +158,7 @@ export default async function HomePage() {
             </div>
           </section>
 
-          <section id="team" className="space-y-7 py-12 sm:py-16">
+          <section id="team" className="space-y-6 py-8">
             <SectionHeader title="Meet the committees" actionHref="/team" actionLabel="See all teams and roles" />
             <CommitteeGrid preview />
           </section>
@@ -169,7 +169,7 @@ export default async function HomePage() {
           </section>
         </div>
 
-        <section id="join" className="bg-auth-navy text-surface">
+        <section id="join" className="m-4 rounded-2xl bg-primary-container text-on-primary-container sm:m-8">
           <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-14 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
             <DriveDetails />
             <AccountActions inverted />

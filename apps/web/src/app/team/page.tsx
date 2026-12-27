@@ -60,7 +60,7 @@ export default async function TeamPage() {
     .filter((a) => a.role === 'faculty')
     .map((a) => ['Faculty Advisor', a.name]);
   return (
-    <div className="mx-auto max-w-7xl space-y-14 px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto chapter-intro max-w-7xl space-y-10 px-4 py-12 sm:px-6 lg:px-8">
       <SectionHeader
         as="h1"
         title="The people behind the branch"
@@ -84,7 +84,7 @@ export default async function TeamPage() {
       ].map(({ title, roles }) => (
         <section key={title} className="space-y-6">
           <SectionHeader title={title} />
-          <div className="grid gap-5 md:grid-cols-2">
+          <div className="chapter-tiles grid md:grid-cols-2">
             {roles.map(([role, description]) => (
               <Card key={role} className="space-y-2">
                 <TeamImage label={role ?? 'Team'} />

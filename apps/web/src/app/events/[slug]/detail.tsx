@@ -211,7 +211,7 @@ export default function EventDetailPage({initial}:{initial:PublicEventDetail|nul
       </nav>
 
       {/* Main Header Card */}
-      <div className="rounded-xl border-[1.5px] border-border bg-surface p-6 sm:p-8 space-y-6">
+      <div className="rounded-2xl bg-surface-raised p-5 sm:p-9 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-md border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-semibold capitalize text-primary-hover">
@@ -247,7 +247,7 @@ export default function EventDetailPage({initial}:{initial:PublicEventDetail|nul
             {event.title}
           </h1>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-border text-xs sm:text-sm">
+          <div className="event-facts grid grid-cols-1 md:grid-cols-3 gap-2 text-xs sm:text-sm">
             <div className="flex items-start gap-3 rounded-lg border-[1.5px] border-border bg-surface-raised p-3">
               <Calendar className="h-5 w-5 text-primary shrink-0 mt-0.5" aria-hidden="true" />
               <div>

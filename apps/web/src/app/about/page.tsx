@@ -18,15 +18,15 @@ const goals = [
 
 export default function AboutPage() {
   return (
-    <div className="mx-auto max-w-5xl space-y-12 px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto chapter-intro max-w-6xl space-y-8 px-4 py-12 sm:px-6 lg:px-8">
       <SectionHeader as="h1" title="About CSI GCET" />
-      <div className="max-w-prose space-y-5 leading-relaxed text-text-muted">
+      <div className="grid gap-5 rounded-xl bg-surface p-6 md:grid-cols-2 md:gap-10 md:p-9 leading-relaxed text-text-muted">
         <p>The Computer Society of India (CSI) was founded in 1965. It brings students, researchers, educators and computing professionals together through conferences, publications and local chapters.</p>
         <p>Our student branch is based at G H Patel College of Engineering &amp; Technology in Vallabh Vidyanagar, under Charutar Vidyamandal. Students work with faculty and alumni to turn classroom topics into hands-on labs, coding competitions and technical talks.</p>
       </div>
       <section className="space-y-6">
         <SectionHeader title="What students do here" />
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="chapter-tiles grid sm:grid-cols-2">
           {goals.map(([title, description]) => (
             <Card key={title} className="space-y-2">
               <h3 className="font-display text-lg font-bold">{title}</h3>

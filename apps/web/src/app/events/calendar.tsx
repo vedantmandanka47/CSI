@@ -80,7 +80,7 @@ function Calendar({initial}:CalendarProps) {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
+    <div className="mx-auto chapter-intro max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
       <SectionHeader as="h1" title="Event calendar" />
       <EventFilters
         searchQuery={searchQuery}
@@ -99,7 +99,7 @@ function Calendar({initial}:CalendarProps) {
           <p role="status" className="text-sm text-text-muted">
             Showing {events.length} {events.length === 1 ? 'event' : 'events'}
           </p>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="event-collection grid gap-4">
             {events.map((event) => <EventCard key={event.id} event={event} />)}
           </div>
           <Pagination page={page} totalPages={totalPages} onChange={(n) => updateFilter('page', String(n))} disabled={isLoading} />
