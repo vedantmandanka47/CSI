@@ -125,7 +125,7 @@ function ResetForm({ token }: { token: string }) {
             </div>
             <Link
               href="/login"
-              className="inline-flex h-12 w-full items-center justify-center rounded-md bg-auth-accent px-5 text-sm font-semibold text-auth-on-accent transition-all hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-auth-navy focus-visible:ring-offset-2"
+              className="inline-flex h-12 w-full items-center justify-center rounded-md bg-auth-accent px-5 text-sm font-semibold text-auth-on-accent transition-all hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
             >
               Back to sign in
             </Link>
@@ -180,7 +180,7 @@ function ResetForm({ token }: { token: string }) {
         <p className="border-t border-auth-border pt-5 text-sm text-text-muted">
           <Link
             href="/login"
-            className="font-semibold text-auth-navy underline underline-offset-4 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+            className="font-semibold text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
           >
             Back to sign in
           </Link>

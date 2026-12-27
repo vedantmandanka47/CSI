@@ -12,7 +12,7 @@ interface FieldProps {
   labelRight?: ReactNode;
 }
 
-function Field({
+export function Field({
   id,
   label,
   required,

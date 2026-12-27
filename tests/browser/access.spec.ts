@@ -70,6 +70,7 @@ test('President reviews a pending application in a keyboard dismissible dialog',
 test('mobile menu restores focus and skip link bypasses the header', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 760 });
   await page.goto('/verify');
+  await expect(page.getByLabel('Signed certificate PDF')).toBeAttached();
   const menu = page.getByRole('button', { name: 'Toggle navigation menu' });
   await page.keyboard.press('Tab');
   await expect(page.getByText('Skip to main content')).toBeFocused();
