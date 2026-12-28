@@ -5,26 +5,6 @@
   background: var(--color-surface-raised);
   overflow: clip;
 }
-.chapter-hero::before,
-.chapter-hero::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  right: -6%;
-  top: -18%;
-  width: 43%;
-  aspect-ratio: 1;
-  background: var(--color-primary-container);
-  border-radius: 45% 55% 60% 40%/60% 36% 64% 40%;
-  transform: rotate(30deg);
-}
-.chapter-hero::after {
-  top: auto;
-  bottom: -38%;
-  right: 18%;
-  width: 28%;
-  background: var(--color-tertiary-container);
-}
 .chapter-hero [role='status'],
 .chapter-body #events > div:last-child > a {
   padding: 10px 16px;
@@ -419,14 +399,6 @@
   margin: 0 0 16px;
 }
 @media (max-width: 599px) {
-  .chapter-hero::before {
-    top: -4%;
-    right: -20%;
-  }
-  .chapter-hero::after {
-    width: 65%;
-    bottom: -13%;
-  }
   .settings-index {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

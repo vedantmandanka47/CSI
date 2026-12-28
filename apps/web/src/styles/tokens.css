@@ -71,6 +71,7 @@
   --state-hover: 8%;
   --state-focus: 10%;
   --state-pressed: 12%;
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
   --duration-press: 100ms;
   --duration-hover: 120ms;
   --duration-short: 200ms;

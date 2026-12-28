@@ -1,0 +1,146 @@
+.hero-shapes {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.hero-shapes i {
+  position: absolute;
+  width: clamp(230px, 36vw, 620px);
+  aspect-ratio: 1.2;
+  border-radius: 48% 52% 34% 66% / 55% 41% 59% 45%;
+  background: var(--shape-2);
+  opacity: 0.14;
+  top: max(-23%, -90px);
+  left: -8%;
+  animation: csi-drift 16s ease-in-out infinite;
+}
+.hero-shapes i:nth-child(2) {
+  background: var(--shape-3);
+  opacity: 0.25;
+  top: 56%;
+  left: 35%;
+  animation: csi-drift 20s -8s ease-in-out infinite reverse;
+}
+.hero-shapes i:last-child {
+  background: var(--shape-4);
+  top: 4%;
+  left: 76%;
+  animation: csi-drift 12s -3s ease-in-out infinite;
+}
+@keyframes csi-drift {
+  0%,
+  100% {
+    transform: translate3d(-12%, 0, 0) rotate(-16deg);
+  }
+  34% {
+    transform: translate3d(18%, 21%, 0) rotate(24deg);
+  }
+  68% {
+    transform: translate3d(5%, -16%, 0) rotate(6deg);
+  }
+}
+.hero-shapes[data-paused='true'] i {
+  animation-play-state: paused;
+}
+.hero-motion {
+  position: absolute;
+  bottom: 10px;
+  scroll-margin-block: calc(var(--nav-bar) + 24px);
+  right: 24px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+.chapter-hero {
+  padding-bottom: clamp(64px, 6vw, 88px);
+}
+
+/* Clip only the ink, leaving the control's outline and contents intact. */
+:where(
+  button,
+  a[href],
+  summary,
+  [role='button'],
+  [role='tab'],
+  [role='menuitem'],
+  .md-card-interactive
+) {
+  position: relative;
+}
+:is(button, a[href], summary, [role='button'], [role='tab'], [role='menuitem']) {
+  transition: transform var(--duration-hover) ease-in;
+}
+:where(.md-compact-item) {
+  border-radius: var(--radius-lg);
+}
+.motion-clip {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.motion-wave {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0;
+}
+:is(
+    .hero-motion,
+    .md-action,
+    .md-chip,
+    .md-destination:not(.md-indicator),
+    .md-card-interactive,
+    [role='tab'],
+    [role='menuitem']
+  )::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--color-primary) 22%, transparent);
+  opacity: 0;
+  transition: opacity var(--duration-hover) ease-in;
+}
+@media (hover: hover) {
+  :is(
+      .hero-motion,
+      .md-action,
+      .md-chip,
+      .md-destination:not(.md-indicator),
+      .md-card-interactive,
+      [role='tab'],
+      [role='menuitem']
+    ):hover:not(:disabled, [data-pressed])::after {
+    opacity: 1;
+    transition: opacity var(--duration-short) var(--ease-enter);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(button, a[href], summary, [role='button'], [role='tab'], [role='menuitem'])[data-pressed] {
+    transform: scale(0.96);
+    transition: transform 160ms var(--ease-enter);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-shapes i {
+    animation: none;
+  }
+  .hero-motion {
+    display: none;
+  }
+  :is(button, a[href], summary, [role='button'], [role='tab'], [role='menuitem']):active {
+    opacity: 0.82;
+  }
+  :is(button, a[href], .md-card-interactive, [role='tab'], [role='menuitem'])::after {
+    transition-duration: 120ms !important;
+  }
+}

@@ -23,8 +23,8 @@ export function PasswordChecklist({ password }: { password: string }) {
       {/* Thin Strength Bar */}
       <div className="h-1 w-full overflow-hidden rounded-sm bg-auth-border">
         <div
-          className={`h-full transition-all duration-200 motion-reduce:transition-none ${barColor}`}
-          style={{ width: `${pct}%` }}
+          className={`h-full origin-left transition-transform duration-200 motion-reduce:transition-none ${barColor}`}
+          style={{ transform: `scaleX(${pct / 100})` }}
         />
       </div>
 

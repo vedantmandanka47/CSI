@@ -5,7 +5,7 @@ import React from 'react';
 import Link from 'next/link';
 import { AccountActions } from '@/components/auth/account-actions';
 import { activities } from '@/content/landing';
-import { HeroLattice } from '@/components/landing/hero-lattice';
+import { HeroShapes } from '@/components/landing/hero-shapes';
 import { DriveProvider, DriveLabel, DriveDetails } from '@/components/landing/drive-status';
 import { Counter } from '@/components/landing/counter';
 import { FaqSection } from '@/components/landing/faq-section';
@@ -72,7 +72,7 @@ export default async function HomePage() {
           id="hero"
           className="chapter-hero relative isolate flex items-center"
         >
-          <HeroLattice />
+          <HeroShapes />
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
               <div className="lg:col-span-7 space-y-6 text-left">

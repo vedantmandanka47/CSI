@@ -1,3 +1,4 @@
+import { SiteMotion } from '@/components/site-motion';
 import { Preloader } from '@/components/preloader';
 import '@/styles/preloader.css';
 import { headers } from 'next/headers';
@@ -10,6 +11,7 @@ import { SiteChrome } from '@/components/site-chrome';
 import '@/styles/globals.css';
 import '@/styles/navigation.css';
 import '@/styles/pages.css';
+import '@/styles/motion.css';
 
 // Next must render the scripts with this request's CSP nonce.
 export const dynamic = 'force-dynamic';
@@ -40,6 +42,7 @@ export default async function RootLayout({
       </head>
       <body className="min-h-screen bg-bg text-text font-sans antialiased selection:bg-accent selection:text-accent-foreground">
         <Preloader />
+        <SiteMotion />
         <AuthProvider>
           <SiteChrome>{children}</SiteChrome>
         </AuthProvider>
