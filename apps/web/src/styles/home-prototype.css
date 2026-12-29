@@ -5,13 +5,7 @@
   --home-press: 120ms var(--home-ease);
   --home-toggle: 180ms var(--home-ease);
 }
-.home-cue {
-  position: absolute;
-  inset: 0 auto auto 0;
-  pointer-events: none;
-  z-index: 1;
-  color: var(--color-primary);
-}
+.home-cue { color: var(--color-primary); }
 .home-cue path {
   opacity: 0;
   stroke-dasharray: 1;

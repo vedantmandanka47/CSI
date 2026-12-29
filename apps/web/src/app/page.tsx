@@ -46,7 +46,6 @@ export default async function HomePage() {
   ]);
   const status = parsePublicStatus(statusPayload);
   const events = parseUpcomingEvents(eventPayload);
-  const [nextEvent, ...moreEvents] = events ?? [];
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -95,20 +94,8 @@ export default async function HomePage() {
                 <AccountActions />
               </div>
 
-              {/* Right Column: Live Next Event Card */}
-              <div className="relative min-w-0 lg:col-span-5">
+              <div className="min-w-0 lg:col-span-5">
                 <HomeCue />
-                {nextEvent ? (
-                  <EventCard featured event={nextEvent} />
-                ) : (
-                  <Card className="space-y-3">
-                    <h2 className="font-display text-xl font-bold">Upcoming events</h2>
-                    <p className="text-sm text-text-muted">
-                      {events ? 'No upcoming events are scheduled.' : 'Upcoming events are temporarily unavailable.'}
-                    </p>
-                    <Link href="/events" className="text-primary underline">View calendar</Link>
-                  </Card>
-                )}
               </div>
             </div>
           </div>
@@ -116,12 +103,16 @@ export default async function HomePage() {
 
         <div className="mx-auto w-full max-w-7xl chapter-body px-4 sm:px-6 lg:px-8">
           <section id="events" className="space-y-6 py-8">
-            <SectionHeader title={moreEvents.length ? 'More upcoming events' : 'Event calendar'}
+            <SectionHeader title="Event calendar"
               actionHref="/events" actionLabel="Browse all events" />
-            {moreEvents.length > 0 && (
-              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                {moreEvents.map((event) => <EventCard key={event.id} event={event} heading="h3" />)}
+            {events?.length ? (
+              <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]">
+                {events.map((event) => <EventCard key={event.id} event={event} heading="h3" />)}
               </div>
+            ) : (
+              <p className="text-text-muted">
+                {events ? 'No upcoming events are scheduled.' : 'Upcoming events are temporarily unavailable.'}
+              </p>
             )}
             <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm font-semibold text-primary">
               <Link href="/events?status=past" className="hover:underline">Explore past events</Link>

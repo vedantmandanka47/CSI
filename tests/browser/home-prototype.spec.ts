@@ -39,7 +39,7 @@ test('Home pointer feedback preserves shape, stays flat, and ends on cancellatio
   await expect(button).toHaveCSS('transform', 'none');
   for (const selector of [
     '#hero a[href="/login"]',
-    '#hero a[download]',
+    '#events a[download]',
     '#events a[href*="past"]',
     '#team a[href="/team"]',
   ]) {

@@ -4,7 +4,7 @@ The phase structure and four prototypes are approved. Each prototype needs its o
 
 ## Motion contract
 
-Motion communicates a registered input, a changed state or the origin of a surface. At rest the screen stays still. Only an active loading indicator or the existing preloader may loop. No ambient motion, light pass, pause controls, section reveals, gradients, added illustration or decorative particles. Home alone has a brief entrance. Opening a user-requested surface is a state change.
+Motion communicates a registered input, a changed state or the origin of a surface. At rest the screen stays still. Only an active loading indicator or the existing preloader may loop. No ambient motion, light pass, pause controls, section reveals, gradients or new decoration. The requested static Home illustration replaces the hero event card. Home alone has a brief entrance. Opening a user-requested surface is a state change.
 
 Use cubic-bezier(0.23, 1, 0.32, 1) for every transition, including exits. Use interruptible CSS transitions or cancelable Web Animations. New input supersedes pending movement immediately. Keyboard-triggered changes and reduced-motion interactions are instant. Keep keyboard focus visible at all times. Do not use blanket transition properties.
 
@@ -32,7 +32,7 @@ No underlines on buttons, navigation, tabs or cards. Preserve identifiable inlin
 
 | Order | Page | Prototype scope | Gate |
 |---|---|---|---|
-| 1 | Home | Single short hero cue, button feedback, desktop and mobile navigation, FAQ open and close. Include a Home-only blue stroke for review. | Stop for Home approval. |
+| 1 | Home | Single short hero cue, button feedback, desktop and mobile navigation, FAQ open and close. Include a Home-only blue stroke for review. | Motion approved. See the [updated artwork](../test-results/login-review/index.html#art). |
 | 2 | Login | Field focus, password visibility, submitting, error, retry and confirmed success. Keep the form still and remove any page entrance. | Stop for Login approval. |
 | 3 | Dashboard | Loading to content, navigation selection, mobile drawer and button feedback. Keep content still when ready. | Stop for Dashboard approval. |
 | 4 | Finance | Section changes, dropdowns, confirmation, saving and added or changed rows. Keep unchanged numbers stationary. | Stop for Finance approval. |
@@ -85,12 +85,12 @@ The restored production manifest matched all 36 page templates. The desktop audi
 
 ## Phase 1 · Home review
 
-**Waiting for approval.** [Compare Home recordings and browse the baseline screenshots](../test-results/home-review/index.html). Choose Replay both and Toggle half speed to compare the first half-second. These are independent recordings of real browser interactions, so exact input times vary.
+**Home motion approved.** The original recordings show the previous event card. [Compare Home recordings and browse the baseline screenshots](../test-results/home-review/index.html). Choose Replay both and Toggle half speed to compare the first half-second. These are independent recordings of real browser interactions, so exact input times vary.
 
 | Element | Trigger | Duration | Purpose |
 |---|---|---|---|
 | Hero heading | First visible Home visit after the intro finishes or is skipped | 320 ms | Move 6px into place from 84% opacity. Content remains readable. |
-| Featured event card edge | Starts with the heading | 480 ms total | Draw and fade a short blue stroke along the existing top-left corner, directing attention to the next event. |
+| Code window edge | Starts with the heading | 480 ms total | Draw and fade a short blue stroke along the existing top-left corner, following the new illustration. The first event and its actions now appear in the calendar. |
 | Home actions, navigation, theme controls and FAQ summary | Pointer enters or leaves | 150 ms | Change only color or background while keeping geometry stable. |
 | Same pressable controls | Pointer down and release | 120 ms each way | Compress to 0.97 and return, preserving the original corner radius. |
 | Compact More menu | Pointer opens or dismisses | 180 ms each way | Fade and scale between 0.96 and 1 from the trigger side. |
