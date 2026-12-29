@@ -23,7 +23,11 @@ export function AuthLayout({
   children,
 }: AuthLayoutProps) {
   return (
-    <div className="auth-stage min-h-screen bg-auth-canvas font-auth-sans text-text lg:grid lg:grid-cols-12">
+    <div
+      data-login={scene === 'login' ? '' : undefined}
+      onPointerDownCapture={scene === 'login' ? (event) => { event.currentTarget.dataset.input = 'pointer'; } : undefined}
+      onKeyDownCapture={scene === 'login' ? (event) => { event.currentTarget.dataset.input = 'keyboard'; } : undefined}
+      className="auth-stage min-h-screen bg-auth-canvas font-auth-sans text-text lg:grid lg:grid-cols-12">
       {/* Mobile Slim Branded Header */}
       <header className="flex items-center justify-between rounded-2xl bg-auth-navy px-5 py-4 text-white lg:hidden">
         <Link href="/" className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-sm">

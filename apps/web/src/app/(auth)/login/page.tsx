@@ -5,7 +5,8 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Notice } from '@/components/ui/feedback';
-import { Calendar } from 'lucide-react';
+import '@/styles/login-prototype.css';
+import { Calendar, Check } from 'lucide-react';
 import { useAuth } from '@/components/auth-context';
 import { apiClient, ApiError } from '@/lib/api-client';
 import { AuthLayout } from '@/components/auth/auth-layout';
@@ -37,6 +38,7 @@ function LoginForm() {
   const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [pendingVerification, setPendingVerification] = useState(false);
+  const [authenticated, setAuthenticated] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [nextEvent, setNextEvent] = useState<string | null>(null);
 
@@ -74,8 +76,10 @@ function LoginForm() {
         return;
       }
       const signedIn = await login({ email, password, ...(step === 'otp' ? { otp } : {}) });
+      setAuthenticated(true);
       router.push(signedIn.applicant ? '/dashboard' : loginDestination(window.location.search));
     } catch (err: unknown) {
+      setAuthenticated(false);
       if (err instanceof ApiError) {
         if (err.code === 'MFA_SETUP') {
           setStep('setup');
@@ -213,7 +217,7 @@ function LoginForm() {
               )}
               <button
                 type="button"
-                className="text-sm underline"
+                className="rounded-md text-sm font-semibold text-primary"
                 onClick={() => {
                   setStep('password');
                   setPassword('');
@@ -228,8 +232,18 @@ function LoginForm() {
             </>
           )}
           <div className="pt-1">
-            <AuthButton type="submit" isLoading={submitting} loadingText="Signing in...">
-              {step === 'setup' ? 'Continue' : 'Sign in'}
+            <AuthButton
+              type="submit"
+              aria-live="polite"
+              disabled={authenticated}
+              isLoading={submitting && !authenticated}
+              loadingText="Signing in..."
+            >
+              {authenticated ? (
+                <span className="inline-flex items-center gap-2">
+                  <Check aria-hidden="true" size={18} /> Signed in
+                </span>
+              ) : step === 'setup' ? 'Continue' : 'Sign in'}
             </AuthButton>
           </div>
         </form>

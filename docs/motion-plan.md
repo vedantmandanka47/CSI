@@ -108,3 +108,23 @@ The desktop repeat scan found zero candidates on Home under the same checks. The
 The samples include initial loading and FAQ interaction. Sample lengths differed. The mobile shift increased in this run and the cause is unconfirmed. These are browser frame intervals, not a physical-device frame-rate guarantee. One mobile Team tap timed out and succeeded on a fresh run. The comparison includes the successful run. Cross-browser behavior, physical touch devices, rare navigation timing failures and alternate event data remain unverified. Native FAQ expansion can fall back to immediate resizing where intrinsic size interpolation is unsupported.
 
 Production build, lint, color validation, both type checks, 92 web unit tests and all five Home browser tests passed. The full browser suite passed 68 of 69 tests. The Dashboard logo timeout matched Phase 0. The signed-out synthetic profile returned the expected 401 during the mobile recheck. No uncaught page errors were recorded in the four saved walkthroughs.
+
+## Phase 1 · Login review
+
+**Waiting for approval.** [Compare desktop and mobile recordings](../test-results/login-review/index.html). The gallery also compares the Home graphic with the prior event card. Recordings use the synthetic Chromium fixtures at 1440 × 940 and 390 × 844. Sign-in responses were held for 650 ms in the recordings only to make the pending state visible. The existing intro was skipped via its session flag.
+
+| Element | Trigger | Duration | Purpose |
+|---|---|---|---|
+| Buttons and links | Pointer enters or leaves | 150 ms | Change background or text color while keeping the shape stable. |
+| Buttons and account navigation | Pointer down and release | 120 ms each | Scale to 0.97 and return without lifting. |
+| Input outline and label | Pointer focus or blur | 150 ms | Identify the current field without moving its contents. |
+| Password eye | Show or hide | 150 ms | Fade in the replacement icon. The input changes immediately. |
+| Submit button | Pending request | Immediate label, one rotation per second while pending | Keep the action disabled and explain the wait. |
+| Error notice | Failed response | 150 ms | Fade in the alert with no shake. Clear on retry. |
+| Signed-in check and label | Successful response | Up to 150 ms | Confirm success only while the destination loads. Routing never waits for the animation. |
+
+All transitions use the shared easing curve. Keyboard and reduced-motion feedback is instant. There is no Login entrance, idle movement or blue stroke. The recordings toggle visibility with an empty password field to keep the fixture password private.
+
+Not verified on physical phones, Safari or Firefox, or against real accounts. A fast redirect can cut the success indicator short. Dashboard and Finance remain pending.
+
+Production build, lint, both type checks, color validation and web unit tests passed. The full Chromium rerun passed 71 of 72 tests. At 820px in dark mode the Team click stayed on Home for five seconds. That check passed on the first run and in the isolated rerun of all eight Home and Login tests. The intermittent timeout remains unresolved. Both pairs of videos played in the local gallery.

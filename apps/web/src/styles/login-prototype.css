@@ -1,0 +1,58 @@
+/* Login only. Start in instant mode so Tab from the browser never triggers motion. */
+.auth-stage[data-login] {
+  --login-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --login-feedback: 150ms var(--login-ease);
+}
+.auth-stage[data-login] main {
+  animation: none;
+}
+.auth-stage[data-login] :is(button, a, input) {
+  transition: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.auth-stage[data-login] :is(button, nav a) {
+  text-decoration: none;
+}
+.auth-stage[data-login] :is(button, a, input):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+.auth-stage[data-login] form > div:has(input:focus) label {
+  color: var(--color-primary);
+}
+.auth-stage[data-login] .md-action:is(:hover, :active, :focus-visible) {
+  --layer: transparent;
+  transform: none;
+}
+.auth-stage[data-login] .md-action:disabled {
+  opacity: 1;
+}
+.auth-stage[data-login] button[aria-controls]:hover {
+  background-color: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+}
+.auth-stage[data-login] .md-action:hover:enabled {
+  background-color: var(--color-primary-hover);
+}
+.auth-stage[data-login]:not([data-input='pointer']) .animate-spin {
+  animation: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .auth-stage[data-login]:not([data-input='keyboard']) :is(button, a) {
+    transition: background-color var(--login-feedback), color var(--login-feedback),
+      scale 120ms var(--login-ease);
+  }
+  .auth-stage[data-login][data-input='pointer'] :is(button:enabled, nav a):active {
+    scale: 0.97;
+  }
+  .auth-stage[data-login][data-input='pointer'] :is(input, label) {
+    transition: border-color var(--login-feedback), color var(--login-feedback);
+  }
+  /* Only newly mounted feedback fades. Changing input modality cannot replay it. */
+  .auth-stage[data-login][data-input='pointer'] :is([role='alert'], button[aria-controls] svg, .md-action > span) {
+    transition: opacity var(--login-feedback);
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}
