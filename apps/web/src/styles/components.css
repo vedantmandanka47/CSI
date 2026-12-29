@@ -6,7 +6,6 @@
   transition:
     background-color var(--duration-hover),
     color var(--duration-hover),
-    border-radius var(--duration-spring) var(--ease-spring),
     transform var(--duration-spring) var(--ease-spring),
     box-shadow var(--duration-short);
   --layer: transparent;
@@ -21,7 +20,6 @@
 :is(.md-action, .md-chip, .md-destination, [role='tab'], [role='menuitem']):active:not(:disabled) {
   --layer: color-mix(in srgb, currentColor var(--state-pressed), transparent);
   transform: scale(0.97);
-  border-radius: var(--radius-md);
   transition-duration: var(--duration-press);
 }
 .md-action.md-fab {

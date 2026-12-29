@@ -101,7 +101,7 @@ export function Input({ endAction, ...props }: InputProps) {
         <input
           {...rest}
           {...control}
-          className={clsx(control.className, 'h-14 pl-3.5', endAction ? 'pr-12' : 'pr-3.5')}
+          className={clsx(control.className, 'h-14 pl-3.5', endAction ? 'pr-14' : 'pr-3.5')}
         />
         {endAction}
       </div>

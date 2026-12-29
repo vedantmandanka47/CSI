@@ -121,15 +121,6 @@
 .auth-stage main {
   box-shadow: var(--elevation-1);
 }
-.auth-stage main h1::before {
-  content: '';
-  display: block;
-  width: 42px;
-  height: 10px;
-  border-radius: var(--radius-pill);
-  margin-bottom: 20px;
-  background: var(--color-primary);
-}
 .auth-stage main form button[type='submit'] {
   border-radius: var(--radius-pill);
 }
@@ -212,21 +203,6 @@
   border: none;
   min-width: 0;
   overflow-wrap: anywhere;
-}
-.member-feed .md-card h2,
-.security-panels h2 {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-.member-feed .md-card h2::before,
-.security-panels h2::before {
-  content: '';
-  width: 8px;
-  height: 24px;
-  border-radius: var(--radius-pill);
-  flex-shrink: 0;
-  background: var(--color-primary);
 }
 .identity-pass.md-card {
   border: 0;

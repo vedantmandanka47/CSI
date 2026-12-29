@@ -173,3 +173,11 @@
   margin: -10px -12px;
   border-radius: var(--radius-pill);
 }
+
+.code-scene [data-layer] {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .code-scene:not([data-ready]) { opacity: 0; }
+}

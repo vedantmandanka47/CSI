@@ -23,6 +23,7 @@
 .auth-stage[data-login] .md-action:is(:hover, :active, :focus-visible) {
   --layer: transparent;
   transform: none;
+  border-radius: var(--radius-pill);
 }
 .auth-stage[data-login] .md-action:disabled {
   opacity: 1;
@@ -41,6 +42,9 @@
   .auth-stage[data-login]:not([data-input='keyboard']) :is(button, a) {
     transition: background-color var(--login-feedback), color var(--login-feedback),
       scale 120ms var(--login-ease);
+  }
+  .auth-stage[data-login][data-input='pointer'] button.md-action:active {
+    transition: scale 120ms var(--login-ease);
   }
   .auth-stage[data-login][data-input='pointer'] :is(button:enabled, nav a):active {
     scale: 0.97;
