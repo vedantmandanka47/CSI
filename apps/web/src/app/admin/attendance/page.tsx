@@ -1,4 +1,5 @@
 'use client';
+import { MotionList } from '@/components/ui/motion-presence';
 import { useState, useEffect } from 'react';
 import { type AttendanceSession, AttendanceAudience, PermissionCode } from '@csi/shared';
 import { useAuth } from '@/components/auth-context';
@@ -115,7 +116,7 @@ function Sessions({ eventId }: { eventId: string }) {
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <MotionList as="tbody" className="divide-y divide-border">
                   {data.data.map((s) => (
                     <tr key={s.id}>
                       <th scope="row" className="p-3">
@@ -150,7 +151,7 @@ function Sessions({ eventId }: { eventId: string }) {
                       </td>
                     </tr>
                   ))}
-                </tbody>
+                </MotionList>
               </table>
             </TableRegion>
           </Card>

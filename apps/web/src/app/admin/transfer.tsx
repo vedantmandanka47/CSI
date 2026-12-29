@@ -1,4 +1,5 @@
 'use client';
+import { MotionInput } from '@/components/ui/motion-controls';
 import { useState } from 'react';
 import { Select, Input } from '@/components/ui/field';
 import { Button } from '@/components/ui/button';
@@ -60,7 +61,7 @@ export function Transfer({
         required
       />
       <label className="block">
-        <input type="checkbox" required /> I confirm the transfer of administrative authority.
+        <MotionInput type="checkbox" required /> I confirm the transfer of administrative authority.
       </label>
       <Button type="submit" disabled={busy}>
         Transfer presidency

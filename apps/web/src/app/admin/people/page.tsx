@@ -1,4 +1,5 @@
 'use client';
+import { MotionDetails } from '@/components/ui/motion-controls';
 import Link from 'next/link';
 import { useState } from 'react';
 import { PermissionCode } from '@csi/shared';
@@ -161,7 +162,7 @@ function Directory() {
                   </div>
                 )}
                 {user?.id !== p.id && !p.applicant && ['active', 'inactive'].includes(p.status) && (
-                  <details>
+                  <MotionDetails>
                     <summary className="cursor-pointer font-semibold">
                       {p.status === 'active' ? 'Suspend account' : 'Restore access'}
                     </summary>
@@ -198,7 +199,7 @@ function Directory() {
                         Confirm change
                       </Button>
                     </form>
-                  </details>
+                  </MotionDetails>
                 )}
               </Card>
             ))}
@@ -214,7 +215,7 @@ function Directory() {
           </div>
           {user?.roles.includes('vp') && (
             <Card>
-              <details>
+              <MotionDetails>
                 <summary className="cursor-pointer font-semibold">
                   Emergency presidential handover
                 </summary>
@@ -226,7 +227,7 @@ function Directory() {
                   emergency
                   people={data.data.filter((p) => p.id !== user.id && p.status === 'active')}
                 />
-              </details>
+              </MotionDetails>
             </Card>
           )}
         </>

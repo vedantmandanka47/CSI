@@ -1,4 +1,5 @@
 'use client';
+import { MotionInput, MotionButton } from '@/components/ui/motion-controls';
 import { useState } from 'react';
 import { Discussion, type LibraryData } from './library';
 import { Button } from '@/components/ui/button';
@@ -98,7 +99,7 @@ export function Tasks({
           {Array.from(owners, ([id, name]) => {
             const work = open.filter((t) => t.assignedToId === id);
             return (
-              <button
+              <MotionButton
                 key={id ?? 'none'}
                 disabled={!id}
                 className="block py-1 underline"
@@ -108,7 +109,7 @@ export function Tasks({
                 }}
               >
                 {name} · {work.length} open · {work.filter(overdue).length} overdue
-              </button>
+              </MotionButton>
             );
           })}
         </Card>
@@ -265,7 +266,7 @@ export function Tasks({
             <>
               {!editing && (
                 <label>
-                  <input type="checkbox" name="official" /> Require official submission and approval
+                  <MotionInput type="checkbox" name="official" /> Require official submission and approval
                 </label>
               )}
               <Select

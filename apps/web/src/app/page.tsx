@@ -1,3 +1,4 @@
+import { MotionList } from '@/components/ui/motion-presence';
 import {StructuredData} from '@/components/structured-data';
 import {faqItems} from '@/content/faq';
 import { publicMetadata, siteOrigin } from '@/lib/site-metadata';
@@ -145,13 +146,13 @@ export default async function HomePage() {
                       <Icon aria-hidden="true" className="size-12 shrink-0 rounded-lg bg-primary-container p-3 text-on-primary-container" />{activity.title}
                     </h3>
                     <p className="text-sm leading-relaxed text-text-muted">{activity.description}</p>
-                    <ul className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border pt-3 text-xs font-medium">
+                    <MotionList as="ul" className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border pt-3 text-xs font-medium">
                       {activity.deliverables.map((item) => (
                         <li key={item} className="flex items-center gap-2">
                           <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent" />{item}
                         </li>
                       ))}
-                    </ul>
+                    </MotionList>
                   </Card>
                 );
               })}

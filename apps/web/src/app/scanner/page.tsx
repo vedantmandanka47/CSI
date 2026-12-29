@@ -1,4 +1,6 @@
 'use client';
+import { MotionDetails } from '@/components/ui/motion-controls';
+import { MotionList } from '@/components/ui/motion-presence';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   AttendanceMethod,
@@ -421,9 +423,9 @@ function Station({ operator, manage }: { operator: string; manage: boolean }) {
           )}
         </div>
         {!!queue.length && (
-          <details>
+          <MotionDetails>
             <summary className="cursor-pointer">Review {queue.length} records</summary>
-            <ul className="divide-y divide-border">
+            <MotionList as="ul" className="divide-y divide-border">
               {queue.map((item) => (
                 <li key={item.client_uuid} className="space-y-1 py-3 text-sm break-words">
                   <strong>{item.queue_status}</strong> · {item.method.replaceAll('_', ' ')} ·{' '}
@@ -431,8 +433,8 @@ function Station({ operator, manage }: { operator: string; manage: boolean }) {
                   {item.reconcile_message && <p>{item.reconcile_message}</p>}
                 </li>
               ))}
-            </ul>
-          </details>
+            </MotionList>
+          </MotionDetails>
         )}
       </Card>
     </div>

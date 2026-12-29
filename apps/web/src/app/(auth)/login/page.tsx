@@ -1,4 +1,5 @@
 'use client';
+import { MotionButton } from '@/components/ui/motion-controls';
 
 import { DriveProvider, useDriveOpen } from '@/components/landing/drive-status';
 import React, { useEffect, useState } from 'react';
@@ -211,7 +212,7 @@ function LoginForm() {
                   />
                 </>
               )}
-              <button
+              <MotionButton
                 type="button"
                 className="text-sm underline"
                 onClick={() => {
@@ -224,7 +225,7 @@ function LoginForm() {
                 }}
               >
                 Start over
-              </button>
+              </MotionButton>
             </>
           )}
           <div className="pt-1">

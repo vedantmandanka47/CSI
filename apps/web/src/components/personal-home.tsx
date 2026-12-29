@@ -1,4 +1,6 @@
 'use client';
+import { MotionInput, MotionDetails } from '@/components/ui/motion-controls';
+import { MotionList } from '@/components/ui/motion-presence';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuth } from './auth-context';
@@ -109,11 +111,11 @@ export function Preferences() {
         }}
       >
         <label className="block">
-          <input name="feed" type="checkbox" role="switch" defaultChecked={data.feed} /> Show announcements on
+          <MotionInput name="feed" type="checkbox" role="switch" defaultChecked={data.feed} /> Show announcements on
           Home
         </label>
         <label className="block">
-          <input name="email" type="checkbox" role="switch" defaultChecked={data.email} /> Email me about
+          <MotionInput name="email" type="checkbox" role="switch" defaultChecked={data.email} /> Email me about
           announcements
         </label>
         <div className="flex flex-wrap gap-3">
@@ -231,7 +233,7 @@ export function PersonalHome() {
               <p className="text-sm text-text-muted">
                 Each event counts once across all sessions and membership renewals.
               </p>
-              <ol
+              <MotionList as="ol"
                 aria-label="Verified events"
                 className="max-h-96 divide-y overflow-auto"
                 tabIndex={0}
@@ -242,7 +244,7 @@ export function PersonalHome() {
                     <h3 className="font-semibold">{event.title}</h3>
                     <p className="text-sm">Skills covered by the event</p>
                     {event.skills.length ? (
-                      <ul className="flex flex-wrap gap-2">
+                      <MotionList as="ul" className="flex flex-wrap gap-2">
                         {event.skills.map((skill) => (
                           <li
                             className="max-w-full rounded-lg bg-surface-raised px-3 py-1 text-sm"
@@ -251,13 +253,13 @@ export function PersonalHome() {
                             {skill}
                           </li>
                         ))}
-                      </ul>
+                      </MotionList>
                     ) : (
                       <p className="text-sm text-text-muted">None announced</p>
                     )}
                   </li>
                 ))}
-              </ol>
+              </MotionList>
             </>
           ) : (
             <p>Your first event will appear here after a verified check-in.</p>
@@ -330,7 +332,7 @@ export function PersonalHome() {
           <p className="text-text-muted">No current announcements.</p>
         )}
         {data.canPublish && (
-          <details className="space-y-4 border-t border-border pt-4">
+          <MotionDetails className="space-y-4 border-t border-border pt-4">
             <summary className="cursor-pointer font-semibold">Manage announcements</summary>
             <form
               className="space-y-4"
@@ -404,7 +406,7 @@ export function PersonalHome() {
                 </Button>
               </div>
             ))}
-          </details>
+          </MotionDetails>
         )}
       </Card>
     </div>
@@ -441,12 +443,12 @@ export function Install() {
       Install CSI GCET
     </Button>
   ) : (
-    <details>
+    <MotionDetails>
       <summary className="cursor-pointer font-semibold">Install CSI GCET</summary>
       <p className="mt-2 text-sm">
         Use Install app in your browser menu or Share and Add to Home Screen on iPhone. Private
         records require an internet connection.
       </p>
-    </details>
+    </MotionDetails>
   );
 }

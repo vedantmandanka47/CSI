@@ -41,9 +41,7 @@
     transform: translate3d(5%, -16%, 0) rotate(6deg);
   }
 }
-.hero-shapes[data-paused='true'] i {
-  animation-play-state: paused;
-}
+
 .hero-motion {
   position: absolute;
   bottom: 10px;

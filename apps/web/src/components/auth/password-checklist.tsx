@@ -1,4 +1,5 @@
 'use client';
+import { MotionList } from '@/components/ui/motion-presence';
 
 import React from 'react';
 import { Check, Circle } from 'lucide-react';
@@ -29,7 +30,7 @@ export function PasswordChecklist({ password }: { password: string }) {
       </div>
 
       {/* Inline Rules */}
-      <ul className="grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2 text-xs">
+      <MotionList as="ul" className="grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2 text-xs">
         {rules.map((rule) => (
           <li
             key={rule.label}
@@ -48,7 +49,7 @@ export function PasswordChecklist({ password }: { password: string }) {
             </span>
           </li>
         ))}
-      </ul>
+      </MotionList>
     </div>
   );
 }

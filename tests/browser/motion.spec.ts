@@ -1,5 +1,53 @@
 import { test, expect } from './fixtures';
 
+test('quiet dashboard loop pauses and stays paused when opening the account page', async ({
+  page,
+}) => {
+  await page.goto('/dashboard');
+  const orbit = page.locator('.ambient-orbit');
+  await expect(orbit).toHaveCSS('animation-name', 'quiet-pulse');
+  const pause = page.getByRole('button', { name: 'Pause background motion' });
+  await pause.press('Enter');
+  await expect(orbit).toHaveCSS('animation-play-state', 'paused');
+  const account = page.locator('aside a[href="/account"]').first();
+  await account.click();
+  await expect(page).toHaveURL(/\/account$/);
+  await expect(orbit).toHaveCSS('animation-play-state', 'paused');
+  await page.getByRole('button', { name: 'Play background motion' }).press('Space');
+  await expect(orbit).toHaveCSS('animation-play-state', 'running');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(orbit).toBeHidden();
+});
+
+test('event filters move the selection indicator and respect reduced motion', async ({ page }) => {
+  await page.goto('/events');
+  const past = page.getByRole('button', { name: 'Past', exact: true });
+  await past.evaluate((el) => {
+    el.addEventListener('click', () => {
+      requestAnimationFrame(() => {
+        for (const animation of el.getAnimations({ subtree: true })) {
+          if ((animation.effect as KeyframeEffect).pseudoElement === '::before') {
+            animation.pause();
+          }
+        }
+      });
+    });
+  });
+  await past.press('Enter');
+  await expect(past).toHaveAttribute('aria-pressed', 'true');
+  const indicator = () =>
+    past.evaluate((el) =>
+      el
+        .getAnimations({ subtree: true })
+        .some((animation) => (animation.effect as KeyframeEffect).pseudoElement === '::before'),
+    );
+  await expect.poll(indicator).toBe(true);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByRole('button', { name: 'Upcoming', exact: true }).press('Enter');
+  await past.press('Enter');
+  await expect.poll(indicator).toBe(false);
+});
+
 test.beforeEach(async ({ page, api }) => {
   api.role = 'member';
   await page.addInitScript(() => sessionStorage.setItem('csi:intro', '1'));

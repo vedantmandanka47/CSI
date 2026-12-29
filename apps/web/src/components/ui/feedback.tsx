@@ -1,3 +1,4 @@
+import { MotionPanel } from './motion-presence';
 import type { ReactNode } from 'react';
 import { AlertCircle, CheckCircle2, Inbox } from 'lucide-react';
 import { Button } from './button';
@@ -7,6 +8,7 @@ export function Notice({ children, error = false }: { children: ReactNode; error
   const Icon = error ? AlertCircle : CheckCircle2;
   return (
     <div
+      data-outcome={error ? "error" : "success"}
       role={error ? 'alert' : 'status'}
       className={`flex items-start gap-3 rounded-lg border p-4 text-md-body-md font-medium ${
         error
@@ -50,7 +52,7 @@ export function CardSkeletons({ label, count = 6 }: { label: string; count?: num
     <div role="status" className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
       <span className="sr-only">{label}</span>
       {Array.from({ length: count }, (_, index) => (
-        <Card key={index} className="space-y-4 motion-safe:animate-pulse">
+        <Card key={index} className="space-y-4 motion-shimmer">
           <div className="size-12 rounded-full bg-primary-container" />
           <div className="h-6 w-3/4 rounded-pill bg-surface-raised" />
           <div className="h-4 rounded-pill bg-surface-raised" />
@@ -63,9 +65,9 @@ export function CardSkeletons({ label, count = 6 }: { label: string; count?: num
 
 export function Snackbar({ children }: { children: ReactNode }) {
   return (
-    <div className="md-snackbar text-md-body-md" role="status">
+    <MotionPanel className="md-snackbar text-md-body-md" role="status">
       {children}
-    </div>
+    </MotionPanel>
   );
 }
 export function Progress({ label }: { label: string }) {

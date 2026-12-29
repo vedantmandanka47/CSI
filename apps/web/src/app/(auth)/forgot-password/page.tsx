@@ -1,4 +1,5 @@
 'use client';
+import { MotionInput } from '@/components/ui/motion-controls';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -103,7 +104,7 @@ export default function ForgotPasswordPage() {
             />
 
             <label className="flex items-center gap-2 text-sm">
-              <input
+              <MotionInput
                 type="checkbox"
                 checked={useBackup}
                 onChange={(e) => setUseBackup(e.target.checked)}

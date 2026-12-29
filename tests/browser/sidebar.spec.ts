@@ -80,6 +80,10 @@ test('web version returns only release and short commit', async ({ request }) =>
 test('logo leads back to the public site with a Dashboard return link', async ({ page, api }) => {
   api.role = 'president';
   await page.goto('/dashboard');
+  // Wait for the signed-in shell before checking its links or clicking its logo.
+  await expect(page.getByRole('navigation', { name: 'Member navigation' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Test Student' })).toBeVisible();
+  await expect(page.locator('#csi-preloader')).toBeHidden();
   await expect(
     page.getByRole('navigation', { name: 'Member navigation' }).getByText('Explore'),
   ).toHaveCount(0);

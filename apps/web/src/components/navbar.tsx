@@ -1,4 +1,6 @@
 'use client';
+import { MotionButton } from '@/components/ui/motion-controls';
+import { MotionPanel } from './ui/motion-presence';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { House, Users, CalendarDays, Info, Menu } from 'lucide-react';
@@ -75,7 +77,7 @@ export function Navbar() {
         }}
       >
         <CompactNav items={links}>
-          <button
+          <MotionButton
             ref={toggle}
             className="md-compact-item"
             aria-label="Toggle navigation menu"
@@ -87,10 +89,10 @@ export function Navbar() {
               <Menu size={22} aria-hidden />
             </span>
             More
-          </button>
+          </MotionButton>
         </CompactNav>
         {menu && (
-          <div
+          <MotionPanel
             id="compact-navigation"
             className="md-menu md-popover"
             onClick={(e) => {
@@ -99,7 +101,7 @@ export function Navbar() {
           >
             {actions}
             <ThemeSwitch />
-          </div>
+          </MotionPanel>
         )}
       </div>
     </>

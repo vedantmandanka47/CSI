@@ -1,4 +1,5 @@
 'use client';
+import { MotionInput, MotionDetails } from '@/components/ui/motion-controls';
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { apiClient } from '@/lib/api-client';
@@ -36,7 +37,7 @@ export function GuestPass({ id, end }: { id: string; end: string }) {
     );
   if (Date.parse(end) <= Date.now()) return null;
   return (
-    <details className="border-t pt-4">
+    <MotionDetails className="border-t pt-4">
       <summary className="cursor-pointer font-semibold">Get a guest attendance pass</summary>
       <form
         className="mt-4 space-y-4"
@@ -84,7 +85,7 @@ export function GuestPass({ id, end }: { id: string; end: string }) {
           maxLength={20}
         />
         <label className="block text-sm">
-          <input type="checkbox" required /> I agree to CSI processing my details for event
+          <MotionInput type="checkbox" required /> I agree to CSI processing my details for event
           attendance.
         </label>
         <Button type="submit" isLoading={busy}>
@@ -92,6 +93,6 @@ export function GuestPass({ id, end }: { id: string; end: string }) {
         </Button>
         {feedback}
       </form>
-    </details>
+    </MotionDetails>
   );
 }

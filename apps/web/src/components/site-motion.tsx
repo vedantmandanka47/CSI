@@ -1,5 +1,6 @@
 'use client';
 
+import { watchControls } from './control-feedback';
 import { useEffect } from 'react';
 
 const interactive = 'button, a[href], [role="button"], [role="tab"], [role="menuitem"], summary';
@@ -131,6 +132,7 @@ export function SiteMotion() {
       window.addEventListener('csi:done', start, { once: true });
     else start();
     const controller = new AbortController();
+    watchControls(reduced,controller.signal);
     const opts = { capture: true, signal: controller.signal };
     window.addEventListener('pointerdown', press, opts);
     window.addEventListener('keydown', press, opts);

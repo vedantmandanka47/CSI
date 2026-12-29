@@ -1,4 +1,5 @@
 'use client';
+import { MotionButton } from '@/components/ui/motion-controls';
 
 import { useEffect, useRef } from 'react';
 import { Brand, CompactNav, DestinationLink, ThemeSwitch } from './adaptive-nav';
@@ -108,13 +109,13 @@ export function MemberSidebar({ user }: { user: CurrentUser }) {
     <div className="flex h-full w-full flex-col bg-surface-low text-text">
       <div className="flex min-h-20 items-center justify-between px-4">
         {brand}
-        <button
+        <MotionButton
           className="grid size-11 place-items-center min-[1200px]:hidden"
           aria-label="Close navigation"
           onClick={close}
         >
           <X size={20} />
-        </button>
+        </MotionButton>
       </div>
       <nav
         aria-label="Member navigation"
@@ -153,7 +154,7 @@ export function MemberSidebar({ user }: { user: CurrentUser }) {
               : user.roles.map((r) => roleNames[r] ?? r).join(', ') || 'Member'}
           </p>
         </div>
-        <button
+        <MotionButton
           aria-label="Sign Out"
           title="Sign Out"
           className="grid size-11 shrink-0 place-items-center rounded-md hover:bg-surface-raised"
@@ -163,7 +164,7 @@ export function MemberSidebar({ user }: { user: CurrentUser }) {
           }}
         >
           <LogOut size={19} />
-        </button>
+        </MotionButton>
       </div>
     </div>
   );
@@ -172,7 +173,7 @@ export function MemberSidebar({ user }: { user: CurrentUser }) {
       <aside className="md-drawer">{panel}</aside>
       <header className="md-top">{brand}</header>
       <CompactNav items={quick}>
-        <button
+        <MotionButton
           aria-label="Toggle navigation menu"
           aria-haspopup="dialog"
           aria-controls="member-drawer"
@@ -188,7 +189,7 @@ export function MemberSidebar({ user }: { user: CurrentUser }) {
             <Menu size={22} aria-hidden />
           </span>
           More
-        </button>
+        </MotionButton>
       </CompactNav>
       <dialog
         ref={drawer}

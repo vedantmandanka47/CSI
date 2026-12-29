@@ -1,4 +1,5 @@
 'use client';
+import { MotionButton } from '@/components/ui/motion-controls';
 
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
@@ -13,16 +14,16 @@ export function PasswordInput(props: Omit<InputProps, 'type' | 'endAction'>) {
       {...props}
       type={visible ? 'text' : 'password'}
       endAction={
-        <button
+        <MotionButton
           type="button"
           onClick={() => setVisible((prev) => !prev)}
           aria-label={`${visible ? 'Hide' : 'Show'} ${String(props.label).toLowerCase()}`}
           aria-controls={props.id}
           disabled={props.disabled}
-          className="absolute right-0 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-md text-text-muted hover:text-text"
+          className="absolute inset-y-0 right-0 my-auto grid h-12 w-12 place-items-center rounded-md text-text-muted hover:text-text"
         >
           <Icon className="h-4 w-4" aria-hidden="true" />
-        </button>
+        </MotionButton>
       }
     />
   );

@@ -1,3 +1,4 @@
+import { MotionDetails } from '@/components/ui/motion-controls';
 import React from 'react';
 import { faqItems } from '@/content/faq';
 
@@ -5,7 +6,7 @@ export function FaqSection() {
   return (
     <div className="w-full min-w-0 space-y-3">
       {faqItems.map((item) => (
-        <details
+        <MotionDetails
           key={item.id}
           className="group rounded-lg border-[1.5px] border-border bg-surface p-4 transition-colors hover:border-primary/40 [&_summary::-webkit-details-marker]:hidden"
         >
@@ -18,7 +19,7 @@ export function FaqSection() {
           <div className="mt-3 border-t border-border/50 pt-3 text-xs leading-relaxed text-text-muted">
             <p>{item.answer}</p>
           </div>
-        </details>
+        </MotionDetails>
       ))}
     </div>
   );

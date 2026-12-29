@@ -1,4 +1,6 @@
 'use client';
+import { MotionInput, MotionDetails } from '@/components/ui/motion-controls';
+import { MotionList } from '@/components/ui/motion-presence';
 import { useState } from 'react';
 import { ActionDialog, useAction, useRecords } from '@/components/operations';
 import { apiClient } from '@/lib/api-client';
@@ -81,9 +83,9 @@ export function Records({ id }: { id: string }) {
         </section>
       )}
       {!!data.records.length && (
-        <details>
+        <MotionDetails>
           <summary className="cursor-pointer font-semibold">Verified check-ins</summary>
-          <ul className="max-h-72 overflow-auto">
+          <MotionList as="ul" className="max-h-72 overflow-auto">
             {data.records.map((row) => (
               <li key={row.id} className="py-2">
                 {description(row)}{' '}
@@ -94,11 +96,11 @@ export function Records({ id }: { id: string }) {
                 )}
               </li>
             ))}
-          </ul>
-        </details>
+          </MotionList>
+        </MotionDetails>
       )}
       {r.correct && !!data.rejected.length && (
-        <details>
+        <MotionDetails>
           <summary className="cursor-pointer font-semibold">Rejected check-ins</summary>
           {data.rejected.map((row) => (
             <p className="py-2" key={row.id}>
@@ -108,7 +110,7 @@ export function Records({ id }: { id: string }) {
               </Button>
             </p>
           ))}
-        </details>
+        </MotionDetails>
       )}
       {correction && (
         <ActionDialog
@@ -139,7 +141,7 @@ export function Records({ id }: { id: string }) {
             required
           />
           <label className="block">
-            <input required type="checkbox" /> I verified the attendee and session.
+            <MotionInput required type="checkbox" /> I verified the attendee and session.
           </label>
         </ActionDialog>
       )}
@@ -159,7 +161,7 @@ export function Records({ id }: { id: string }) {
           <p>Choose at least one field for all attendee downloads from this event.</p>
           {data.choices?.map((f) => (
             <label className="block" key={f}>
-              <input
+              <MotionInput
                 type="checkbox"
                 name="field"
                 value={f}
@@ -200,7 +202,7 @@ export function Records({ id }: { id: string }) {
             maxLength={500}
           />
           <label className="block">
-            <input type="checkbox" required /> I checked the attendee’s identity and registration.
+            <MotionInput type="checkbox" required /> I checked the attendee’s identity and registration.
           </label>
         </ActionDialog>
       )}
@@ -214,7 +216,7 @@ function Downloads({ path, allowed }: { path: string; allowed: string[] }) {
       <legend className="mb-2 font-bold">Download verified attendees</legend>
       {allowed.map((f) => (
         <label key={f}>
-          <input
+          <MotionInput
             type="checkbox"
             checked={fields.includes(f)}
             onChange={(e) => set(e.target.checked ? [...fields, f] : fields.filter((v) => v !== f))}
@@ -247,7 +249,7 @@ function ImportList({
   const { busy, feedback, run } = useAction();
   const [preview, set] = useState<Preview & { file: { name: string; data: string } }>();
   return (
-    <details>
+    <MotionDetails>
       <summary className="cursor-pointer font-semibold">Import registration list</summary>
       <div className="mt-3 space-y-3">
         <p>
@@ -281,13 +283,13 @@ function ImportList({
             <p>
               {preview.count} registrations in {preview.file.name}
             </p>
-            <ul>
+            <MotionList as="ul">
               {preview.sample.map((row) => (
                 <li key={row.email || row.enrollment}>
                   {row.email} {row.enrollment}
                 </li>
               ))}
-            </ul>
+            </MotionList>
             <Button
               disabled={busy}
               onClick={() =>
@@ -307,6 +309,6 @@ function ImportList({
           </>
         )}
       </div>
-    </details>
+    </MotionDetails>
   );
 }

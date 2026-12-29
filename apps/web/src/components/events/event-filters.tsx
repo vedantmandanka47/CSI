@@ -1,4 +1,5 @@
 'use client';
+import { MotionInput, MotionButton } from '@/components/ui/motion-controls';
 
 import { FilterToolbar } from '@/components/ui/data-view';
 import React from 'react';
@@ -36,7 +37,7 @@ export function EventFilters({
       <FilterToolbar>
         {/* Status Tabs */}
         <div className="inline-flex flex-wrap rounded-xl border border-border bg-surface-raised p-1 text-xs font-medium">
-          <button
+          <MotionButton
             type="button"
             aria-pressed={selectedStatus === 'upcoming'}
             onClick={() => onStatusChange('upcoming')}
@@ -47,8 +48,8 @@ export function EventFilters({
             }`}
           >
             Upcoming
-          </button>
-          <button
+          </MotionButton>
+          <MotionButton
             type="button"
             aria-pressed={selectedStatus === 'past'}
             onClick={() => onStatusChange('past')}
@@ -59,8 +60,8 @@ export function EventFilters({
             }`}
           >
             Past
-          </button>
-          <button
+          </MotionButton>
+          <MotionButton
             type="button"
             aria-pressed={selectedStatus === 'all'}
             onClick={() => onStatusChange('all')}
@@ -71,14 +72,14 @@ export function EventFilters({
             }`}
           >
             All events
-          </button>
+          </MotionButton>
         </div>
 
         {/* Search input & Calendar actions */}
         <div className="flex items-center gap-3">
           <div className="relative min-w-0 flex-1 sm:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-muted" aria-hidden="true" />
-            <input
+            <MotionInput
               type="search"
               maxLength={100}
               aria-label="Search event titles and descriptions"
@@ -107,7 +108,7 @@ export function EventFilters({
         {CATEGORIES.map((cat) => {
           const isActive = selectedCategory === cat.id;
           return (
-            <button
+            <MotionButton
               aria-pressed={isActive}
               key={cat.id || 'all'}
               type="button"
@@ -119,7 +120,7 @@ export function EventFilters({
               }`}
             >
               {cat.label}
-            </button>
+            </MotionButton>
           );
         })}
       </div>

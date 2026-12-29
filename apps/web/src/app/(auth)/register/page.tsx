@@ -1,4 +1,5 @@
 'use client';
+import { MotionList } from '@/components/ui/motion-presence';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -72,7 +73,7 @@ export default function RegisterPage() {
   };
 
   const panelDetail = (
-    <ul className="space-y-3 pt-2 text-sm text-white/80">
+    <MotionList as="ul" className="space-y-3 pt-2 text-sm text-white/80">
       <li className="flex items-center gap-3">
         <Wrench className="h-4 w-4 shrink-0 text-white/65" aria-hidden="true" />
         <span>Hands-on workshops &amp; lab bootcamps</span>
@@ -85,7 +86,7 @@ export default function RegisterPage() {
         <Users className="h-4 w-4 shrink-0 text-white/65" aria-hidden="true" />
         <span>Peer mentors &amp; verified event passes</span>
       </li>
-    </ul>
+    </MotionList>
   );
 
   if (isSuccess) {

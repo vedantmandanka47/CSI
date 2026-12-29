@@ -1,4 +1,5 @@
 'use client';
+import { MotionInput } from '@/components/ui/motion-controls';
 import { useState } from 'react';
 import {
   ALL_AV_CAPABILITIES,
@@ -220,7 +221,7 @@ function VenueEditor({
         <div className="grid gap-2 sm:grid-cols-2">
           {ALL_AV_CAPABILITIES.map((cap) => (
             <label key={cap} className="flex min-h-10 items-center gap-2">
-              <input
+              <MotionInput
                 type="checkbox"
                 name="capability"
                 value={cap}
@@ -255,11 +256,11 @@ function VenueEditor({
         defaultValue={venue?.notes || ''}
       />
       <label className="flex gap-2">
-        <input type="checkbox" name="is_available" defaultChecked={venue?.is_available ?? true} />
+        <MotionInput type="checkbox" name="is_available" defaultChecked={venue?.is_available ?? true} />
         Available for booking
       </label>
       <label className="flex gap-2">
-        <input type="checkbox" name="is_active" defaultChecked={venue?.is_active ?? true} />
+        <MotionInput type="checkbox" name="is_active" defaultChecked={venue?.is_active ?? true} />
         Active in the catalog
       </label>
     </ActionDialog>

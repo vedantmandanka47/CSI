@@ -1,4 +1,5 @@
 'use client';
+import { MotionList } from '@/components/ui/motion-presence';
 import { useState } from 'react';
 import { type MemberApplicationDetail, PermissionCode } from '@csi/shared';
 import { apiClient } from '@/lib/api-client';
@@ -95,7 +96,7 @@ function Applications() {
                       )}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border">
+                  <MotionList as="tbody" className="divide-y divide-border">
                     {data.data.map((app) => (
                       <tr key={app.id}>
                         <th scope="row" className="max-w-xs break-words p-3">
@@ -136,7 +137,7 @@ function Applications() {
                         </td>
                       </tr>
                     ))}
-                  </tbody>
+                  </MotionList>
                 </table>
               </TableRegion>
               <Pagination
