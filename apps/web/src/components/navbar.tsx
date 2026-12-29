@@ -89,9 +89,11 @@ export function Navbar() {
             More
           </button>
         </CompactNav>
-        {menu && (
+        {(menu || pathname === '/') && (
           <div
             id="compact-navigation"
+            hidden={!menu}
+            inert={!menu}
             className="md-menu md-popover"
             onClick={(e) => {
               if ((e.target as HTMLElement).closest('a')) setMenu(false);

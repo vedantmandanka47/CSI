@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { AccountActions } from '@/components/auth/account-actions';
 import { activities } from '@/content/landing';
 import { HeroLattice } from '@/components/landing/hero-lattice';
+import { HomeCue } from '@/components/landing/home-cue';
+import '@/styles/home-prototype.css';
 import { DriveProvider, DriveLabel, DriveDetails } from '@/components/landing/drive-status';
 import { Counter } from '@/components/landing/counter';
 import { FaqSection } from '@/components/landing/faq-section';
@@ -94,7 +96,8 @@ export default async function HomePage() {
               </div>
 
               {/* Right Column: Live Next Event Card */}
-              <div className="min-w-0 lg:col-span-5">
+              <div className="relative min-w-0 lg:col-span-5">
+                <HomeCue />
                 {nextEvent ? (
                   <EventCard featured event={nextEvent} />
                 ) : (

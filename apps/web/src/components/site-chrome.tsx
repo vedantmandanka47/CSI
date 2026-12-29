@@ -49,7 +49,20 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
 
   return (
     <DriveProvider>
-      <div className="md-shell flex min-h-screen flex-col">
+      <div
+        className="md-shell flex min-h-screen flex-col"
+        data-home={pathname === '/' ? '' : undefined}
+        onKeyDownCapture={(event) => {
+          event.currentTarget.dataset.input = 'keyboard';
+        }}
+        onPointerDownCapture={(event) => {
+          event.currentTarget.dataset.input = 'pointer';
+        }}
+        onPointerMoveCapture={(event) => {
+          if (event.currentTarget.dataset.input === 'keyboard')
+            event.currentTarget.dataset.input = 'pointer';
+        }}
+      >
         {skipLink}
         {sidebarUser ? <MemberSidebar user={sidebarUser} /> : <Navbar />}
         <main

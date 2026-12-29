@@ -82,3 +82,29 @@ The restored production manifest matched all 36 page templates. The desktop audi
 - Home first-load and FAQ sample in Chromium without recording overhead. At 390px the 95th percentile frame interval was 16.8ms with no intervals over 25ms and no layout shift. At 1440px it was 16.7ms with two intervals over 25ms and 0.0044 cumulative layout shift. Both settled to zero running animations. These are short local samples.
 - The restored Dashboard logo test timed out on /dashboard after five seconds. This predates Home edits. Leave it open for investigation. The recordings skip the existing preloader via its session flag to isolate the prototype.
 - Remaining fixture gaps include physical camera scans, approved writes, real email and payment outcomes, permission variants and conditional dialogs. Use synthetic responses for future reviews.
+
+## Phase 1 · Home review
+
+**Waiting for approval.** [Compare Home recordings and browse the baseline screenshots](../test-results/home-review/index.html). Choose Replay both and Toggle half speed to compare the first half-second. These are independent recordings of real browser interactions, so exact input times vary.
+
+| Element | Trigger | Duration | Purpose |
+|---|---|---|---|
+| Hero heading | First visible Home visit after the intro finishes or is skipped | 320 ms | Move 6px into place from 84% opacity. Content remains readable. |
+| Featured event card edge | Starts with the heading | 480 ms total | Draw and fade a short blue stroke along the existing top-left corner, directing attention to the next event. |
+| Home actions, navigation, theme controls and FAQ summary | Pointer enters or leaves | 150 ms | Change only color or background while keeping geometry stable. |
+| Same pressable controls | Pointer down and release | 120 ms each way | Compress to 0.97 and return, preserving the original corner radius. |
+| Compact More menu | Pointer opens or dismisses | 180 ms each way | Fade and scale between 0.96 and 1 from the trigger side. |
+| FAQ answer and arrow | Pointer expands or collapses | 180 ms each way | Open the associated answer and rotate the arrow together. |
+
+No motion runs at rest. Keyboard interaction, reduced motion and focus outlines are instant. The blue stroke never appears on navigation or other pages. No changes to the preloader or logo.
+
+The desktop repeat scan found zero candidates on Home under the same checks. The captures include the FAQ keyboard ring, Sign in, event actions, section navigation and footer examples. A separate test ran through the normal preloader, then checked that reload does not replay the cue. Dark-mode tablet checks covered interruption, return navigation and menu focus.
+
+| Chromium sample | Restored | Home prototype |
+|---|---|---|
+| 390px | 16.8ms p95, 0 intervals over 25ms, 0 layout shift | 16.7ms p95, 2 intervals over 25ms, 0.0124 layout shift |
+| 1440px | 16.7ms p95, 2 intervals over 25ms, 0.0044 layout shift | 16.7ms p95, 2 intervals over 25ms, 0.0044 layout shift |
+
+The samples include initial loading and FAQ interaction. Sample lengths differed. The mobile shift increased in this run and the cause is unconfirmed. These are browser frame intervals, not a physical-device frame-rate guarantee. One mobile Team tap timed out and succeeded on a fresh run. The comparison includes the successful run. Cross-browser behavior, physical touch devices, rare navigation timing failures and alternate event data remain unverified. Native FAQ expansion can fall back to immediate resizing where intrinsic size interpolation is unsupported.
+
+Production build, lint, color validation, both type checks, 92 web unit tests and all five Home browser tests passed. The full browser suite passed 68 of 69 tests. The Dashboard logo timeout matched Phase 0. The signed-out synthetic profile returned the expected 401 during the mobile recheck. No uncaught page errors were recorded in the four saved walkthroughs.
