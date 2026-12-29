@@ -1,5 +1,4 @@
 'use client';
-import { MotionInput } from '@/components/ui/motion-controls';
 import { apiClient } from '@/lib/api-client';
 import { readFile } from '@/components/workspace/assets';
 import { useAction } from '@/components/operations';
@@ -96,7 +95,7 @@ function Detector() {
         <Field id="pdf" label="Signed certificate PDF" required>
           <div className="relative">
             {ready && (
-              <MotionInput
+              <input
                 id="pdf"
                 type="file"
                 name="pdf"

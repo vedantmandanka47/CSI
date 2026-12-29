@@ -1,5 +1,4 @@
 'use client';
-import { MotionInput } from '@/components/ui/motion-controls';
 import Link from 'next/link';
 import { money } from './membership';
 import { useAction, useRecords } from './operations';
@@ -107,7 +106,7 @@ export function HandoverReview() {
             </p>
             {i.unfinished ? (
               <label className="flex items-center gap-2">
-                <MotionInput type="checkbox" name="carry" value={i.id} defaultChecked={i.carry} />
+                <input type="checkbox" name="carry" value={i.id} defaultChecked={i.carry} />
                 Carry forward {i.title}
               </label>
             ) : (

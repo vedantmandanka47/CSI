@@ -1,5 +1,4 @@
 'use client';
-import { MotionList } from '@/components/ui/motion-presence';
 
 import React from 'react';
 import { Check, Circle } from 'lucide-react';
@@ -24,13 +23,13 @@ export function PasswordChecklist({ password }: { password: string }) {
       {/* Thin Strength Bar */}
       <div className="h-1 w-full overflow-hidden rounded-sm bg-auth-border">
         <div
-          className={`h-full origin-left transition-transform duration-200 motion-reduce:transition-none ${barColor}`}
-          style={{ transform: `scaleX(${pct / 100})` }}
+          className={`h-full transition-all duration-200 motion-reduce:transition-none ${barColor}`}
+          style={{ width: `${pct}%` }}
         />
       </div>
 
       {/* Inline Rules */}
-      <MotionList as="ul" className="grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2 text-xs">
+      <ul className="grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2 text-xs">
         {rules.map((rule) => (
           <li
             key={rule.label}
@@ -49,7 +48,7 @@ export function PasswordChecklist({ password }: { password: string }) {
             </span>
           </li>
         ))}
-      </MotionList>
+      </ul>
     </div>
   );
 }

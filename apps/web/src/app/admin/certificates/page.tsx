@@ -1,5 +1,4 @@
 'use client';
-import { MotionInput } from '@/components/ui/motion-controls';
 import { useState } from 'react';
 import { OperationsPage, useRecords, ActionDialog } from '@/components/operations';
 import { apiClient } from '@/lib/api-client';
@@ -235,7 +234,7 @@ function Queue({
           )}
           {['approve', 'endorse'].includes(dialog.action) && (
             <label>
-              <MotionInput type="checkbox" required /> I checked this version and the recipient. Final
+              <input type="checkbox" required /> I checked this version and the recipient. Final
               approval signs and releases it, replacing any previous issue.
             </label>
           )}

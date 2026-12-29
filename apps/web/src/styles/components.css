@@ -1,15 +1,50 @@
-.md-fab {
+.md-action,
+.md-chip,
+.md-destination,
+[role='tab'],
+[role='menuitem'] {
+  transition:
+    background-color var(--duration-hover),
+    color var(--duration-hover),
+    border-radius var(--duration-spring) var(--ease-spring),
+    transform var(--duration-spring) var(--ease-spring),
+    box-shadow var(--duration-short);
+  --layer: transparent;
+  box-shadow: inset 0 0 0 100vmax var(--layer), var(--action-elevation, 0 0 transparent);
+}
+:is(.md-action, .md-chip, .md-destination, [role='tab'], [role='menuitem']):hover:not(:disabled) {
+  --layer: color-mix(in srgb, currentColor var(--state-hover), transparent);
+}
+:is(.md-action, .md-chip, .md-destination, [role='tab'], [role='menuitem']):focus-visible {
+  --layer: color-mix(in srgb, currentColor var(--state-focus), transparent);
+}
+:is(.md-action, .md-chip, .md-destination, [role='tab'], [role='menuitem']):active:not(:disabled) {
+  --layer: color-mix(in srgb, currentColor var(--state-pressed), transparent);
+  transform: scale(0.97);
+  border-radius: var(--radius-md);
+  transition-duration: var(--duration-press);
+}
+.md-action.md-fab {
   min-width: 56px;
   min-height: 56px;
   border-radius: var(--radius-lg);
-  box-shadow: var(--elevation-3);
+  --action-elevation: var(--elevation-3);
+}
+.md-fab:hover {
+  --action-elevation: var(--elevation-4);
 }
 .md-card {
   box-shadow: var(--elevation-1);
+  transition:
+    box-shadow var(--duration-short),
+    border-color var(--duration-short);
+}
+.md-card-interactive:is(:hover, :focus-within) {
+  box-shadow: var(--elevation-2);
 }
 .md-dialog {
   box-shadow: var(--elevation-5);
-  animation: md-reveal var(--duration-dialog) var(--ease-enter);
+  animation: md-reveal var(--duration-dialog) var(--ease-spring);
 }
 .md-menu,
 [role='menu'] {
@@ -53,7 +88,7 @@
   border-radius: var(--radius-md);
   padding: 16px;
   box-shadow: var(--elevation-2);
-  animation: md-reveal var(--duration-short) var(--ease-enter);
+  animation: md-reveal var(--duration-short) var(--ease-standard);
 }
 .md-progress {
   display: block;
@@ -85,6 +120,7 @@ input[type='checkbox'][role='switch'] {
   border: 2px solid var(--color-control);
   background: var(--color-surface-strong);
   border-radius: var(--radius-pill);
+  transition: background var(--duration-short);
 }
 input[type='checkbox'][role='switch']::before {
   content: '';
@@ -94,7 +130,7 @@ input[type='checkbox'][role='switch']::before {
   background: var(--color-control);
   border-radius: 50%;
   margin: 6px;
-  transition: transform var(--duration-short) var(--ease-enter);
+  transition: transform var(--duration-spring) var(--ease-spring);
 }
 input[type='checkbox'][role='switch']:checked {
   background: var(--color-primary);
@@ -118,15 +154,7 @@ input[type='checkbox'][role='switch']:checked::before {
     transform: translateX(250%);
   }
 }
-@keyframes md-fade {
-  from {
-    opacity: 0;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  :is(.md-dialog, .md-popover, .md-snackbar) {
-    animation: md-fade 160ms ease-in !important;
-  }
   .md-progress::before {
     animation: none;
   }

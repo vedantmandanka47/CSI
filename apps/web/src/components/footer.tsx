@@ -1,4 +1,3 @@
-import { MotionList } from '@/components/ui/motion-presence';
 import { OfficialContact } from '@/components/official-contact';
 import {useDriveOpen} from '@/components/landing/drive-status';
 import React from 'react';
@@ -46,7 +45,7 @@ export function Footer() {
           {/* Core Navigation */}
           <div>
             <h2 className="text-sm font-semibold uppercase tracking-wider text-text">Navigation</h2>
-            <MotionList as="ul" className="mt-3 text-sm">
+            <ul className="mt-3 text-sm">
               <li>
                 <Link href="/" className="inline-flex min-h-11 items-center text-text-muted transition-colors hover:text-text">
                   Home
@@ -67,13 +66,13 @@ export function Footer() {
                   About CSI GCET
                 </Link>
               </li>
-            </MotionList>
+            </ul>
           </div>
 
           {/* Membership Portal */}
           <div>
             <h2 className="text-sm font-semibold uppercase tracking-wider text-text">Membership</h2>
-            <MotionList as="ul" className="mt-3 text-sm">
+            <ul className="mt-3 text-sm">
               <li>
                 {driveOpen&&(<Link href="/register" className="inline-flex min-h-11 items-center text-text-muted transition-colors hover:text-text">
                   Join the Branch
@@ -94,13 +93,13 @@ export function Footer() {
                   Password Recovery
                 </Link>
               </li>
-            </MotionList>
+            </ul>
           </div>
 
           {/* Platform & Governance */}
           <div>
             <h2 className="text-sm font-semibold uppercase tracking-wider text-text">Governance</h2>
-            <MotionList as="ul" className="mt-3 text-sm">
+            <ul className="mt-3 text-sm">
               <OfficialContact subject="CSI GCET enquiry" footer />
               <li>
                 <Link href="/privacy" className="inline-flex min-h-11 items-center text-text-muted transition-colors hover:text-text">
@@ -122,7 +121,7 @@ export function Footer() {
                   GCET Official Website
                 </a>
               </li>
-            </MotionList>
+            </ul>
           </div>
         </div>
 

@@ -1,6 +1,5 @@
 'use client';
 
-import { exitVisual } from './motion-presence';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 
 interface DialogProps {
@@ -18,10 +17,7 @@ export function Dialog({ label, onDismiss, busy, className, children }: DialogPr
     const dialog = ref.current;
     if (!dialog) return;
     dialog.showModal();
-    return () => {
-      if (dialog.open) exitVisual(dialog);
-      dialog.close();
-    };
+    return () => dialog.close();
   }, []);
 
   return (

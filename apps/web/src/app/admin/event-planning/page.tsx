@@ -1,5 +1,4 @@
 'use client';
-import { MotionInput, MotionDetails } from '@/components/ui/motion-controls';
 import { useState } from 'react';
 import Link from 'next/link';
 import { EventCategory } from '@csi/shared';
@@ -140,7 +139,7 @@ function Board() {
         {r.canPropose && <Button onClick={() => setDraft('new')}>New proposal</Button>}
       </div>
       <Card>
-        <MotionDetails>
+        <details>
           <summary className="cursor-pointer font-semibold">
             Venue calendar · {slots.length} reserved dates
           </summary>
@@ -169,7 +168,7 @@ function Board() {
               </p>
             ))}
           </div>
-        </MotionDetails>
+        </details>
       </Card>
       {action.feedback}
       {draft && (
@@ -331,7 +330,7 @@ function Board() {
               {d.count > 1 && ' · ' + d.count + ' dates every ' + d.interval + ' days'}
             </p>
             {p.reason && <Notice>{p.reason}</Notice>}
-            <MotionDetails>
+            <details>
               <summary className="cursor-pointer font-semibold">Proposal and workflow</summary>
               <div className="space-y-2 rounded-lg bg-surface-low p-4 whitespace-pre-line">
                 <p>{d.description}</p>
@@ -361,7 +360,7 @@ function Board() {
                   Download proposal
                 </a>
               </div>
-            </MotionDetails>
+            </details>
             <div className="flex flex-wrap gap-3">
               {r.canPropose && (
                 <Button variant="secondary" onClick={() => setDraft(p)}>
@@ -490,7 +489,7 @@ function DatePanel({
           </p>
           {workflow.map((step, i) => (
             <label key={i} className="block">
-              <MotionInput
+              <input
                 type="checkbox"
                 checked={e.completedSteps.includes(i)}
                 disabled={!data.rights.lead || !data.rights.canEdit || action.busy}
@@ -622,7 +621,7 @@ function DatePanel({
                 <option value="list">External attendance list</option>
               </Select>
               <label>
-                <MotionInput type="checkbox" name="walkIns" defaultChecked={e.walkIns} /> Allow walk-ins
+                <input type="checkbox" name="walkIns" defaultChecked={e.walkIns} /> Allow walk-ins
               </label>
             </>
           )}

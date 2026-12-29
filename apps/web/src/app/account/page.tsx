@@ -1,5 +1,4 @@
 'use client';
-import { MotionList } from '@/components/ui/motion-presence';
 import { useEffect, useState } from 'react';
 import { Preferences } from '@/components/personal-home';
 import { PermissionCode } from '@csi/shared';
@@ -157,7 +156,7 @@ function Settings() {
           <Card className="space-y-4">
             <h2 className="text-xl font-semibold">Active sessions</h2>
             <p className="text-sm">Use Sign out to end your current session.</p>
-            <MotionList as="ul" className="divide-y divide-control">
+            <ul className="divide-y divide-control">
               {account.sessions.map((s) => (
                 <li key={s.id} className="space-y-2 py-4">
                   <h3 className="font-semibold">{s.current ? 'This device' : 'Other session'}</h3>
@@ -176,7 +175,7 @@ function Settings() {
                   )}
                 </li>
               ))}
-            </MotionList>
+            </ul>
           </Card>
         </>
       )}

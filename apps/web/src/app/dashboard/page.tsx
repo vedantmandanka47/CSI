@@ -1,5 +1,4 @@
 'use client';
-import { MotionList } from '@/components/ui/motion-presence';
 import { PersonalHome, Install } from '@/components/personal-home';
 import { PermissionCode } from '@csi/shared';
 import { useAuth } from '@/components/auth-context';
@@ -134,7 +133,7 @@ function Overview({ data }: { data: MemberDashboardData }) {
           <SectionHeader title="Past registrations" />
           {past.length ? (
             <Card>
-              <MotionList as="ul" className="divide-y divide-border">
+              <ul className="divide-y divide-border">
                 {past.map((item) => (
                   <li
                     key={item.registration_id}
@@ -149,7 +148,7 @@ function Overview({ data }: { data: MemberDashboardData }) {
                     <Badge>{item.attendance_status}</Badge>
                   </li>
                 ))}
-              </MotionList>
+              </ul>
             </Card>
           ) : (
             <EmptyState title="No past events yet" />
@@ -159,7 +158,7 @@ function Overview({ data }: { data: MemberDashboardData }) {
           <SectionHeader title="Recent activity" />
           {activity.length ? (
             <Card>
-              <MotionList as="ol" className="space-y-6">
+              <ol className="space-y-6">
                 {activity.map((item) => (
                   <li
                     key={item.id}
@@ -172,7 +171,7 @@ function Overview({ data }: { data: MemberDashboardData }) {
                     <p className="text-sm text-text-muted">{item.description}</p>
                   </li>
                 ))}
-              </MotionList>
+              </ol>
             </Card>
           ) : (
             <EmptyState title="No recent activity" />

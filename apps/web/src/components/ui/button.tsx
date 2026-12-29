@@ -1,4 +1,3 @@
-import { MotionButton } from '@/components/ui/motion-controls';
 import React from 'react';
 import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
@@ -43,7 +42,7 @@ export function Button({
   ...props
 }: ButtonProps) {
   return (
-    <MotionButton
+    <button
       type={type}
       className={clsx(
         BASE_CLASSES,
@@ -60,7 +59,7 @@ export function Button({
         <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
       )}
       {isLoading && loadingText ? loadingText : children}
-    </MotionButton>
+    </button>
   );
 }
 

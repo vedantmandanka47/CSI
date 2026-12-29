@@ -1,5 +1,4 @@
 'use client';
-import { MotionDetails } from '@/components/ui/motion-controls';
 import { useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import { useRecords } from './operations';
@@ -195,7 +194,7 @@ export function Membership({ applicant = false, name }: { applicant?: boolean; n
       )}
       {canApply &&
         (data.plans.length ? (
-          <MotionDetails open={applicant} className="space-y-4">
+          <details open={applicant} className="space-y-4">
             <summary className="cursor-pointer font-semibold text-primary">
               {applicant ? 'Choose a membership plan' : 'Renew membership'}
             </summary>
@@ -233,7 +232,7 @@ export function Membership({ applicant = false, name }: { applicant?: boolean; n
                 before leadership reviews your application.
               </p>
             </Submit>
-          </MotionDetails>
+          </details>
         ) : (
           <Notice>
             {applicant ? 'Applications are closed.' : 'Contact leadership for renewal fees.'}

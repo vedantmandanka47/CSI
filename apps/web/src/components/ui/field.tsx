@@ -1,4 +1,3 @@
-import { MotionInput, MotionSelect, MotionTextarea } from '@/components/ui/motion-controls';
 import type { ComponentProps, ReactNode } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { clsx } from 'clsx';
@@ -24,7 +23,7 @@ export function Field({
   children,
 }: FieldProps & { children: ReactNode }) {
   return (
-    <div className="motion-field min-w-0 space-y-1.5">
+    <div className="min-w-0 space-y-1.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label
           htmlFor={id}
@@ -99,7 +98,7 @@ export function Input({ endAction, ...props }: InputProps) {
   return (
     <Field {...wrapper}>
       <div className="relative">
-        <MotionInput
+        <input
           {...rest}
           {...control}
           className={clsx(control.className, 'h-14 pl-3.5', endAction ? 'pr-12' : 'pr-3.5')}
@@ -114,7 +113,7 @@ export function Select(props: FieldProps & ComponentProps<'select'>) {
   const { wrapper, control, rest } = fieldProps(props);
   return (
     <Field {...wrapper}>
-      <MotionSelect {...rest} {...control} className={clsx(control.className, 'h-14 px-3.5')} />
+      <select {...rest} {...control} className={clsx(control.className, 'h-14 px-3.5')} />
     </Field>
   );
 }
@@ -123,7 +122,7 @@ export function Textarea(props: FieldProps & ComponentProps<'textarea'>) {
   const { wrapper, control, rest } = fieldProps(props);
   return (
     <Field {...wrapper}>
-      <MotionTextarea {...rest} {...control} className={clsx(control.className, 'h-auto px-3.5 py-3')} />
+      <textarea {...rest} {...control} className={clsx(control.className, 'h-auto px-3.5 py-3')} />
     </Field>
   );
 }

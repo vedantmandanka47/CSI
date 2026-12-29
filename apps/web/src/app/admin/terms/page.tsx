@@ -1,5 +1,4 @@
 'use client';
-import { MotionList } from '@/components/ui/motion-presence';
 import { useState } from 'react';
 import {
   type AcademicTermListResponse,
@@ -88,7 +87,7 @@ function Terms() {
                   ))}
                 </tr>
               </thead>
-              <MotionList as="tbody" className="divide-y divide-border">
+              <tbody className="divide-y divide-border">
                 {data.data.map((t) => (
                   <tr key={t.id}>
                     <th scope="row" className="max-w-xs break-words p-4">
@@ -116,7 +115,7 @@ function Terms() {
                     </td>
                   </tr>
                 ))}
-              </MotionList>
+              </tbody>
             </table>
           </TableRegion>
         </>
@@ -212,7 +211,7 @@ function History() {
   if (!data) return feedback;
   if (!data.data.length) return <EmptyState title="No previous rollovers" />;
   return (
-    <MotionList as="ol" className="divide-y divide-border">
+    <ol className="divide-y divide-border">
       {data.data.map((h) => (
         <li key={h.id} className="space-y-2 py-4">
           <h3 className="font-semibold">
@@ -229,7 +228,7 @@ function History() {
           {h.notes && <p>{h.notes}</p>}
         </li>
       ))}
-    </MotionList>
+    </ol>
   );
 }
 function Snapshot({ id }: { id: string }) {
@@ -252,14 +251,14 @@ function Snapshot({ id }: { id: string }) {
         ))}
       </dl>
       <h3 className="font-semibold">Archived roster ({data.rosterSnapshot.length})</h3>
-      <MotionList as="ul" className="divide-y divide-border">
+      <ul className="divide-y divide-border">
         {data.rosterSnapshot.map((r, i) => (
           <li key={i} className="py-3">
             {r.memberName} · {r.roleName} {r.committeeName}
             <p className="text-sm text-text-muted">{r.memberEmail}</p>
           </li>
         ))}
-      </MotionList>
+      </ul>
     </>
   );
 }

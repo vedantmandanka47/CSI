@@ -1,6 +1,4 @@
 'use client';
-import { MotionInput, MotionDetails } from '@/components/ui/motion-controls';
-import { MotionList } from '@/components/ui/motion-presence';
 import { useState } from 'react';
 import {
   defaultAttendance,
@@ -189,11 +187,11 @@ function Editor() {
             <div className="space-y-4">
               <h3 className="font-semibold">Review revision {version + 1}</h3>
               <p className="break-words">{reason}</p>
-              <MotionList as="ul" className="list-disc space-y-2 break-words pl-5">
+              <ul className="list-disc space-y-2 break-words pl-5">
                 {review.descriptions.map((s, i) => (
                   <li key={i}>{s}</li>
                 ))}
-              </MotionList>
+              </ul>
               <div className="flex gap-3">
                 <Button disabled={busy} onClick={save}>
                   Apply changes
@@ -268,7 +266,7 @@ function Editor() {
                     defaultValue={(policy.lifecycle ?? defaultLifecycle).backupHour}
                   />
                   <label className="block">
-                    <MotionInput
+                    <input
                       type="checkbox"
                       name="month"
                       defaultChecked={(policy.lifecycle ?? defaultLifecycle).auditMonth}
@@ -296,7 +294,7 @@ function Editor() {
                   }}
                 >
                   <label className="block">
-                    <MotionInput
+                    <input
                       type="checkbox"
                       name="uploads"
                       defaultChecked={policy.certificates?.uploads ?? true}
@@ -304,7 +302,7 @@ function Editor() {
                     Accept designer uploads
                   </label>
                   <label className="block">
-                    <MotionInput
+                    <input
                       type="checkbox"
                       name="delivery"
                       defaultChecked={policy.certificates?.delivery ?? true}
@@ -350,7 +348,7 @@ function Editor() {
                   }}
                 >
                   <label className="block">
-                    <MotionInput
+                    <input
                       type="checkbox"
                       name="photos"
                       defaultChecked={policy.documents?.photos ?? true}
@@ -358,7 +356,7 @@ function Editor() {
                     Share approved event photos with Design and Documentation
                   </label>
                   <label className="block">
-                    <MotionInput
+                    <input
                       type="checkbox"
                       name="artwork"
                       defaultChecked={policy.documents?.artwork ?? true}
@@ -399,7 +397,7 @@ function Editor() {
                   }}
                 >
                   <label className="block">
-                    <MotionInput
+                    <input
                       type="checkbox"
                       name="dashboard"
                       defaultChecked={policy.achievements?.dashboard ?? true}
@@ -407,7 +405,7 @@ function Editor() {
                     Show personal attendance and skills on the dashboard
                   </label>
                   <label className="block">
-                    <MotionInput
+                    <input
                       type="checkbox"
                       name="corrections"
                       defaultChecked={policy.achievements?.corrections ?? true}
@@ -453,7 +451,7 @@ function Editor() {
                     ] as const
                   ).map(([key, label]) => (
                     <label className="block" key={key}>
-                      <MotionInput
+                      <input
                         type="checkbox"
                         name={key}
                         defaultChecked={(policy.attendance ?? defaultAttendance)[key]}
@@ -487,7 +485,7 @@ function Editor() {
                   }}
                 >
                   <label>
-                    <MotionInput
+                    <input
                       type="checkbox"
                       name="carry"
                       defaultChecked={policy.carryForward ?? true}
@@ -535,7 +533,7 @@ function Editor() {
                       {(['fileRequired', 'guides', 'templates', 'reminders'] as const).map(
                         (k, i) => (
                           <label key={k} className="block">
-                            <MotionInput type="checkbox" name={k} defaultChecked={rule[k]} />{' '}
+                            <input type="checkbox" name={k} defaultChecked={rule[k]} />{' '}
                             {
                               [
                                 'Require an attachment for official submissions',
@@ -586,7 +584,7 @@ function Editor() {
                   </p>
                   {(['email', 'feed', 'vpPublish', 'renewals'] as const).map((key) => (
                     <label key={key} className="block">
-                      <MotionInput
+                      <input
                         type="checkbox"
                         name={key}
                         defaultChecked={(policy.communications ?? defaultCommunications)[key]}
@@ -636,7 +634,7 @@ function Editor() {
                       <option value="gpay">GPay only</option>
                     </Select>
                     <label className="block">
-                      <MotionInput
+                      <input
                         name="invites"
                         type="checkbox"
                         defaultChecked={policy.membership?.invites ?? true}
@@ -919,7 +917,7 @@ function Editor() {
                     Preview default settings
                   </Button>
                   {history.map((h) => (
-                    <MotionDetails key={h.version} className="space-y-3 border-t border-control pt-3">
+                    <details key={h.version} className="space-y-3 border-t border-control pt-3">
                       <summary className="cursor-pointer break-words">
                         #{h.version} · {h.reason}
                       </summary>
@@ -936,7 +934,7 @@ function Editor() {
                       >
                         Preview restore
                       </Button>
-                    </MotionDetails>
+                    </details>
                   ))}
                 </>
               )}

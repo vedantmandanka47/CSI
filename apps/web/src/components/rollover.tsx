@@ -1,5 +1,4 @@
 'use client';
-import { MotionInput } from '@/components/ui/motion-controls';
 import { useRef, useState } from 'react';
 import {
   RoleCode,
@@ -103,7 +102,7 @@ export function Rollover({
                 ))}
               </Select>
               <label className="flex items-center gap-3">
-                <MotionInput
+                <input
                   type="checkbox"
                   checked={archive}
                   onChange={(e) => setArchive(e.target.checked)}
@@ -111,7 +110,7 @@ export function Rollover({
                 Archive open tasks
               </label>
               <label className="flex items-center gap-3">
-                <MotionInput
+                <input
                   type="checkbox"
                   checked={graduate}
                   onChange={(e) => setGraduate(e.target.checked)}
@@ -322,7 +321,7 @@ export function Rollover({
                           Outgoing officers become Mentors and must sign in again.
                         </p>
                         <label className="flex items-start gap-2">
-                          <MotionInput type="checkbox" name="archived" required />I archived required
+                          <input type="checkbox" name="archived" required />I archived required
                           records in the official CSI Drive and authorize permanent deletion of
                           shared files, task comments and imported rosters for events marked for
                           cleanup.

@@ -1,5 +1,4 @@
 'use client';
-import { MotionInput, MotionDetails } from '@/components/ui/motion-controls';
 import { useEffect, useState } from 'react';
 import Markdown from 'react-markdown';
 import Image from 'next/image';
@@ -144,7 +143,7 @@ export function Discussion({
   const action = useAction(),
     comments = data.comments.filter((c) => c.taskId === taskId);
   return (
-    <MotionDetails>
+    <details>
       <summary className="cursor-pointer font-semibold">Comments ({comments.length})</summary>
       {comments.map((c) => (
         <div key={c.id} className="py-2 whitespace-pre-wrap">
@@ -179,7 +178,7 @@ export function Discussion({
         </Button>
         {action.feedback}
       </form>
-    </MotionDetails>
+    </details>
   );
 }
 export function Library({
@@ -423,7 +422,7 @@ export function Library({
             )}
             {base?.file && (
               <label>
-                <MotionInput
+                <input
                   name="remove"
                   type="checkbox"
                   checked={remove}

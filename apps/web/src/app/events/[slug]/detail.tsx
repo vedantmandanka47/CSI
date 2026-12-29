@@ -1,5 +1,4 @@
 'use client';
-import { MotionInput, MotionButton } from '@/components/ui/motion-controls';
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { registrationAvailable } from '@/lib/event-navigation';
@@ -372,14 +371,14 @@ export default function EventDetailPage({initial}:{initial:PublicEventDetail|nul
                       You are confirmed to attend as a member of CSI GCET. Present your membership
                       QR code at the entrance session.
                     </p>
-                    <MotionButton
+                    <button
                       type="button"
                       disabled={isSubmitting}
                       onClick={() => void handleCancelRegistration()}
                       className="w-full rounded-md border-[1.5px] border-border bg-surface px-3 py-1.5 text-xs font-medium text-danger hover:bg-surface-raised transition-colors"
                     >
                       {isSubmitting ? 'Processing...' : 'Cancel Registration'}
-                    </MotionButton>
+                    </button>
                   </div>
                 ) : event.user_registration_status === RegistrationStatus.WAITLISTED ? (
                   <div className="rounded-lg border border-accent/20 bg-accent/10 p-4 space-y-3">
@@ -391,14 +390,14 @@ export default function EventDetailPage({initial}:{initial:PublicEventDetail|nul
                       You are currently on the waitlist. If a registered attendee cancels, you will
                       be automatically promoted.
                     </p>
-                    <MotionButton
+                    <button
                       type="button"
                       disabled={isSubmitting}
                       onClick={() => void handleCancelRegistration()}
                       className="w-full rounded-md border-[1.5px] border-border bg-surface px-3 py-1.5 text-xs font-medium text-danger hover:bg-surface-raised transition-colors"
                     >
                       {isSubmitting ? 'Processing...' : 'Cancel Waitlist Position'}
-                    </MotionButton>
+                    </button>
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -409,7 +408,7 @@ export default function EventDetailPage({initial}:{initial:PublicEventDetail|nul
                       </p>
                     </div>
 
-                    <MotionButton
+                    <button
                       type="button"
                       disabled={isSubmitting || !canRegister}
                       onClick={() => void handleMemberRegister()}
@@ -427,7 +426,7 @@ export default function EventDetailPage({initial}:{initial:PublicEventDetail|nul
                       ) : (
                         'Register as Member'
                       )}
-                    </MotionButton>
+                    </button>
                   </div>
                 )}
               </div>
@@ -488,7 +487,7 @@ export default function EventDetailPage({initial}:{initial:PublicEventDetail|nul
                     error={fieldErrors.phone?.[0]}
                   />
                   <div className="flex items-start gap-2 pt-1">
-                    <MotionInput
+                    <input
                       id="guest-consent"
                       type="checkbox"
                       required

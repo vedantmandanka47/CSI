@@ -1,5 +1,4 @@
 'use client';
-import { MotionInput } from '@/components/ui/motion-controls';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input, Textarea } from '@/components/ui/field';
@@ -38,7 +37,7 @@ export function Checklists({ path, rights }: { path: string; rights: WorkspaceRi
           </p>
           {list.items.map((item) => (
             <label key={item.id} className="flex min-h-11 items-center gap-3">
-              <MotionInput
+              <input
                 className="h-5 w-5 shrink-0"
                 type="checkbox"
                 disabled={action.busy}

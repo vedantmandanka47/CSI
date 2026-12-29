@@ -99,7 +99,7 @@ export function AuthLayout({
           </Link>
         </nav>
 
-        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-xl my-auto rounded-2xl bg-surface p-5 sm:p-9 auth-entry">
+        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-xl my-auto rounded-2xl bg-surface p-5 sm:p-9 motion-safe:animate-[auth-enter_200ms_ease-out]">
           {children}
         </main>
 

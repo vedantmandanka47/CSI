@@ -1,5 +1,4 @@
 'use client';
-import { MotionInput, MotionDetails } from '@/components/ui/motion-controls';
 import { useState } from 'react';
 import { RoleCode } from '@csi/shared';
 import { useAuth } from '@/components/auth-context';
@@ -32,7 +31,7 @@ export default function Payments() {
 function Terms({ drive, reload }: { drive: Drive; reload: () => void }) {
   const [rows, setRows] = useState(drive.plans.length ? drive.plans : [{ years: 1, paise: 0 }]);
   return (
-    <MotionDetails className="space-y-4">
+    <details className="space-y-4">
       <summary className="cursor-pointer font-semibold">Fees, GPay QR and closing rules</summary>
       <Submit
         path="/membership/terms"
@@ -96,11 +95,11 @@ function Terms({ drive, reload }: { drive: Drive; reload: () => void }) {
           </Button>
         </div>
         <label className="block">
-          <MotionInput type="checkbox" name="finish" defaultChecked={drive.finishPending} /> Continue
+          <input type="checkbox" name="finish" defaultChecked={drive.finishPending} /> Continue
           processing unpaid applications after closing
         </label>
       </Submit>
-    </MotionDetails>
+    </details>
   );
 }
 
@@ -157,7 +156,7 @@ function LedgerView() {
       )}
       {president && data.drive && (
         <Card>
-          <MotionDetails className="space-y-3">
+          <details className="space-y-3">
             <summary className="cursor-pointer font-semibold">
               Payment settings history and reset
             </summary>
@@ -173,7 +172,7 @@ function LedgerView() {
               reload={done('Payment settings reset.')}
             >
               <label>
-                <MotionInput required type="checkbox" /> Clear fees and UPI ID
+                <input required type="checkbox" /> Clear fees and UPI ID
               </label>
             </Submit>
             {data.history?.map(({ id, createdAt, actorId, afterJson: d }) => (
@@ -198,12 +197,12 @@ function LedgerView() {
                 )}
               </div>
             ))}
-          </MotionDetails>
+          </details>
         </Card>
       )}
       {leader && data.invites !== false && (
         <Card>
-          <MotionDetails className="space-y-4">
+          <details className="space-y-4">
             <summary className="cursor-pointer font-semibold">Register an applicant</summary>
             <Submit
               path="/auth/invite"
@@ -218,7 +217,7 @@ function LedgerView() {
               <Input id="number" label="Enrollment number" name="enrollment_no" required />
               <Input id="reason" label="Registration reason" name="reason" required minLength={3} />
             </Submit>
-          </MotionDetails>
+          </details>
         </Card>
       )}
       {!data.accepting && (
@@ -289,7 +288,7 @@ function LedgerView() {
                         ? 'Reject and require full refund'
                         : 'Reject application';
             return (
-              <MotionDetails key={kind} className="space-y-3 border-t border-border pt-3">
+              <details key={kind} className="space-y-3 border-t border-border pt-3">
                 <summary className="cursor-pointer font-semibold">{label}</summary>
                 <Submit
                   path={'/membership/' + a.id + '/action'}
@@ -327,7 +326,7 @@ function LedgerView() {
                     <Input id={id + 'reason'} label="Reason" name="reason" minLength={3} required />
                   )}
                 </Submit>
-              </MotionDetails>
+              </details>
             );
           })}
         </Card>

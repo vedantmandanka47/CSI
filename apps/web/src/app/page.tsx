@@ -1,4 +1,3 @@
-import { MotionList } from '@/components/ui/motion-presence';
 import {StructuredData} from '@/components/structured-data';
 import {faqItems} from '@/content/faq';
 import { publicMetadata, siteOrigin } from '@/lib/site-metadata';
@@ -6,7 +5,7 @@ import React from 'react';
 import Link from 'next/link';
 import { AccountActions } from '@/components/auth/account-actions';
 import { activities } from '@/content/landing';
-import { HeroShapes } from '@/components/landing/hero-shapes';
+import { HeroLattice } from '@/components/landing/hero-lattice';
 import { DriveProvider, DriveLabel, DriveDetails } from '@/components/landing/drive-status';
 import { Counter } from '@/components/landing/counter';
 import { FaqSection } from '@/components/landing/faq-section';
@@ -73,7 +72,7 @@ export default async function HomePage() {
           id="hero"
           className="chapter-hero relative isolate flex items-center"
         >
-          <HeroShapes />
+          <HeroLattice />
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
               <div className="lg:col-span-7 space-y-6 text-left">
@@ -146,13 +145,13 @@ export default async function HomePage() {
                       <Icon aria-hidden="true" className="size-12 shrink-0 rounded-lg bg-primary-container p-3 text-on-primary-container" />{activity.title}
                     </h3>
                     <p className="text-sm leading-relaxed text-text-muted">{activity.description}</p>
-                    <MotionList as="ul" className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border pt-3 text-xs font-medium">
+                    <ul className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border pt-3 text-xs font-medium">
                       {activity.deliverables.map((item) => (
                         <li key={item} className="flex items-center gap-2">
                           <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent" />{item}
                         </li>
                       ))}
-                    </MotionList>
+                    </ul>
                   </Card>
                 );
               })}

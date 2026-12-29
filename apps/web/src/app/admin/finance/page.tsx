@@ -1,5 +1,4 @@
 'use client';
-import { MotionDetails } from '@/components/ui/motion-controls';
 import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { OperationsPage, ActionDialog, useRecords } from '@/components/operations';
@@ -312,14 +311,14 @@ function Finance() {
                 );
               })}
               {tab === 'Ledger' && !eventId && (
-                <MotionDetails>
+                <details>
                   <summary>Approved membership payments ({data.fees.length})</summary>
                   {data.fees.map((f) => (
                     <p className="break-all py-2" key={f.id}>
                       {f.date.slice(0, 10)} · {money(f.paise)} · {f.id}
                     </p>
                   ))}
-                </MotionDetails>
+                </details>
               )}
             </>
           )}
