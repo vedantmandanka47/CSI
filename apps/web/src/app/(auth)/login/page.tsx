@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Notice } from '@/components/ui/feedback';
-import '@/styles/login-prototype.css';
+import '@/styles/profile-motion.css';
 import { Calendar, Check } from 'lucide-react';
 import { useAuth } from '@/components/auth-context';
 import { apiClient, ApiError } from '@/lib/api-client';

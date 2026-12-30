@@ -1,5 +1,5 @@
 // All positions are relative to the finished SVG. Cancellation restores the original artwork.
-export function playSignIn(svg: SVGSVGElement) {
+export function playProfile(svg: SVGSVGElement, scene: 'login' | 'register') {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const controller = new AbortController();
   const { signal } = controller;
@@ -24,30 +24,61 @@ export function playSignIn(svg: SVGSVGElement) {
       );
     };
 
-    enter('sky', 0, 450, 'scale(.86)', 'scale(1.015)');
-    enter('orbit', 80, 460, 'rotate(-8deg)', 'rotate(1deg)');
-    enter('back', 100, 480, 'translateX(-52px) rotate(-13deg)', 'translateX(3px) rotate(1.5deg)');
-    enter(
-      'front',
-      245,
-      500,
-      'translateY(45px) rotate(7deg) scale(.9)',
-      'translateY(-3px) rotate(-1deg) scale(1.015)',
-    );
-    enter('portrait', 435, 355, 'translateY(-12px) scale(.65)', 'scale(1.045)');
-    enter('name', 535, 280, 'translateX(-14px) scaleX(.35)', 'scaleX(1.04)');
-    enter('detail', 610, 280, 'translateX(-10px) scaleX(.4)', 'scaleX(1.04)');
-    enter('star', 620, 350, 'scale(.3) rotate(-24deg)', 'scale(1.09)');
-    enter(
-      'badge',
-      685,
-      445,
-      'translate(35px, 18px) rotate(20deg) scale(.56)',
-      'translate(-2px,-2px) scale(1.04)',
-    );
-    enter('symbol', 840, 360, 'translate(-12px,12px)', 'translate(3px,-3px)');
-    enter('sun', 875, 325, 'scale(.25) rotate(18deg)', 'scale(1.1)');
-
+    if (scene === 'register') {
+      // Assemble a blank profile, then stamp it with the plus badge.
+      enter('sky', 0, 380, 'scale(.8)', 'scale(1.02)');
+      enter('orbit', 50, 420, 'rotate(9deg)', 'rotate(-1deg)');
+      enter(
+        'back',
+        70,
+        440,
+        'translate(42px,-28px) rotate(12deg)',
+        'translate(-3px,2px) rotate(-1deg)',
+      );
+      enter(
+        'front',
+        160,
+        450,
+        'translate(-42px,24px) scale(.88)',
+        'translate(3px,-2px) scale(1.02)',
+      );
+      enter('portrait', 390, 345, 'translateY(12px) scale(.4)', 'translateY(-1px) scale(1.055)');
+      enter('star', 480, 340, 'scale(.35) rotate(18deg)', 'scale(1.07)');
+      enter('name', 550, 290, 'scaleX(.01)', 'scaleX(1.03)');
+      enter('detail', 660, 250, 'scaleX(.01)', 'scaleX(1.03)');
+      enter('sun', 705, 345, 'scale(.25) rotate(-18deg)', 'scale(1.08)');
+      enter(
+        'badge',
+        890,
+        310,
+        'translateY(15px) scale(.38) rotate(-14deg)',
+        'translateY(-2px) scale(1.06) rotate(2deg)',
+      );
+    } else {
+      enter('sky', 0, 450, 'scale(.86)', 'scale(1.015)');
+      enter('orbit', 80, 460, 'rotate(-8deg)', 'rotate(1deg)');
+      enter('back', 100, 480, 'translateX(-52px) rotate(-13deg)', 'translateX(3px) rotate(1.5deg)');
+      enter(
+        'front',
+        245,
+        500,
+        'translateY(45px) rotate(7deg) scale(.9)',
+        'translateY(-3px) rotate(-1deg) scale(1.015)',
+      );
+      enter('portrait', 435, 355, 'translateY(-12px) scale(.65)', 'scale(1.045)');
+      enter('name', 535, 280, 'translateX(-14px) scaleX(.35)', 'scaleX(1.04)');
+      enter('detail', 610, 280, 'translateX(-10px) scaleX(.4)', 'scaleX(1.04)');
+      enter('star', 620, 350, 'scale(.3) rotate(-24deg)', 'scale(1.09)');
+      enter(
+        'badge',
+        685,
+        445,
+        'translate(35px, 18px) rotate(20deg) scale(.56)',
+        'translate(-2px,-2px) scale(1.04)',
+      );
+      enter('symbol', 840, 360, 'translate(-12px,12px)', 'translate(3px,-3px)');
+      enter('sun', 875, 325, 'scale(.25) rotate(18deg)', 'scale(1.1)');
+    }
     // Keep printed details attached to the front card as it moves.
     function float(name: string, distance: number, period: number, tilt = 0) {
       const pose = (direction: number, easing: string) => ({

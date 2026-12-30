@@ -1,7 +1,7 @@
 import { Check, KeyRound, LockKeyhole, Plus, ArrowUpRight } from 'lucide-react';
 
 import { useEffect, useRef } from 'react';
-import { playSignIn } from './sign-in-motion';
+import { playProfile } from './profile-motion';
 
 const marks = {
   recover: KeyRound,
@@ -16,7 +16,9 @@ export type AccountArt = keyof typeof marks;
 export function AccountIllustration({ scene }: { scene: AccountArt }) {
   const art = useRef<SVGSVGElement>(null);
   useEffect(() => {
-    return scene === 'login' && art.current ? playSignIn(art.current) : undefined;
+    return (scene === 'login' || scene === 'register') && art.current
+      ? playProfile(art.current, scene)
+      : undefined;
   }, [scene]);
   const Mark = marks[scene];
   const mail = scene === 'verify' || scene === 'recover';

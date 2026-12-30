@@ -1,5 +1,7 @@
 'use client';
 
+import '@/styles/profile-motion.css';
+
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { Notice } from '@/components/ui/feedback';
@@ -119,7 +121,7 @@ export default function RegisterPage() {
           <div className="pt-2">
             <Link
               href="/login"
-              className="inline-flex h-12 w-full items-center justify-center rounded-md bg-auth-accent px-5 text-sm font-semibold text-auth-on-accent transition-all hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+              className="md-action inline-flex h-12 w-full items-center justify-center rounded-pill bg-auth-accent px-5 text-sm font-semibold text-auth-on-accent hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
             >
               Back to sign in
             </Link>
@@ -145,8 +147,6 @@ export default function RegisterPage() {
             Sign up during an open membership drive with a personal email address.
           </p>
         </div>
-
-        {errorMsg && <Notice error>{errorMsg}</Notice>}
 
         <form onSubmit={handleSubmit} className="space-y-5" noValidate>
           {/* Name */}
@@ -260,6 +260,8 @@ export default function RegisterPage() {
             </AuthButton>
           </div>
         </form>
+
+        {errorMsg && <Notice error>{errorMsg}</Notice>}
 
         <p className="border-t border-auth-border pt-5 text-sm text-text-muted">
           Already have an account?{' '}
