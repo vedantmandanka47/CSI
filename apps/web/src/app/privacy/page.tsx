@@ -1,7 +1,6 @@
 import { OfficialContact } from '@/components/official-contact';
 import { publicMetadata } from '@/lib/site-metadata';
-import React from 'react';
-import Link from 'next/link';
+import { ButtonLink } from '@/components/ui/button';
 
 export const metadata = publicMetadata(
   '/privacy',
@@ -11,7 +10,7 @@ export const metadata = publicMetadata(
 
 export default function PrivacyPage() {
   return (
-    <div className="mx-auto reading-page max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-5">
+    <div className="public-feedback mx-auto reading-page max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-5">
       {/* Header */}
       <div className="space-y-3">
         <h1 className="font-display text-3xl font-bold tracking-tight text-text sm:text-4xl">
@@ -38,9 +37,9 @@ export default function PrivacyPage() {
 
       <OfficialContact subject="Correction, deletion, consent withdrawal or privacy complaint" />
       <div className="border-t border-border pt-4">
-        <Link href="/" className="text-sm font-semibold text-primary hover:underline">
+        <ButtonLink href="/" variant="secondary">
           Return to Branch Homepage
-        </Link>
+        </ButtonLink>
       </div>
     </div>
   );
