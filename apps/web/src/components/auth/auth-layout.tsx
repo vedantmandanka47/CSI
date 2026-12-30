@@ -22,12 +22,11 @@ export function AuthLayout({
   panelDetail,
   children,
 }: AuthLayoutProps) {
-  const profile = scene !== 'verify';
   return (
     <div
-      data-profile={profile ? scene : undefined}
-      onPointerDownCapture={profile ? (event) => { event.currentTarget.dataset.input = 'pointer'; } : undefined}
-      onKeyDownCapture={profile ? (event) => { event.currentTarget.dataset.input = 'keyboard'; } : undefined}
+      data-profile={scene}
+      onPointerDownCapture={(event) => { event.currentTarget.dataset.input = 'pointer'; }}
+      onKeyDownCapture={(event) => { event.currentTarget.dataset.input = 'keyboard'; }}
       className="auth-stage min-h-screen bg-auth-canvas font-auth-sans text-text lg:grid lg:grid-cols-12">
       {/* Mobile Slim Branded Header */}
       <header className="flex items-center justify-between rounded-2xl bg-auth-navy px-5 py-4 text-white lg:hidden">

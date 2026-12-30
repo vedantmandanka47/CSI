@@ -1,5 +1,8 @@
 // All positions are relative to the finished SVG. Cancellation restores the original artwork.
-export function playProfile(svg: SVGSVGElement, scene: 'login' | 'register' | 'recover' | 'reset') {
+export function playProfile(
+  svg: SVGSVGElement,
+  scene: 'login' | 'register' | 'recover' | 'reset' | 'verify',
+) {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const controller = new AbortController();
   const { signal } = controller;
@@ -24,7 +27,45 @@ export function playProfile(svg: SVGSVGElement, scene: 'login' | 'register' | 'r
       );
     };
 
-    if (scene === 'reset') {
+    if (scene === 'verify') {
+      enter('sky', 0, 360, 'scale(.85)', 'scale(1.02)');
+      enter('orbit', 75, 415, 'rotate(8deg)', 'rotate(-1deg)');
+      enter(
+        'front',
+        60,
+        380,
+        'translate(-38px,24px) rotate(-7deg) scale(.87)',
+        'translate(3px,-2px) rotate(1deg)',
+      );
+      // The two faces meet at the hinge. The resting SVG always shows an open envelope.
+      animations.push(
+        part('closed-flap').animate(
+          [
+            { transform: 'scaleY(1)', opacity: 1 },
+            { transform: 'scaleY(0)', opacity: 1 },
+          ],
+          { delay: 310, duration: 145, fill: 'backwards', easing: 'cubic-bezier(.42,0,1,1)' },
+        ),
+        part('open-flap').animate(
+          [
+            { transform: 'scaleY(0)' },
+            { transform: 'scaleY(1.04)', offset: 0.8 },
+            { transform: 'scaleY(1)' },
+          ],
+          { delay: 455, duration: 210, fill: 'backwards', easing: 'ease-out' },
+        ),
+      );
+      enter('letter', 575, 390, 'translateY(112px)', 'translateY(-5px)');
+      enter('star', 600, 300, 'scale(.25) rotate(-18deg)', 'scale(1.08)');
+      enter('sun', 740, 300, 'scale(.3) rotate(16deg)', 'scale(1.08)');
+      enter(
+        'badge',
+        895,
+        305,
+        'translate(10px,8px) rotate(-12deg) scale(.35)',
+        'scale(1.055) rotate(2deg)',
+      );
+    } else if (scene === 'reset') {
       // This timeline only runs on mount. No input or request state drives the dots or badge.
       enter('sky', 0, 380, 'scale(.86)', 'scale(1.02)');
       enter('orbit', 65, 425, 'rotate(-9deg)', 'rotate(1deg)');
@@ -140,12 +181,17 @@ export function playProfile(svg: SVGSVGElement, scene: 'login' | 'register' | 'r
     }
     float('sky', 3, 6000);
     float('orbit', -3, 5600);
-    if (scene === 'recover') {
+    if (scene === 'recover' || scene === 'verify') {
       // The letter moves with the pocket and never clears its front flap.
       float('letter', 3, 4700);
     } else if (scene !== 'reset') float('back', 4, 5100, 1);
-    float('front', -3, 5400, -0.6);
-    float('badge', -5, 4300, 2);
+    if (scene === 'verify') {
+      // Move the badge with the envelope, independently of the verification result.
+      float('envelope', -4, 5400, -0.6);
+    } else {
+      float('front', -3, 5400, -0.6);
+      float('badge', -5, 4300, 2);
+    }
     float('star', 3, 4600);
     float('sun', -4, 4900);
   }

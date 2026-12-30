@@ -35,7 +35,7 @@
 .auth-stage[data-profile] .md-action:hover:enabled {
   background-color: var(--color-primary-hover);
 }
-.auth-stage[data-profile]:not([data-input='pointer']) .animate-spin {
+.auth-stage[data-profile]:not([data-input='pointer']) button .animate-spin {
   animation: none;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -67,7 +67,7 @@
 }
 
 /* Anchor the form independently of the drive link, error messages and artwork. */
-.auth-stage:is([data-profile='login'], [data-profile='recover']) main {
+.auth-stage:is([data-profile='login'], [data-profile='recover'], [data-profile='verify']) main {
   margin-block: max(0px, 50svh - 21rem) auto;
 }
 .auth-stage[data-profile] .account-art [data-part] {
@@ -87,7 +87,7 @@
     grid-template-rows: auto 1fr;
     grid-template-columns: minmax(0, 1fr);
   }
-  .auth-stage:is([data-profile='login'], [data-profile='recover']) main {
+  .auth-stage:is([data-profile='login'], [data-profile='recover'], [data-profile='verify']) main {
     margin-block-start: max(0px, 50svh - 23rem);
   }
   .auth-stage[data-profile] header a:last-child {
@@ -153,4 +153,11 @@
 /* Keep space for the single-line confirmation error without shifting the checklist. */
 .auth-stage[data-profile='reset'] form > div:has(#confirmPassword):not(:has([role='alert'])) {
   padding-block-end: 1.375rem;
+}
+
+.auth-stage[data-profile='verify'] .account-art [data-part='open-flap'] {
+  transform-origin: bottom center;
+}
+.auth-stage[data-profile='verify'] .account-art [data-part='closed-flap'] {
+  transform-origin: top center;
 }

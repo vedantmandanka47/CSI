@@ -246,7 +246,14 @@ export const test = base.extend<{ api: State }>({
             return req.postDataJSON().email === email
               ? reply({ message: 'Accepted' })
               : fail(400, 'Invalid email');
+          case 'POST /auth/resend-verification':
+            return req.postDataJSON().email === email
+              ? reply({message: 'Accepted'})
+              : fail(400,'Invalid email');
           case 'POST /auth/verify-email':
+            if(req.postDataJSON().token === 'fixture-expired'){
+              return reply({ error: { code:'INVALID_TOKEN', message:'Verification token is invalid or expired' } },400);
+            }
             return req.postDataJSON().token === 'fixture-verification'
               ? reply({ message: 'Verified' })
               : fail(400, 'Invalid verification token');

@@ -4,6 +4,7 @@ for (const route of [
   '/register',
   '/forgot-password',
   '/reset-password#token=fixture-reset',
+  '/verify-email',
 ]) {
   test(route + ' compact and desktop widths, dark and reduced on load', async ({ page }) => {
     await page.addInitScript(() => sessionStorage.setItem('csi:intro', '1'));

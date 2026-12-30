@@ -1,5 +1,7 @@
 'use client';
 
+import '@/styles/profile-motion.css';
+
 import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useLinkToken } from '@/components/auth/use-link-token';
@@ -46,10 +48,10 @@ function ResendVerification() {
         value={email}
         onChange={(event) => setEmail(event.target.value)}
       />
-      {error && <Notice error>{error}</Notice>}
       <AuthButton isLoading={sending} loadingText="Sending...">
         Resend verification link
       </AuthButton>
+      {error && <Notice error>{error}</Notice>}
     </form>
   );
 }
@@ -158,7 +160,7 @@ function VerifyToken({ token }: { token: string | null }) {
             </div>
             <Link
               href="/login"
-              className="inline-flex h-12 w-full items-center justify-center rounded-md bg-auth-accent px-5 text-sm font-semibold text-auth-on-accent transition-all hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+              className="md-action inline-flex h-12 w-full items-center justify-center rounded-pill bg-auth-accent px-5 text-sm font-semibold text-auth-on-accent hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
             >
               Back to sign in
             </Link>
@@ -172,7 +174,7 @@ function VerifyToken({ token }: { token: string | null }) {
             <ResendVerification />
             <Link
               href="/login"
-              className="inline-flex h-12 items-center font-semibold text-primary underline"
+              className="md-action inline-flex h-12 items-center rounded-pill bg-primary-container px-5 font-semibold text-on-primary-container"
             >
               Back to sign in
             </Link>

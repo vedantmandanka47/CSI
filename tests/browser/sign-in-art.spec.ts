@@ -10,6 +10,7 @@ for (const route of [
   '/register',
   '/forgot-password',
   '/reset-password#token=fixture-reset',
+  '/verify-email',
 ]) {
   for (const width of [768, 1440]) {
     test(
@@ -19,7 +20,7 @@ for (const route of [
         await page.goto(route);
         const art = page.locator('.account-art[data-ready]');
         const reset = route.startsWith('/reset-password');
-        const layers = reset ? 6 : 7;
+        const layers = reset || route === '/verify-email' ? 6 : 7;
         const field = page.locator(reset ? '#newPassword' : '#email');
         await expect(art).toBeVisible();
         const position = await field.boundingBox();
@@ -102,13 +103,4 @@ test('registration keeps a still phone header and pauses when resized back to a 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(running).toBe(0);
   await expect(page.locator('#fullName')).toHaveValue('Test Student');
-});
-
-test('other account illustrations stay still', async ({ page }) => {
-  for (const path of ['/verify-email']) {
-    await page.goto(path);
-    const art = page.locator('.account-art');
-    await expect(art).toBeVisible();
-    expect(await art.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
-  }
 });
