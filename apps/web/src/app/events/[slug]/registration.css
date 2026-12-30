@@ -1,0 +1,43 @@
+.registration-response {
+  scroll-margin-block: 6rem;
+}
+.registration-page summary {
+  border-radius: var(--radius-md);
+  padding: 10px;
+}
+.registration-page input[type='checkbox'] {
+  border-radius: var(--radius-sm);
+}
+.registration-page .md-snackbar {
+  animation: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .registration-page summary:hover {
+    background-color: var(--color-surface-strong);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-input='pointer'] .registration-page summary {
+    transition:
+      background-color 150ms var(--public-ease),
+      transform 120ms var(--public-ease);
+  }
+  [data-input='pointer'] .registration-page summary:active {
+    transform: scale(0.97);
+  }
+  [data-input='pointer']
+    .registration-page
+    :is(.registration-response, .md-snackbar, [role='alert']) {
+    transition: opacity 180ms var(--public-ease);
+  }
+  @starting-style {
+    [data-input='pointer']
+      .registration-page
+      :is(.registration-response, .md-snackbar, [role='alert']) {
+      opacity: 0.5;
+    }
+  }
+}
+[data-input='keyboard'] .registration-page .animate-spin {
+  animation: none;
+}

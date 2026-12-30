@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import './registration.css';
+import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { registrationAvailable } from '@/lib/event-navigation';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -24,7 +25,7 @@ import {
   Loader2,
 } from 'lucide-react';
 
-export default function EventDetailPage({initial}:{initial:PublicEventDetail|null}) {
+export default function EventDetailPage({ initial }: { initial: PublicEventDetail | null }) {
   const params = useParams();
   const slug = params?.slug as string;
 
@@ -47,6 +48,12 @@ export default function EventDetailPage({initial}:{initial:PublicEventDetail|nul
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+
+  const result = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (actionError || actionSuccess)
+      result.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [actionError, actionSuccess]);
 
   const fetchEvent = useCallback(
     async (signal?: AbortSignal) => {
@@ -167,7 +174,10 @@ export default function EventDetailPage({initial}:{initial:PublicEventDetail|nul
 
   if (!event && (isLoading || checkingSession)) {
     return (
-      <div role="status" className="mx-auto max-w-6xl px-4 py-16 text-center space-y-4">
+      <div
+        role="status"
+        className="public-feedback registration-page mx-auto max-w-6xl px-4 py-16 text-center space-y-4"
+      >
         <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" aria-hidden="true" />
         <p className="text-sm text-text-muted">Loading event details...</p>
       </div>
@@ -176,7 +186,7 @@ export default function EventDetailPage({initial}:{initial:PublicEventDetail|nul
 
   if (failed || !event) {
     return (
-      <div className="mx-auto max-w-6xl space-y-4 px-4 py-16 text-center">
+      <div className="public-feedback registration-page mx-auto max-w-6xl space-y-4 px-4 py-16 text-center">
         <h1 className="font-display text-2xl font-bold">
           {missing ? 'Event not found' : 'Event unavailable'}
         </h1>
@@ -199,10 +209,13 @@ export default function EventDetailPage({initial}:{initial:PublicEventDetail|nul
 
   const canRegister = registrationAvailable(event);
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-8 [overflow-wrap:anywhere]">
+    <div className="public-feedback registration-page mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-8 [overflow-wrap:anywhere]">
       {/* Breadcrumbs */}
       <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-text-muted">
-        <Link href="/events" className="hover:text-text transition-colors flex items-center gap-1">
+        <Link
+          href="/events"
+          className="md-action inline-flex min-h-11 items-center gap-1 px-3 text-primary"
+        >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Events
         </Link>
@@ -235,7 +248,7 @@ export default function EventDetailPage({initial}:{initial:PublicEventDetail|nul
           <a
             href={`/api/events/${event.id}/ics`}
             download={`${event.slug}.ics`}
-            className="inline-flex items-center gap-1.5 rounded-md border-[1.5px] border-border bg-surface-raised px-3 py-1.5 text-xs font-semibold text-text hover:bg-surface hover:border-border-strong transition-colors"
+            className="md-action inline-flex min-h-11 items-center gap-1.5 rounded-pill border-[1.5px] border-border bg-surface-raised px-3 py-1.5 text-xs font-semibold text-text hover:bg-surface hover:border-border-strong transition-colors"
           >
             <CalendarDays className="h-4 w-4 text-primary" aria-hidden="true" />
             Add to Calendar (.ics)
@@ -268,7 +281,7 @@ export default function EventDetailPage({initial}:{initial:PublicEventDetail|nul
                     href={event.venue.map_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="block text-xs text-primary hover:underline mt-0.5"
+                    className="md-action inline-flex items-center px-2 min-h-11 text-xs text-primary mt-0.5"
                   >
                     View Campus Map &rarr;
                   </a>
@@ -327,11 +340,17 @@ export default function EventDetailPage({initial}:{initial:PublicEventDetail|nul
               {!canRegister && <p className="text-sm text-text-muted">Registration is closed.</p>}
             </div>
 
-            {actionSuccess && <Notice>{actionSuccess}</Notice>}
-            {actionError && <Notice error>{actionError}</Notice>}
+            {(actionSuccess || (actionError && isAuthenticated)) && (
+              <div className="registration-response" ref={result}>
+                {actionSuccess && <Notice>{actionSuccess}</Notice>}
+                {actionError && <Notice error>{actionError}</Notice>}
+              </div>
+            )}
 
             {/* Authenticated Flow */}
-            {checkingSession || isLoading ? <p role="status">Checking registration…</p> : event.external ? (
+            {checkingSession || (isLoading && !isSubmitting) ? (
+              <p role="status">Checking registration…</p>
+            ) : event.external ? (
               <div className="space-y-4">
                 <p>{event.eligibility}</p>
                 <p>{event.walk_ins ? 'Walk-ins welcome.' : 'Advance registration required.'}</p>
@@ -347,7 +366,7 @@ export default function EventDetailPage({initial}:{initial:PublicEventDetail|nul
                 )}
                 {canRegister && event.registration_url && (
                   <a
-                    className="block rounded-lg bg-primary text-white text-center p-3 font-bold"
+                    className="md-action block rounded-pill bg-primary text-primary-foreground text-center p-3 font-bold"
                     href={event.registration_url}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -371,14 +390,15 @@ export default function EventDetailPage({initial}:{initial:PublicEventDetail|nul
                       You are confirmed to attend as a member of CSI GCET. Present your membership
                       QR code at the entrance session.
                     </p>
-                    <button
-                      type="button"
-                      disabled={isSubmitting}
+                    <Button
+                      variant="secondary"
+                      isLoading={isSubmitting}
+                      loadingText="Processing…"
                       onClick={() => void handleCancelRegistration()}
-                      className="w-full rounded-md border-[1.5px] border-border bg-surface px-3 py-1.5 text-xs font-medium text-danger hover:bg-surface-raised transition-colors"
+                      className="w-full text-danger"
                     >
-                      {isSubmitting ? 'Processing...' : 'Cancel Registration'}
-                    </button>
+                      Cancel Registration
+                    </Button>
                   </div>
                 ) : event.user_registration_status === RegistrationStatus.WAITLISTED ? (
                   <div className="rounded-lg border border-accent/20 bg-accent/10 p-4 space-y-3">
@@ -390,14 +410,15 @@ export default function EventDetailPage({initial}:{initial:PublicEventDetail|nul
                       You are currently on the waitlist. If a registered attendee cancels, you will
                       be automatically promoted.
                     </p>
-                    <button
-                      type="button"
-                      disabled={isSubmitting}
+                    <Button
+                      variant="secondary"
+                      isLoading={isSubmitting}
+                      loadingText="Processing…"
                       onClick={() => void handleCancelRegistration()}
-                      className="w-full rounded-md border-[1.5px] border-border bg-surface px-3 py-1.5 text-xs font-medium text-danger hover:bg-surface-raised transition-colors"
+                      className="w-full text-danger"
                     >
-                      {isSubmitting ? 'Processing...' : 'Cancel Waitlist Position'}
-                    </button>
+                      Cancel Waitlist Position
+                    </Button>
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -408,25 +429,19 @@ export default function EventDetailPage({initial}:{initial:PublicEventDetail|nul
                       </p>
                     </div>
 
-                    <button
-                      type="button"
-                      disabled={isSubmitting || !canRegister}
+                    <Button
+                      className="w-full"
+                      disabled={!canRegister}
+                      isLoading={isSubmitting}
+                      loadingText="Processing…"
                       onClick={() => void handleMemberRegister()}
-                      className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50 transition-colors"
                     >
-                      {isSubmitting ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                          Processing...
-                        </>
-                      ) : !canRegister ? (
-                        'Registration closed'
-                      ) : event.is_full ? (
-                        'Join Member Waitlist'
-                      ) : (
-                        'Register as Member'
-                      )}
-                    </button>
+                      {!canRegister
+                        ? 'Registration closed'
+                        : event.is_full
+                          ? 'Join Member Waitlist'
+                          : 'Register as Member'}
+                    </Button>
                   </div>
                 )}
               </div>
@@ -501,13 +516,18 @@ export default function EventDetailPage({initial}:{initial:PublicEventDetail|nul
                     >
                       I consent to CSI GCET Student Branch processing my contact details for this
                       event in accordance with our{' '}
-                      <Link href="/privacy" className="underline text-primary">
+                      <Link href="/privacy" className="rounded-md underline text-primary">
                         Privacy Policy
                       </Link>
                       .
                     </label>
                   </div>
 
+                  {actionError && (
+                    <div className="registration-response" ref={result}>
+                      <Notice error>{actionError}</Notice>
+                    </div>
+                  )}
                   <Button
                     type="submit"
                     className="w-full"
