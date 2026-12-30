@@ -139,10 +139,18 @@
 .auth-stage[data-profile='register'] .account-art :is([data-part='name'], [data-part='detail']) {
   transform-origin: left center;
 }
-.auth-stage[data-profile='register'] #password-rules * {
+.auth-stage:is([data-profile='register'], [data-profile='reset']) #password-rules * {
   transition: none;
 }
 
 .auth-stage[data-profile='recover'] [data-part='symbol'] {
   transform-origin: 70% 30%;
+}
+
+.auth-stage[data-profile='reset'] main {
+  margin-block: max(0px, 50svh - 27rem) auto;
+}
+/* Keep space for the single-line confirmation error without shifting the checklist. */
+.auth-stage[data-profile='reset'] form > div:has(#confirmPassword):not(:has([role='alert'])) {
+  padding-block-end: 1.375rem;
 }

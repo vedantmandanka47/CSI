@@ -1,5 +1,10 @@
 import { test, expect } from './fixtures';
-for (const route of ['/login', '/register', '/forgot-password']) {
+for (const route of [
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password#token=fixture-reset',
+]) {
   test(route + ' compact and desktop widths, dark and reduced on load', async ({ page }) => {
     await page.addInitScript(() => sessionStorage.setItem('csi:intro', '1'));
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });

@@ -16,9 +16,7 @@ export type AccountArt = keyof typeof marks;
 export function AccountIllustration({ scene }: { scene: AccountArt }) {
   const art = useRef<SVGSVGElement>(null);
   useEffect(() => {
-    return (scene === 'login' || scene === 'register' || scene === 'recover') && art.current
-      ? playProfile(art.current, scene)
-      : undefined;
+    return scene !== 'verify' && art.current ? playProfile(art.current, scene) : undefined;
   }, [scene]);
   const Mark = marks[scene];
   const mail = scene === 'verify' || scene === 'recover';
@@ -84,19 +82,29 @@ export function AccountIllustration({ scene }: { scene: AccountArt }) {
             />
           </g>
         ) : scene === 'reset' ? (
-          <>
+          <g data-part="front">
             <path
-              d="M168 140V98a48 48 0 0 1 96 0v42"
+              data-part="shackle"
+              d="M168 119V98a48 48 0 0 1 96 0v21"
               stroke="var(--art-lilac)"
               strokeWidth="26"
               fill="none"
             />
-            <rect x="123" y="108" width="186" height="131" rx="30" fill="var(--art-ice)" />
-            <rect x="146" y="153" width="140" height="40" rx="20" fill="var(--paper)" />
-            {[174, 202, 230, 258].map((x) => (
-              <circle key={x} cx={x} cy="173" r="7" fill="var(--shape-4)" />
+            <g data-part="body">
+              <rect x="123" y="108" width="186" height="131" rx="30" fill="var(--art-ice)" />
+              <rect x="146" y="153" width="140" height="40" rx="20" fill="var(--paper)" />
+            </g>
+            {[174, 202, 230, 258].map((x, index) => (
+              <circle
+                data-part={`dot-${index}`}
+                key={x}
+                cx={x}
+                cy="173"
+                r="7"
+                fill="var(--shape-4)"
+              />
             ))}
-          </>
+          </g>
         ) : (
           <>
             <g data-part="back">

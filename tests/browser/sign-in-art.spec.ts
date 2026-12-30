@@ -5,7 +5,12 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('csi:intro', '1'));
 });
 
-for (const route of ['/login', '/register', '/forgot-password']) {
+for (const route of [
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password#token=fixture-reset',
+]) {
   for (const width of [768, 1440]) {
     test(
       'Profile art stays independent of the form on ' + route + ' at ' + width,
@@ -13,7 +18,9 @@ for (const route of ['/login', '/register', '/forgot-password']) {
         await page.setViewportSize({ width, height: 940 });
         await page.goto(route);
         const art = page.locator('.account-art[data-ready]');
-        const field = page.locator('#email');
+        const reset = route.startsWith('/reset-password');
+        const layers = reset ? 6 : 7;
+        const field = page.locator(reset ? '#newPassword' : '#email');
         await expect(art).toBeVisible();
         const position = await field.boundingBox();
         await field.fill('student@example.test');
@@ -27,10 +34,10 @@ for (const route of ['/login', '/register', '/forgot-password']) {
                   (a) => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity,
                 ).length,
           );
-        await expect.poll(floating).toBe(7);
+        await expect.poll(floating).toBe(layers);
         await expect
           .poll(() => art.evaluate((el) => el.getAnimations({ subtree: true }).length))
-          .toBe(7);
+          .toBe(layers);
         expect(await field.boundingBox()).toEqual(position);
         // Exercise visibility changes in headless Chromium.
         const hidden = (value: boolean) =>
@@ -41,7 +48,7 @@ for (const route of ['/login', '/register', '/forgot-password']) {
         await hidden(true);
         await expect.poll(floating).toBe(0);
         await hidden(false);
-        await expect.poll(floating).toBe(7);
+        await expect.poll(floating).toBe(layers);
         if (width === 768) {
           await page.setViewportSize({ width, height: 420 });
           await page.evaluate(() =>
@@ -49,7 +56,7 @@ for (const route of ['/login', '/register', '/forgot-password']) {
           );
           await expect.poll(floating).toBe(0);
           await art.scrollIntoViewIfNeeded();
-          await expect.poll(floating).toBe(7);
+          await expect.poll(floating).toBe(layers);
         }
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await expect
@@ -98,7 +105,7 @@ test('registration keeps a still phone header and pauses when resized back to a 
 });
 
 test('other account illustrations stay still', async ({ page }) => {
-  for (const path of ['/reset-password', '/verify-email']) {
+  for (const path of ['/verify-email']) {
     await page.goto(path);
     const art = page.locator('.account-art');
     await expect(art).toBeVisible();

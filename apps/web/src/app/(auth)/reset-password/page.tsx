@@ -1,5 +1,7 @@
 'use client';
 
+import '@/styles/profile-motion.css';
+
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useLinkToken } from '@/components/auth/use-link-token';
@@ -93,25 +95,6 @@ function ResetForm({ token }: { token: string }) {
           </p>
         </div>
 
-        {errorMsg && (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-md border-[1.5px] border-danger/40 bg-danger/10 p-3.5 text-xs font-medium text-danger leading-relaxed"
-          >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
-
-        {(!token || errorMsg) && (
-          <Link
-            href="/forgot-password"
-            className="inline-flex h-12 items-center font-semibold text-primary underline"
-          >
-            Request a new reset link
-          </Link>
-        )}
-
         {success ? (
           <div role="status" className="space-y-5">
             <div className="inline-flex h-12 w-12 items-center justify-center rounded-md bg-success/15 text-success">
@@ -125,7 +108,7 @@ function ResetForm({ token }: { token: string }) {
             </div>
             <Link
               href="/login"
-              className="inline-flex h-12 w-full items-center justify-center rounded-md bg-auth-accent px-5 text-sm font-semibold text-auth-on-accent transition-all hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+              className="md-action inline-flex h-12 w-full items-center justify-center rounded-pill bg-auth-accent px-5 text-sm font-semibold text-auth-on-accent hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
             >
               Back to sign in
             </Link>
@@ -175,6 +158,25 @@ function ResetForm({ token }: { token: string }) {
               </AuthButton>
             </form>
           )
+        )}
+
+        {errorMsg && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-md border-[1.5px] border-danger/40 bg-danger/10 p-3.5 text-xs font-medium text-danger leading-relaxed"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
+        {(!token || errorMsg) && (
+          <Link
+            href="/forgot-password"
+            className="md-action inline-flex h-12 items-center rounded-pill bg-primary-container px-5 font-semibold text-on-primary-container"
+          >
+            Request a new reset link
+          </Link>
         )}
 
         <p className="border-t border-auth-border pt-5 text-sm text-text-muted">
