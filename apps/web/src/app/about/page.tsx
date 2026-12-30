@@ -18,7 +18,7 @@ const goals = [
 
 export default function AboutPage() {
   return (
-    <div className="mx-auto chapter-intro max-w-6xl space-y-8 px-4 py-12 sm:px-6 lg:px-8">
+    <div className="public-feedback mx-auto chapter-intro max-w-6xl space-y-8 px-4 py-12 sm:px-6 lg:px-8">
       <SectionHeader as="h1" title="About CSI GCET" />
       <div className="grid gap-5 rounded-xl bg-surface p-6 md:grid-cols-2 md:gap-10 md:p-9 leading-relaxed text-text-muted">
         <p>The Computer Society of India (CSI) was founded in 1965. It brings students, researchers, educators and computing professionals together through conferences, publications and local chapters.</p>
