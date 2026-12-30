@@ -4,6 +4,7 @@ import { OperationsPage, useRecords } from '@/components/operations';
 import { Input } from '@/components/ui/field';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/feedback';
 type Item = {
   id: string;
   title: string;
@@ -14,14 +15,14 @@ type Item = {
 };
 export default function Documents() {
   return (
-    <OperationsPage title="Event documents" workspace>
+    <OperationsPage title="Event documents" memberFeedback workspace>
       <Files />
     </OperationsPage>
   );
 }
 function Files() {
   const [term, set] = useState('');
-  const { data, feedback, reload } = useRecords<Item[]>('/documents');
+  const { data, feedback, reload, error } = useRecords<Item[]>('/documents');
   useEffect(() => {
     const times =
       data?.flatMap((i) => (i.file.expiresAt ? [Date.parse(i.file.expiresAt)] : [])) ?? [];
@@ -45,12 +46,16 @@ function Files() {
           value={term}
           onChange={(e) => set(e.target.value)}
         />
-        <Button variant="secondary" onClick={reload}>
+        <Button variant="secondary" isLoading={!data && !error} onClick={reload}>
           Refresh
         </Button>
       </div>
       {feedback}
-      {rows?.length === 0 && <p>No matching files shared with you.</p>}
+      {rows && (
+        <p role="status">
+          {rows.length ? 'Files shown: ' + rows.length : 'No matching files shared with you.'}
+        </p>
+      )}
       <div className="workspace-directory grid gap-3">
         {rows?.map((i) => (
           <Card key={i.id} className="space-y-2 break-words">
@@ -67,15 +72,53 @@ function Files() {
                 deleted.
               </p>
             )}
-            <a
-              className="block rounded-lg bg-surface-raised p-3 font-semibold text-primary underline"
-              href={'/api/documents/' + i.id + '/download'}
-            >
-              Download {i.file.name}
-            </a>
+            <Download item={i} />
           </Card>
         ))}
       </div>
+    </>
+  );
+}
+
+function Download({ item }: { item: Item }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function download() {
+    if (busy) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      const response = await fetch('/api/documents/' + item.id + '/download', {
+        cache: 'no-store',
+        redirect: 'error',
+      });
+      if (!response.ok || !response.headers.get('content-disposition')?.startsWith('attachment'))
+        throw new Error();
+      const blob = await response.blob();
+      if (!blob.size) throw new Error();
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = item.file.name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <Button
+        variant="secondary"
+        className="max-w-full whitespace-normal [overflow-wrap:anywhere]"
+        isLoading={busy}
+        disabled={busy}
+        onClick={download}
+      >
+        Download {item.file.name}
+      </Button>
+      {failed && <Notice error>Download unavailable. Refresh the list or try again.</Notice>}
     </>
   );
 }

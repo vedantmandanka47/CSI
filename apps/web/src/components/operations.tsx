@@ -4,7 +4,7 @@ import { RoleCode, type PermissionCode } from '@csi/shared';
 import { useAuth } from '@/components/auth-context';
 import { apiClient, ApiError } from '@/lib/api-client';
 import { Button, ButtonLink } from '@/components/ui/button';
-import { CardSkeletons, Notice, RetryPanel,Progress,Snackbar } from '@/components/ui/feedback';
+import { CardSkeletons, Notice, RetryPanel, Progress, Snackbar } from '@/components/ui/feedback';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Dialog } from '@/components/ui/dialog';
 
@@ -14,22 +14,29 @@ export function OperationsPage({
   adminOnly,
   children,
   workspace = false,
+  memberFeedback = false,
 }: {
   title: string;
   permission?: PermissionCode;
   adminOnly?: boolean;
   children: ReactNode;
   workspace?: boolean;
+  memberFeedback?: boolean;
 }) {
   const { user, isLoading } = useAuth();
   const restricted =
     (permission && !user?.permissions.includes(permission)) ||
     (adminOnly && !user?.roles.includes(RoleCode.PRESIDENT));
   return (
-    <div className="operations-canvas mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
+    <div
+      className={
+        (memberFeedback ? 'member-feedback public-feedback ' : '') +
+        'operations-canvas mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8'
+      }
+    >
       <SectionHeader
         as="h1"
-        monoLabel={workspace ? 'Committee' : 'Administration'}
+        monoLabel={memberFeedback ? undefined : workspace ? 'Committee' : 'Administration'}
         title={title}
         actionHref={workspace && title !== 'Workspaces' ? '/workspaces' : '/dashboard'}
         actionLabel={workspace && title !== 'Workspaces' ? 'All workspaces' : 'Dashboard'}
@@ -91,7 +98,7 @@ export function useRecords<T>(path: string, delay = 0) {
   const feedback = !path ? null : result?.error ? (
     <RetryPanel message={result.error.message} onRetry={reload} />
   ) : !result ? (
-    <Progress label="Loading…"/>
+    <Progress label="Loading…" />
   ) : null;
   return { data: result?.data, error: result?.error, feedback, reload, refresh };
 }
@@ -122,7 +129,11 @@ export function useAction() {
   return {
     busy,
     run,
-    feedback: error ? <Notice error>{error}</Notice> : success ? <Snackbar>{success}</Snackbar> : null,
+    feedback: error ? (
+      <Notice error>{error}</Notice>
+    ) : success ? (
+      <Snackbar>{success}</Snackbar>
+    ) : null,
   };
 }
 
