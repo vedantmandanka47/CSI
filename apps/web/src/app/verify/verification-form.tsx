@@ -5,8 +5,9 @@ import { useAction } from '@/components/operations';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { FileText, Upload, FileCheck2, ScanLine } from 'lucide-react';
+import { FileCheck2, ScanLine } from 'lucide-react';
 import { Field, Input } from '@/components/ui/field';
+import { FilePicker } from '@/components/ui/file-picker';
 import { Card } from '@/components/ui/card';
 import { SectionHeader } from '@/components/ui/section-header';
 import { verificationCode } from '@/lib/member-records';
@@ -72,7 +73,6 @@ function Detector() {
   const { busy, run, feedback } = useAction();
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
-  const [fileName, setFileName] = useState('');
   const [result, set] = useState('');
   return (
     <Card>
@@ -92,47 +92,17 @@ function Detector() {
           });
         }}
       >
-        <Field id="pdf" label="Signed certificate PDF" required>
-          <div className="relative">
-            {ready && (
-              <input
-                id="pdf"
-                type="file"
-                name="pdf"
-                accept="application/pdf"
-                required
-                aria-describedby="pdf-description"
-                className="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 file:cursor-pointer disabled:cursor-wait"
-                onChange={(event) => {
-                  setFileName(event.currentTarget.files?.[0]?.name ?? '');
-                  set('');
-                }}
-                disabled={busy}
-              />
-            )}
-            <div
-              className={`flex flex-col items-center gap-2 rounded-lg border-2 bg-surface-low px-4 py-5 text-center transition-colors peer-enabled:peer-hover:bg-surface-raised peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus peer-active:bg-surface-strong peer-disabled:opacity-60 ${fileName ? 'border-primary' : 'border-dashed border-control'}`}
-            >
-              {fileName && (
-                <div className="flex max-w-full items-center gap-2 text-sm font-semibold">
-                  <FileText className="shrink-0 text-primary" size={20} aria-hidden />
-                  <bdi className="[overflow-wrap:anywhere]">{fileName}</bdi>
-                </div>
-              )}
-              <span
-                aria-hidden
-                className="inline-flex min-h-11 items-center gap-2 rounded-pill bg-primary-container px-5 text-sm font-semibold text-on-primary-container"
-              >
-                <Upload size={18} />
-                {fileName ? 'Change PDF' : 'Choose PDF'}
-              </span>
-              <span id="pdf-description" className="text-sm text-text-muted">
-                {fileName
-                  ? 'Select another file to replace this PDF'
-                  : 'or drop a PDF here · Up to 10 MB'}
-              </span>
-            </div>
-          </div>
+        <Field id="pdf" label="Signed certificate PDF" required hint="PDF up to 10 MB">
+          <FilePicker
+            ready={ready}
+            id="pdf"
+            name="pdf"
+            required
+            accept="application/pdf"
+            aria-describedby="pdf-hint"
+            onChange={() => set('')}
+            disabled={busy}
+          />
         </Field>
         <p className="text-sm">
           CSI checks the uploaded file without saving it. A screenshot or edited copy cannot be

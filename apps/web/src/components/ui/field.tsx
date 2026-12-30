@@ -1,3 +1,4 @@
+import { FilePicker } from './file-picker';
 import type { ComponentProps, ReactNode } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { clsx } from 'clsx';
@@ -95,6 +96,12 @@ export type InputProps = FieldProps & ComponentProps<'input'> & { endAction?: Re
 
 export function Input({ endAction, ...props }: InputProps) {
   const { wrapper, control, rest } = fieldProps(props);
+  if (rest.type === 'file')
+    return (
+      <Field {...wrapper}>
+        <FilePicker {...rest} {...control} className={props.className} />
+      </Field>
+    );
   return (
     <Field {...wrapper}>
       <div className="relative">
