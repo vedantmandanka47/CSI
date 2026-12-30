@@ -16,7 +16,7 @@ export type AccountArt = keyof typeof marks;
 export function AccountIllustration({ scene }: { scene: AccountArt }) {
   const art = useRef<SVGSVGElement>(null);
   useEffect(() => {
-    return (scene === 'login' || scene === 'register') && art.current
+    return (scene === 'login' || scene === 'register' || scene === 'recover') && art.current
       ? playProfile(art.current, scene)
       : undefined;
   }, [scene]);
@@ -57,18 +57,23 @@ export function AccountIllustration({ scene }: { scene: AccountArt }) {
       />
       <g transform="rotate(-10 219 154)">
         {mail ? (
-          <>
+          <g data-part="front">
             <path
               fill="var(--shape-3)"
               d="M107 126L199 54Q216 41 233 54L325 126V220Q325 239 306 239H126Q107 239 107 220Z"
             />
-            <rect x="134" y="77" width="164" height="137" rx="14" fill="var(--paper)" />
-            <path
-              stroke="var(--shape-3)"
-              strokeWidth="9"
-              strokeLinecap="round"
-              d="M163 107h52m-52 21h104m-104 21h80"
-            />
+            {/* The envelope pocket conceals the lower edge throughout the slide. */}
+            <svg x="130" y="56" width="172" height="177" viewBox="130 56 172 177" overflow="hidden">
+              <g data-part="letter">
+                <rect x="134" y="77" width="164" height="137" rx="14" fill="var(--paper)" />
+                <path
+                  stroke="var(--shape-3)"
+                  strokeWidth="9"
+                  strokeLinecap="round"
+                  d="M163 107h52m-52 21h104m-104 21h80"
+                />
+              </g>
+            </svg>
             <path
               fill="var(--art-lilac)"
               d="M107 126l109 65 109-65v94q0 19-19 19H126q-19 0-19-19Z"
@@ -77,7 +82,7 @@ export function AccountIllustration({ scene }: { scene: AccountArt }) {
               fill="var(--art-ice)"
               d="M110 231l92-65q14-10 28 0l92 65q-5 8-16 8H126q-11 0-16-8Z"
             />
-          </>
+          </g>
         ) : scene === 'reset' ? (
           <>
             <path

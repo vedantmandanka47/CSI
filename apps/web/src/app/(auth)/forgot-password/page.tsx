@@ -1,5 +1,7 @@
 'use client';
 
+import '@/styles/profile-motion.css';
+
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
@@ -51,16 +53,6 @@ export default function ForgotPasswordPage() {
           </p>
         </div>
 
-        {errorMsg && (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-md border-[1.5px] border-danger/40 bg-danger/10 p-3.5 text-xs font-medium text-danger leading-relaxed"
-          >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
-
         {submitted ? (
           <div role="status" className="space-y-5">
             <div className="inline-flex h-12 w-12 items-center justify-center rounded-md bg-success/15 text-success">
@@ -82,7 +74,7 @@ export default function ForgotPasswordPage() {
             <div className="pt-1">
               <Link
                 href="/login"
-                className="inline-flex h-12 w-full items-center justify-center rounded-md border-[1.5px] border-auth-border bg-surface px-5 text-sm font-semibold text-text hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="md-action inline-flex h-12 w-full items-center justify-center rounded-pill border-[1.5px] border-auth-border bg-surface px-5 text-sm font-semibold text-text hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 Back to sign in
               </Link>
@@ -114,6 +106,16 @@ export default function ForgotPasswordPage() {
               Send reset link
             </AuthButton>
           </form>
+        )}
+
+        {errorMsg && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-md border-[1.5px] border-danger/40 bg-danger/10 p-3.5 text-xs font-medium text-danger leading-relaxed"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{errorMsg}</span>
+          </div>
         )}
 
         <p className="border-t border-auth-border pt-5 text-sm text-text-muted">

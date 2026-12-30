@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('csi:intro', '1'));
 });
 
-for (const route of ['/login', '/register']) {
+for (const route of ['/login', '/register', '/forgot-password']) {
   for (const width of [768, 1440]) {
     test(
       'Profile art stays independent of the form on ' + route + ' at ' + width,
@@ -98,7 +98,7 @@ test('registration keeps a still phone header and pauses when resized back to a 
 });
 
 test('other account illustrations stay still', async ({ page }) => {
-  for (const path of ['/forgot-password', '/reset-password', '/verify-email']) {
+  for (const path of ['/reset-password', '/verify-email']) {
     await page.goto(path);
     const art = page.locator('.account-art');
     await expect(art).toBeVisible();

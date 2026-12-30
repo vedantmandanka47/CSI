@@ -22,7 +22,7 @@ export function AuthLayout({
   panelDetail,
   children,
 }: AuthLayoutProps) {
-  const profile = scene === 'login' || scene === 'register';
+  const profile = scene === 'login' || scene === 'register' || scene === 'recover';
   return (
     <div
       data-profile={profile ? scene : undefined}

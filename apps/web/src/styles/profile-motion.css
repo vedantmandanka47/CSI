@@ -1,4 +1,4 @@
-/* Sign in and Create account. Start in instant mode so Tab from the browser never triggers motion. */
+/* Animated account screens. Start in instant mode so Tab from the browser never triggers motion. */
 .auth-stage[data-profile] {
   --profile-ease: cubic-bezier(0.23, 1, 0.32, 1);
   --profile-feedback: 150ms var(--profile-ease);
@@ -67,7 +67,7 @@
 }
 
 /* Anchor the form independently of the drive link, error messages and artwork. */
-.auth-stage[data-profile='login'] main {
+.auth-stage:is([data-profile='login'], [data-profile='recover']) main {
   margin-block: max(0px, 50svh - 21rem) auto;
 }
 .auth-stage[data-profile] .account-art [data-part] {
@@ -87,7 +87,7 @@
     grid-template-rows: auto 1fr;
     grid-template-columns: minmax(0, 1fr);
   }
-  .auth-stage[data-profile='login'] main {
+  .auth-stage:is([data-profile='login'], [data-profile='recover']) main {
     margin-block-start: max(0px, 50svh - 23rem);
   }
   .auth-stage[data-profile] header a:last-child {
@@ -141,4 +141,8 @@
 }
 .auth-stage[data-profile='register'] #password-rules * {
   transition: none;
+}
+
+.auth-stage[data-profile='recover'] [data-part='symbol'] {
+  transform-origin: 70% 30%;
 }

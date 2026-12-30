@@ -1,5 +1,5 @@
 // All positions are relative to the finished SVG. Cancellation restores the original artwork.
-export function playProfile(svg: SVGSVGElement, scene: 'login' | 'register') {
+export function playProfile(svg: SVGSVGElement, scene: 'login' | 'register' | 'recover') {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const controller = new AbortController();
   const { signal } = controller;
@@ -24,7 +24,28 @@ export function playProfile(svg: SVGSVGElement, scene: 'login' | 'register') {
       );
     };
 
-    if (scene === 'register') {
+    if (scene === 'recover') {
+      enter('sky', 0, 380, 'scale(.84)', 'scale(1.02)');
+      enter('orbit', 60, 490, 'rotate(-10deg)', 'rotate(1deg)');
+      enter(
+        'front',
+        80,
+        470,
+        'translateY(54px) rotate(5deg) scale(.91)',
+        'translateY(-4px) rotate(-1deg)',
+      );
+      enter('letter', 375, 460, 'translateY(112px)', 'translateY(-5px)');
+      enter('star', 470, 330, 'scale(.3) rotate(-16deg)', 'scale(1.08)');
+      enter('sun', 600, 350, 'scale(.25) rotate(20deg)', 'scale(1.08)');
+      enter(
+        'badge',
+        720,
+        400,
+        'translate(44px,-32px) rotate(-38deg) scale(.6)',
+        'translate(-3px,2px) rotate(4deg) scale(1.03)',
+      );
+      enter('symbol', 825, 375, 'rotate(-70deg) scale(.83)', 'rotate(7deg)');
+    } else if (scene === 'register') {
       // Assemble a blank profile, then stamp it with the plus badge.
       enter('sky', 0, 380, 'scale(.8)', 'scale(1.02)');
       enter('orbit', 50, 420, 'rotate(9deg)', 'rotate(-1deg)');
@@ -101,7 +122,10 @@ export function playProfile(svg: SVGSVGElement, scene: 'login' | 'register') {
     }
     float('sky', 3, 6000);
     float('orbit', -3, 5600);
-    float('back', 4, 5100, 1);
+    if (scene === 'recover') {
+      // The letter moves with the pocket and never clears its front flap.
+      float('letter', 3, 4700);
+    } else float('back', 4, 5100, 1);
     float('front', -3, 5400, -0.6);
     float('badge', -5, 4300, 2);
     float('star', 3, 4600);
