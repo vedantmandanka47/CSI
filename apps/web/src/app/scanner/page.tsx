@@ -25,13 +25,13 @@ import {
 import { memberDate } from '@/lib/member-records';
 
 type Session = { id: string; name: string; starts_at: string; event_title: string };
-type Feedback = { error?: boolean; message: string };
+type Feedback = { queued?: boolean; error?: boolean; message: string };
 
 export default function ScannerPage() {
   const { user, isLoading } = useAuth();
   return (
-    <div className="chapter-intro mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-7">
-      <SectionHeader as="h1" title="Attendance scanner" monoLabel="Volunteer station" />
+    <div className="member-feedback public-feedback mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-7">
+      <SectionHeader as="h1" title="Attendance scanner" />
       {isLoading ? (
         <p role="status">Checking permissions…</p>
       ) : !user ? (
@@ -84,6 +84,7 @@ function Station({ operator, manage }: { operator: string; manage: boolean }) {
     }
   }, [operator]);
   const sync = useCallback(async () => {
+    setSyncInfo(undefined);
     setSyncing(true);
     try {
       const result = await syncPendingOperations(operator);
@@ -104,6 +105,7 @@ function Station({ operator, manage }: { operator: string; manage: boolean }) {
   }, [operator, refreshQueue]);
   useEffect(() => {
     function reconnect() {
+      setFeedback((prev) => (prev?.queued ? undefined : prev));
       setOnline(true);
       void sync();
       setRefresh((n) => n + 1);
@@ -215,11 +217,13 @@ function Station({ operator, manage }: { operator: string; manage: boolean }) {
         return;
       }
       try {
+        setSyncInfo(undefined);
         const added = await enqueueOfflineOperation(operator, op);
         setFeedback({
           message: added
             ? 'Saved on this device. Attendance is pending server verification.'
             : 'This check-in is already queued.',
+          queued: true,
           error: !added,
         });
         await refreshQueue();
@@ -239,9 +243,9 @@ function Station({ operator, manage }: { operator: string; manage: boolean }) {
             {online ? 'Online' : 'Offline'} · {pending} pending
           </p>
           {manage && (
-            <a href="/admin/attendance" className="font-semibold text-primary underline">
+            <ButtonLink href="/admin/attendance" size="sm" variant="secondary">
               Manage sessions
-            </a>
+            </ButtonLink>
           )}
         </div>
         {!online && (
@@ -382,13 +386,24 @@ function Station({ operator, manage }: { operator: string; manage: boolean }) {
                   className="w-full"
                   variant={qr ? 'secondary' : 'primary'}
                   isLoading={busy}
-                  disabled={manual && !online}
+                  disabled={busy || (manual && !online)}
                 >
                   Check in
                 </Button>
               </form>
             )}
-            {feedback && <Notice error={feedback.error}>{feedback.message}</Notice>}
+            {busy && <p role="status">Checking attendance…</p>}
+            {feedback && (
+              <div className="scan-result">
+                {feedback.queued && !feedback.error ? (
+                  <p className="rounded-xl bg-surface-raised p-4" role="status">
+                    {feedback.message}
+                  </p>
+                ) : (
+                  <Notice error={feedback.error}>{feedback.message}</Notice>
+                )}
+              </div>
+            )}
           </Card>
         )}
       </div>
@@ -397,10 +412,11 @@ function Station({ operator, manage }: { operator: string; manage: boolean }) {
         {storageError && (
           <Notice error>Device storage unavailable. Offline check-in cannot be saved.</Notice>
         )}
+        {syncing && <p role="status">Syncing attendance…</p>}
         {syncInfo && <Notice error={syncInfo.error}>{syncInfo.message}</Notice>}
         <div className="flex flex-wrap gap-2">
           <Button
-            disabled={!pending || !online || busy}
+            disabled={syncing || !pending || !online || busy}
             isLoading={syncing}
             onClick={() => void sync()}
           >
@@ -422,7 +438,9 @@ function Station({ operator, manage }: { operator: string; manage: boolean }) {
         </div>
         {!!queue.length && (
           <details>
-            <summary className="cursor-pointer">Review {queue.length} records</summary>
+            <summary className="cursor-pointer rounded-xl bg-surface-raised p-3">
+              Review {queue.length} records
+            </summary>
             <ul className="divide-y divide-border">
               {queue.map((item) => (
                 <li key={item.client_uuid} className="space-y-1 py-3 text-sm break-words">

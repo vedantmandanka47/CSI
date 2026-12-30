@@ -62,3 +62,8 @@
     }
   }
 }
+
+[data-input] .member-feedback .scan-station :is([role='alert'], [role='status'], video) {
+  transition: none;
+  animation: none;
+}
