@@ -951,3 +951,18 @@ model AssetRemoval {
  path String @id
  @@map("asset_removals")
 }
+
+model PublicTeam {
+  id Int @id
+  revision Int
+  cards Json
+
+  @@map("public_team")
+}
+
+model TeamPhoto {
+  id String @id @db.Uuid
+  data Bytes
+
+  @@map("team_photo")
+}

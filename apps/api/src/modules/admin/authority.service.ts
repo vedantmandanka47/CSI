@@ -28,7 +28,7 @@ const current = (now: Date) => ({
 const latest = (tx: Tx) => tx.accessRevision.findFirst({ orderBy: { version: 'desc' } });
 const policyOf = (value: unknown) => accessPolicySchema.parse(value ?? defaultAccess);
 
-async function lock(tx: Tx, actor: string, emergency = false) {
+export async function lock(tx: Tx, actor: string, emergency = false) {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(74281903)`;
   const role = await tx.roleAssignment.findFirst({
     where: {

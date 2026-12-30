@@ -23,11 +23,13 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
 
   // Keep streamed route content isolated from hydration of the shared chrome.
   // Resolve event visibility before flushing the shell so notFound() can set HTTP 404.
-  const content = pathname.startsWith('/events/') ? (
-    children
-  ) : (
-    <React.Suspense fallback={null}>{children}</React.Suspense>
-  );
+  // Team cards must be readable without the script that reveals streamed Suspense content.
+  const content =
+    pathname === '/team' || pathname.startsWith('/events/') ? (
+      children
+    ) : (
+      <React.Suspense fallback={null}>{children}</React.Suspense>
+    );
 
   const skipLink = (
     <a
