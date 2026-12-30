@@ -58,6 +58,7 @@ test('sign in retains its pill through a pointer press, loading and retry', asyn
   await page.fill('#email', 'unknown@example.test');
   await page.fill('#password', password);
   const submit = page.locator('button[type="submit"]');
+  const position = await submit.boundingBox();
   const pill = () => expect(submit).toHaveCSS('border-radius', '9999px');
   await submit.focus();
   await pill();
@@ -75,6 +76,7 @@ test('sign in retains its pill through a pointer press, loading and retry', asyn
     release();
   }
   await expect(page.getByText('Invalid credentials')).toBeVisible();
+  await expect.poll(() => submit.boundingBox()).toEqual(position);
   await pill();
 });
 

@@ -129,17 +129,6 @@ function LoginForm() {
           </p>
         </div>
 
-        {errorMsg && (
-          <Notice error>
-            {errorMsg}
-            {pendingVerification && (
-              <Link href="/verify-email" className="block font-semibold underline">
-                Request another verification link
-              </Link>
-            )}
-          </Notice>
-        )}
-
         <form onSubmit={handleSubmit} className="space-y-5">
           {step === 'password' ? (
             <>
@@ -247,6 +236,17 @@ function LoginForm() {
             </AuthButton>
           </div>
         </form>
+
+        {errorMsg && (
+          <Notice error>
+            {errorMsg}
+            {pendingVerification && (
+              <Link href="/verify-email" className="block font-semibold underline">
+                Request another verification link
+              </Link>
+            )}
+          </Notice>
+        )}
 
         {driveOpen&&(<p className="border-t border-auth-border pt-5 text-sm text-text-muted">
           New to the branch?{' '}

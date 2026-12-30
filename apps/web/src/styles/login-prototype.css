@@ -40,7 +40,9 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .auth-stage[data-login]:not([data-input='keyboard']) :is(button, a) {
-    transition: background-color var(--login-feedback), color var(--login-feedback),
+    transition:
+      background-color var(--login-feedback),
+      color var(--login-feedback),
       scale 120ms var(--login-ease);
   }
   .auth-stage[data-login][data-input='pointer'] button.md-action:active {
@@ -50,13 +52,83 @@
     scale: 0.97;
   }
   .auth-stage[data-login][data-input='pointer'] :is(input, label) {
-    transition: border-color var(--login-feedback), color var(--login-feedback);
+    transition:
+      border-color var(--login-feedback),
+      color var(--login-feedback);
   }
   /* Only newly mounted feedback fades. Changing input modality cannot replay it. */
-  .auth-stage[data-login][data-input='pointer'] :is([role='alert'], button[aria-controls] svg, .md-action > span) {
+  .auth-stage[data-login][data-input='pointer']
+    :is([role='alert'], button[aria-controls] svg, .md-action > span) {
     transition: opacity var(--login-feedback);
     @starting-style {
       opacity: 0;
     }
+  }
+}
+
+/* Anchor the form independently of the drive link, error messages and artwork. */
+.auth-stage[data-login] main {
+  margin-block: max(0px, 50svh - 21rem) auto;
+}
+.auth-stage[data-login] .account-art [data-part] {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .auth-stage[data-login] .account-art:not([data-ready]) {
+    opacity: 0;
+  }
+}
+
+/* Phones keep the shared logo and Back to home header. */
+@media (width < 1024px) {
+  .auth-stage[data-login] {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .auth-stage[data-login] main {
+    margin-block-start: max(0px, 50svh - 23rem);
+  }
+  .auth-stage[data-login] header a:last-child {
+    min-height: 44px;
+  }
+}
+@media (768px <= width < 1024px) {
+  .auth-stage[data-login] {
+    --art-width: 9rem;
+  }
+  .auth-stage[data-login] :is(header, aside) {
+    grid-area: 1 / 1;
+  }
+  .auth-stage[data-login] header {
+    display: grid;
+    grid-template-columns: 1fr var(--art-width) 1fr;
+    padding: 0.5rem clamp(0.5rem, 3vw, 1.25rem);
+  }
+  .auth-stage[data-login] header a:last-child {
+    grid-column: 3;
+    justify-self: end;
+  }
+  .auth-stage[data-login] aside {
+    display: block;
+    width: var(--art-width);
+    justify-self: center;
+    padding: 0.375rem 0;
+    background: transparent;
+    pointer-events: none;
+    border-radius: 0;
+  }
+  .auth-stage[data-login] aside > div {
+    display: none;
+  }
+}
+@media (width < 420px) {
+  .auth-stage[data-login] header a:first-child {
+    gap: 0.25rem;
+    font-size: 0.75rem;
+  }
+  .auth-stage[data-login] header a:first-child span:first-child {
+    flex-shrink: 0;
   }
 }
