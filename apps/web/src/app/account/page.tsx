@@ -2,9 +2,9 @@
 import { useEffect, useState } from 'react';
 import { Preferences } from '@/components/personal-home';
 import { PermissionCode } from '@csi/shared';
-import Link from 'next/link';
+import { Notice, Progress } from '@/components/ui/feedback';
 import { useAuth } from '@/components/auth-context';
-import { Button } from '@/components/ui/button';
+import { Button, ButtonLink } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { Card } from '@/components/ui/card';
 import { apiClient, ApiError } from '@/lib/api-client';
@@ -23,10 +23,10 @@ const load = () => apiClient.get<Account>('/auth/account', { cache: 'no-store' }
 export default function AccountPage() {
   const { user, isLoading } = useAuth();
   return (
-    <div className="mx-auto max-w-6xl space-y-5 px-4 py-8 sm:px-7">
-      <Link href="/dashboard" className="text-sm font-semibold text-primary underline">
+    <div className="public-feedback member-feedback mx-auto max-w-6xl space-y-5 px-4 py-8 sm:px-7">
+      <ButtonLink href="/dashboard" variant="secondary" size="sm">
         Dashboard
-      </Link>
+      </ButtonLink>
       <h1 className="font-display text-3xl font-bold">Account security</h1>
       {isLoading ? (
         'Checking session…'
@@ -36,9 +36,9 @@ export default function AccountPage() {
           <Settings />
         </div>
       ) : (
-        <Link href="/login" className="underline">
+        <ButtonLink href="/login" variant="secondary" size="sm">
           Sign in to manage your account
-        </Link>
+        </ButtonLink>
       )}
     </div>
   );
@@ -49,7 +49,14 @@ function Settings() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [pending, setPending] = useState(false);
+  const [action, setAction] = useState('');
   const [busy, setBusy] = useState(false);
+  const sessionAction = action.startsWith('/auth/sessions/');
+  const feedback = error ? (
+    <Notice error>{error}</Notice>
+  ) : message ? (
+    <Notice>{message}</Notice>
+  ) : null;
   useEffect(() => {
     let active = true;
     load()
@@ -65,6 +72,7 @@ function Settings() {
   }, []);
   async function submit(path: string, body: unknown) {
     if (busy) return;
+    setAction(path);
     setBusy(true);
     setError('');
     setMessage('');
@@ -73,7 +81,12 @@ function Settings() {
       if (path === '/auth/backup') setPending(true);
       else {
         if (path === '/auth/backup/verify') setPending(false);
-        setAccount(await load());
+        try {
+          setAccount(await load());
+        } catch {
+          setError(res.message + ' Refresh the page to see the updated account.');
+          return;
+        }
       }
       setMessage(res.message);
     } catch (e) {
@@ -84,9 +97,7 @@ function Settings() {
   }
   return (
     <>
-      {error && <p role="alert">{error}</p>}
-      <p role="status">{message}</p>
-      {!account && !error && <p>Loading account…</p>}
+      {!account && (feedback ?? <Progress label="Loading account…" />)}
       {account && (
         <>
           <Card className="space-y-4">
@@ -135,7 +146,13 @@ function Settings() {
                   />
                 </>
               )}
-              <Button type="submit" disabled={busy}>
+              {!sessionAction && feedback}
+              <Button
+                type="submit"
+                disabled={busy}
+                isLoading={busy && !sessionAction}
+                loadingText={pending ? 'Verifying…' : 'Sending…'}
+              >
                 {pending ? 'Verify address' : 'Send verification code'}
               </Button>
               {pending && (
@@ -156,6 +173,7 @@ function Settings() {
           <Card className="space-y-4">
             <h2 className="text-xl font-semibold">Active sessions</h2>
             <p className="text-sm">Use Sign out to end your current session.</p>
+            {sessionAction && !account.sessions.some((s) => action.includes(s.id)) && feedback}
             <ul className="divide-y divide-control">
               {account.sessions.map((s) => (
                 <li key={s.id} className="space-y-2 py-4">
@@ -165,13 +183,18 @@ function Settings() {
                   </p>
                   <p className="text-sm">Signed in {new Date(s.createdAt).toLocaleString()}</p>
                   {!s.current && (
-                    <Button
-                      variant="secondary"
-                      disabled={busy}
-                      onClick={() => void submit('/auth/sessions/' + s.id + '/revoke', {})}
-                    >
-                      End session
-                    </Button>
+                    <>
+                      {action.includes(s.id) && feedback}
+                      <Button
+                        isLoading={busy && action.includes(s.id)}
+                        loadingText="Ending session…"
+                        variant="secondary"
+                        disabled={busy}
+                        onClick={() => void submit('/auth/sessions/' + s.id + '/revoke', {})}
+                      >
+                        End session
+                      </Button>
+                    </>
                   )}
                 </li>
               ))}

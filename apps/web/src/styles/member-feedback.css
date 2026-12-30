@@ -1,0 +1,64 @@
+.member-feedback :is(.md-snackbar, .md-dialog) {
+  animation: none;
+}
+.member-feedback :is(a, summary) {
+  -webkit-tap-highlight-color: transparent;
+  border-radius: var(--radius-md);
+}
+.member-feedback a.group {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding-inline: 16px;
+  border-radius: var(--radius-pill);
+  text-decoration: none;
+}
+.member-feedback a.group svg {
+  transition: none;
+  transform: none;
+}
+.member-feedback input[role='switch'] {
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: none;
+}
+.member-feedback input[role='switch']::before {
+  transition: none;
+}
+.member-feedback .md-card {
+  min-width: 0;
+}
+.member-feedback [role='alert'],
+.member-feedback [role='status'] {
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) and (pointer: fine) {
+  .member-feedback a.group:hover {
+    background-color: var(--color-surface-strong);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-input='pointer'] .member-feedback :is(input[role='switch'], a.group) {
+    transition:
+      background-color 150ms var(--public-ease),
+      transform 120ms var(--public-ease);
+  }
+  [data-input='pointer'] .member-feedback a.group:active {
+    transform: scale(0.97);
+  }
+  [data-input='pointer'] .member-feedback input[role='switch']::before {
+    transition: transform 180ms var(--public-ease);
+  }
+  [data-input='pointer']
+    .member-feedback
+    :is([role='alert'], .md-snackbar, .security-panels [role='status']) {
+    transition: opacity 180ms var(--public-ease);
+  }
+  @starting-style {
+    [data-input='pointer']
+      .member-feedback
+      :is([role='alert'], .md-snackbar, .security-panels [role='status']) {
+      opacity: 0.45;
+    }
+  }
+}

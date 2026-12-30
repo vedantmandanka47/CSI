@@ -1,6 +1,7 @@
 @import './tokens.css';
 @import './components.css';
 @import './public-feedback.css';
+@import './member-feedback.css';
 
 @tailwind base;
 @tailwind components;
