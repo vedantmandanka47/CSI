@@ -10,6 +10,7 @@ import { SiteChrome } from '@/components/site-chrome';
 import '@/styles/globals.css';
 import '@/styles/navigation.css';
 import '@/styles/pages.css';
+import '@/styles/home-prototype.css';
 
 // Next must render the scripts with this request's CSP nonce.
 export const dynamic = 'force-dynamic';

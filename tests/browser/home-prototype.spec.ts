@@ -76,9 +76,9 @@ for (const mode of ['reduce', 'no-preference'] as const) {
     await expect(menu).toBeVisible();
     await expect(menu).toHaveCSS(
       'transition-property',
-      mode === 'reduce' ? 'none' : 'opacity, transform, display',
+      mode === 'reduce' ? 'none' : 'transform, opacity, display, overlay',
     );
-    await more.click();
+    await page.mouse.click(8, 300);
     await expect(menu).toBeHidden();
     await summary.click();
     await expect(summary.locator('[aria-hidden]')).toHaveCSS(

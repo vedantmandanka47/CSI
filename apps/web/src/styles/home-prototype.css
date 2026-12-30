@@ -124,34 +124,8 @@
   opacity: 1;
 }
 
-/* Retain the actual popover across close so reversing direction is continuous. */
-.md-shell[data-home] .md-popover {
-  animation: none;
-  transform-origin: bottom right;
-  transition:
-    opacity var(--home-toggle),
-    transform var(--home-toggle),
-    display var(--home-toggle) allow-discrete;
-}
-.md-shell[data-home] .md-popover[hidden] {
-  display: none;
-  opacity: 0;
-  transform: scale(0.96);
-  pointer-events: none;
-}
-@starting-style {
-  .md-shell[data-home] .md-popover:not([hidden]) {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-}
-@media (min-width: 600px) {
-  .md-shell[data-home] .md-popover {
-    transform-origin: bottom left;
-  }
-}
 .md-shell[data-home][data-input='keyboard']
-  :is(a, button, summary, .md-indicator, .md-popover, summary span),
+  :is(a, button, summary, .md-indicator, summary span),
 .md-shell[data-home][data-input='keyboard'] details::details-content {
   transition: none !important;
 }
@@ -159,7 +133,7 @@
   transform: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .md-shell[data-home] :is(a, button, summary, .md-indicator, .md-popover, summary span),
+  .md-shell[data-home] :is(a, button, summary, .md-indicator, summary span),
   .md-shell[data-home] details::details-content {
     transition: none !important;
   }

@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { Brand, CompactNav, DestinationLink, ThemeSwitch } from './adaptive-nav';
+import '@/styles/dashboard-motion.css';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { Brand, MobileNavigation, DestinationLink, ThemeSwitch } from './adaptive-nav';
 import { usePathname } from 'next/navigation';
 import {
   Activity,
@@ -16,7 +17,6 @@ import {
   IdCard,
   LayoutDashboard,
   LogOut,
-  Menu,
   PanelsTopLeft,
   Receipt,
   ScanLine,
@@ -24,7 +24,6 @@ import {
   UserRound,
   Users,
   Wallet,
-  X,
   ArrowRightLeft,
   type LucideIcon,
 } from 'lucide-react';
@@ -86,36 +85,83 @@ function sections(user: CurrentUser): [string, Item[]][] {
   ];
 }
 
+// Animate the selected background only. Icons, labels and focus stay on the actual link.
+function useDashboardIndicator(pathname: string) {
+  const previous = useRef(pathname);
+  useLayoutEffect(() => {
+    const from = previous.current;
+    previous.current = pathname;
+    if (from === pathname || (from !== '/dashboard' && pathname !== '/dashboard')) return;
+    const shell = document.querySelector<HTMLElement>('[data-member-nav]');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    if (
+      !shell ||
+      shell.dataset.input !== 'pointer' ||
+      reduced.matches ||
+      !Element.prototype.animate ||
+      !('pseudoElement' in KeyframeEffect.prototype)
+    )
+      return;
+    const animations: Animation[] = [];
+    for (const nav of shell.querySelectorAll('.md-drawer nav, .md-compact')) {
+      if (!nav.getClientRects().length) continue;
+      const origin = Array.from(nav.querySelectorAll('a')).find((link) => link.pathname === from);
+      const target = nav.querySelector('a[aria-current="page"]');
+      if (!origin || !target) continue;
+      const start = (origin.querySelector('.md-indicator') ?? origin).getBoundingClientRect();
+      const pill = target.querySelector('.md-indicator') ?? target;
+      const end = pill.getBoundingClientRect();
+      const bounds = nav.getBoundingClientRect();
+      if (
+        Math.min(start.top, end.top) < bounds.top - 1 ||
+        Math.max(start.bottom, end.bottom) > bounds.bottom + 1
+      )
+        continue;
+      pill.setAttribute('data-moving', '');
+      const animation = pill.animate(
+        [
+          {
+            transform:
+              'translate(' + (start.left - end.left) + 'px,' + (start.top - end.top) + 'px)',
+          },
+          { transform: 'translate(0,0)' },
+        ],
+        { duration: 180, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', pseudoElement: '::before' },
+      );
+      const reset = () => pill.removeAttribute('data-moving');
+      animation.onfinish = reset;
+      animations.push(animation);
+    }
+    const stop = () => {
+      animations.forEach((animation) => animation.cancel());
+      shell.querySelectorAll('[data-moving]').forEach((el) => el.removeAttribute('data-moving'));
+    };
+    reduced.addEventListener('change', stop);
+    shell.addEventListener('keydown', stop);
+    shell.addEventListener('pointerdown', stop);
+    return () => {
+      stop();
+      reduced.removeEventListener('change', stop);
+      shell.removeEventListener('keydown', stop);
+      shell.removeEventListener('pointerdown', stop);
+    };
+  }, [pathname]);
+}
+
 export function MemberSidebar({ user }: { user: CurrentUser }) {
   const { logout } = useAuth();
   const pathname = usePathname();
-  const drawer = useRef<HTMLDialogElement>(null);
-  const close = () => drawer.current?.close();
+  useDashboardIndicator(pathname);
   useEffect(() => {
-    close();
     document.querySelector('aside nav [aria-current="page"]')?.scrollIntoView({ block: 'nearest' });
-    const desktop = window.matchMedia('(min-width: 1200px)');
-    desktop.addEventListener('change', close);
-    return () => desktop.removeEventListener('change', close);
   }, [pathname]);
 
-  const brand = <Brand close={close} />;
   const quick = sections(user)
     .flatMap(([, items]) => items)
     .filter((item) => item[3] !== false)
     .slice(0, 4);
   const panel = (
-    <div className="flex h-full w-full flex-col bg-surface-low text-text">
-      <div className="flex min-h-20 items-center justify-between px-4">
-        {brand}
-        <button
-          className="grid size-11 place-items-center min-[1200px]:hidden"
-          aria-label="Close navigation"
-          onClick={close}
-        >
-          <X size={20} />
-        </button>
-      </div>
+    <>
       <nav
         aria-label="Member navigation"
         className="member-scroll min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-5"
@@ -129,7 +175,7 @@ export function MemberSidebar({ user }: { user: CurrentUser }) {
                 {title}
               </p>
               {links.map((item) => (
-                <DestinationLink key={item[0]} item={item} close={close} />
+                <DestinationLink key={item[0]} item={item} />
               ))}
             </div>
           );
@@ -158,49 +204,27 @@ export function MemberSidebar({ user }: { user: CurrentUser }) {
           title="Sign Out"
           className="grid size-11 shrink-0 place-items-center rounded-md hover:bg-surface-raised"
           onClick={() => {
-            close();
             void logout();
           }}
         >
           <LogOut size={19} />
         </button>
       </div>
-    </div>
+    </>
   );
   return (
     <>
-      <aside className="md-drawer">{panel}</aside>
-      <header className="md-top">{brand}</header>
-      <CompactNav items={quick}>
-        <button
-          aria-label="Toggle navigation menu"
-          aria-haspopup="dialog"
-          aria-controls="member-drawer"
-          onClick={() => {
-            drawer.current?.showModal();
-            drawer.current
-              ?.querySelector('[aria-current="page"]')
-              ?.scrollIntoView({ block: 'nearest' });
-          }}
-          className="md-compact-item"
-        >
-          <span className="md-indicator md-destination">
-            <Menu size={22} aria-hidden />
-          </span>
-          More
-        </button>
-      </CompactNav>
-      <dialog
-        ref={drawer}
-        id="member-drawer"
-        aria-label="Navigation"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) close();
-        }}
-        className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-72 max-w-[90vw] md-dialog rounded-r-xl bg-surface p-0 backdrop:bg-scrim/50 min-[1200px]:hidden"
-      >
+      <aside className="md-drawer">
+        <div className="flex h-full w-full flex-col bg-surface-low text-text">
+          <div className="flex min-h-20 items-center justify-between px-4">
+            <Brand />
+          </div>
+          {panel}
+        </div>
+      </aside>
+      <MobileNavigation id="member-drawer" items={quick}>
         {panel}
-      </dialog>
+      </MobileNavigation>
     </>
   );
 }

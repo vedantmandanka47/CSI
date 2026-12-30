@@ -1,10 +1,14 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
-import { usePathname } from 'next/navigation';
-import { House, Users, CalendarDays, Info, Menu } from 'lucide-react';
+import { House, Users, CalendarDays, Info } from 'lucide-react';
 import { useAuth } from './auth-context';
 import { useDriveOpen } from './landing/drive-status';
-import { Brand, ThemeSwitch, CompactNav, DestinationLink, type Destination } from './adaptive-nav';
+import {
+  Brand,
+  ThemeSwitch,
+  MobileNavigation,
+  DestinationLink,
+  type Destination,
+} from './adaptive-nav';
 import { ButtonLink } from './ui/button';
 
 const links: Destination[] = [
@@ -16,16 +20,6 @@ const links: Destination[] = [
 export function Navbar() {
   const { user, isLoading } = useAuth();
   const open = useDriveOpen();
-  const [menu, setMenu] = useState(false);
-  const toggle = useRef<HTMLButtonElement>(null);
-  const pathname = usePathname();
-  useEffect(() => {
-    const desktop = matchMedia('(min-width:1200px)');
-    const close = () => setMenu(false);
-    close();
-    desktop.addEventListener('change', close);
-    return () => desktop.removeEventListener('change', close);
-  }, [pathname]);
   const actions = isLoading ? (
     <span className="h-10 rounded-pill bg-surface-raised" />
   ) : user ? (
@@ -55,55 +49,29 @@ export function Navbar() {
           <ThemeSwitch />
         </div>
       </aside>
-      <header className="md-top">
-        <Brand />
-        {!isLoading && (
-          <ButtonLink size="sm" variant="tonal" href={user ? '/dashboard' : '/login'}>
-            {user ? 'Dashboard' : 'Sign in'}
-          </ButtonLink>
-        )}
-      </header>
-      <div
-        onBlur={(e) => {
-          if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setMenu(false);
-        }}
-        onKeyDown={(e) => {
-          if (menu && e.key === 'Escape') {
-            setMenu(false);
-            toggle.current?.focus();
-          }
-        }}
+      <MobileNavigation
+        id="compact-navigation"
+        items={links}
+        action={
+          !isLoading && (
+            <ButtonLink size="sm" variant="tonal" href={user ? '/dashboard' : '/login'}>
+              {user ? 'Dashboard' : 'Sign in'}
+            </ButtonLink>
+          )
+        }
       >
-        <CompactNav items={links}>
-          <button
-            ref={toggle}
-            className="md-compact-item"
-            aria-label="Toggle navigation menu"
-            aria-expanded={menu}
-            aria-controls={menu ? 'compact-navigation' : undefined}
-            onClick={() => setMenu(!menu)}
-          >
-            <span className="md-indicator md-destination">
-              <Menu size={22} aria-hidden />
-            </span>
-            More
-          </button>
-        </CompactNav>
-        {(menu || pathname === '/') && (
-          <div
-            id="compact-navigation"
-            hidden={!menu}
-            inert={!menu}
-            className="md-menu md-popover"
-            onClick={(e) => {
-              if ((e.target as HTMLElement).closest('a')) setMenu(false);
-            }}
-          >
-            {actions}
-            <ThemeSwitch />
-          </div>
-        )}
-      </div>
+        <div className="member-scroll flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-4 py-4">
+          <nav aria-label="Primary navigation" className="space-y-1">
+            {links.map((item) => (
+              <DestinationLink key={item[0]} item={item} />
+            ))}
+          </nav>
+          <div className="grid gap-3 border-t border-border pt-5">{actions}</div>
+        </div>
+        <div className="shrink-0 px-4 py-3">
+          <ThemeSwitch />
+        </div>
+      </MobileNavigation>
     </>
   );
 }

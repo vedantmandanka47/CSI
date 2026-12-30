@@ -1,9 +1,10 @@
 'use client';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, useRef, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { Moon, Sun, Monitor, type LucideIcon } from 'lucide-react';
+import { useDrawerSwipe } from './use-drawer-swipe';
+import { Menu, Moon, Sun, Monitor, type LucideIcon } from 'lucide-react';
 
 export type Destination = [href: string, label: string, icon: LucideIcon, visible?: boolean];
 const themes = ['system', 'light', 'dark'] as const;
@@ -73,7 +74,8 @@ export function ThemeSwitch() {
   );
 }
 export function Brand({ close }: { close?: () => void }) {
-  const Home = usePathname() === '/scanner' ? 'a' : Link;
+  const path = usePathname();
+  const Home = path === '/scanner' ? 'a' : Link;
   return (
     <Home
       href="/"
@@ -126,7 +128,7 @@ export function DestinationLink({
   );
 }
 
-export function CompactNav({ items, children }: { items: Destination[]; children: ReactNode }) {
+export function CompactNav({ items, children }: { items: Destination[]; children?: ReactNode }) {
   return (
     <nav aria-label="Quick navigation" className="md-compact">
       {items.map((item) => (
@@ -134,5 +136,90 @@ export function CompactNav({ items, children }: { items: Destination[]; children
       ))}
       {children}
     </nav>
+  );
+}
+
+export function MobileNavigation({
+  id,
+  items,
+  action,
+  children,
+}: {
+  id: string;
+  items: Destination[];
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  const pathname = usePathname();
+  const drawer = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const swipe = useDrawerSwipe();
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const dialog = drawer.current;
+    const desktop = matchMedia('(min-width:1200px)');
+    const close = () => dialog?.close();
+    close();
+    desktop.addEventListener('change', close);
+    return () => desktop.removeEventListener('change', close);
+  }, [pathname]);
+  return (
+    <>
+      <header className="md-top">
+        <Brand />
+        {action}
+      </header>
+      <CompactNav items={items}>
+        <button
+          className="md-compact-item"
+          ref={trigger}
+          aria-label="Toggle navigation menu"
+          aria-haspopup="dialog"
+          aria-controls={id}
+          aria-expanded={open}
+          onClick={() => {
+            const dialog = drawer.current;
+            if (!dialog || dialog.open) return;
+            dialog.showModal();
+            setOpen(true);
+            dialog.focus({ preventScroll: true });
+            dialog.querySelector('nav [aria-current="page"]')?.scrollIntoView({ block: 'nearest' });
+          }}
+        >
+          <span className="md-indicator md-destination">
+            <Menu size={22} aria-hidden />
+          </span>
+          More
+        </button>
+      </CompactNav>
+      <dialog
+        id={id}
+        className="mobile-navigation"
+        aria-label="Navigation"
+        ref={drawer}
+        aria-description="Swipe right, tap outside or press Escape to close."
+        {...swipe.handlers}
+        onClose={(e) => {
+          if (e.currentTarget.open) return;
+          swipe.reset(e.currentTarget);
+          setOpen(false);
+          trigger.current?.focus({ preventScroll: true });
+        }}
+        onClick={(e) => {
+          if (
+            e.target === e.currentTarget ||
+            (e.target as Element).closest('a,button[aria-label="Sign Out"]')
+          )
+            e.currentTarget.close();
+        }}
+      >
+        <div className="flex h-full flex-col">
+          <div className="mobile-navigation-head">
+            <Brand />
+          </div>
+          {children}
+        </div>
+      </dialog>
+    </>
   );
 }

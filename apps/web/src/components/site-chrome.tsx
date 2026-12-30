@@ -24,11 +24,14 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   // Keep streamed route content isolated from hydration of the shared chrome.
   // Resolve event visibility before flushing the shell so notFound() can set HTTP 404.
   // Team cards must be readable without the script that reveals streamed Suspense content.
+  // Give Home its own pending boundary so a streamed response can replace member content.
   const content =
     pathname === '/team' || pathname.startsWith('/events/') ? (
       children
     ) : (
-      <React.Suspense fallback={null}>{children}</React.Suspense>
+      <React.Suspense key={pathname === '/' ? 'home' : 'content'} fallback={null}>
+        {children}
+      </React.Suspense>
     );
 
   const skipLink = (
@@ -53,6 +56,8 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
     <DriveProvider>
       <div
         className="md-shell flex min-h-screen flex-col"
+        data-dashboard={pathname === '/dashboard' ? '' : undefined}
+        data-member-nav={sidebarUser ? '' : undefined}
         data-home={pathname === '/' ? '' : undefined}
         onKeyDownCapture={(event) => {
           event.currentTarget.dataset.input = 'keyboard';

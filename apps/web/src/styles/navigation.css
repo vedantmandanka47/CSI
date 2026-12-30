@@ -71,19 +71,7 @@
 .md-compact-item:active .md-indicator {
   transform: scale(0.92);
 }
-.md-popover {
-  position: fixed;
-  display: grid;
-  gap: 12px;
-  z-index: 45;
-  right: 12px;
-  bottom: calc(var(--nav-bar) + env(safe-area-inset-bottom) + 8px);
-  width: min(268px, 92vw);
-  padding: 16px;
-  max-height: calc(100dvh - 110px);
-  overflow: auto;
-  animation: md-reveal var(--duration-nav) var(--ease-spring);
-}
+
 html:has(.md-shell) {
   scroll-padding-bottom: calc(var(--nav-bar) + 12px + env(safe-area-inset-bottom));
 }
@@ -104,10 +92,7 @@ html:has(.md-shell) {
     width: 100%;
     flex: 0 0 72px;
   }
-  .md-popover {
-    left: calc(var(--nav-rail) + 12px);
-    bottom: 12px;
-  }
+
   html:has(.md-shell) {
     scroll-padding-bottom: 16px;
   }
@@ -125,9 +110,7 @@ html:has(.md-shell) {
     display: flex;
     flex-direction: column;
   }
-  .md-top,
-  .md-compact,
-  .md-popover {
+  .md-compact {
     display: none;
   }
 }
@@ -142,4 +125,126 @@ html:has(.md-shell) {
     font-size: var(--md-label-sm);
     text-align: center;
   }
+}
+
+/* Respect the device insets in both headers. */
+.md-top,
+.mobile-navigation-head {
+  --nav-end: max(12px, env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: calc(64px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) var(--nav-end) 0 max(12px, env(safe-area-inset-left));
+}
+.mobile-navigation > div > :not(.member-scroll) {
+  flex-shrink: 0;
+}
+.mobile-navigation,
+.mobile-navigation .member-scroll {
+  touch-action: pan-y pinch-zoom;
+}
+.mobile-navigation {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  padding: 0 0 env(safe-area-inset-bottom);
+  width: min(320px, 88vw);
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: none;
+  border-radius: var(--radius-xl) 0 0 var(--radius-xl);
+  overflow: hidden;
+  color: var(--color-text);
+  background: var(--color-surface-low);
+  box-shadow: var(--elevation-5);
+  transition: none;
+}
+.mobile-navigation nav {
+  padding-right: max(16px, env(safe-area-inset-right));
+}
+.mobile-navigation-head {
+  flex-shrink: 0;
+}
+.mobile-navigation::backdrop {
+  background: color-mix(in srgb, var(--color-scrim) 50%, transparent);
+}
+html:has(.mobile-navigation[open]),
+body:has(.mobile-navigation[open]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+@media (min-width: 1200px) {
+  .md-top,
+  .mobile-navigation {
+    display: none;
+  }
+}
+@media (max-width: 430px) {
+  .md-top > a:first-child,
+  .mobile-navigation-head > a {
+    font-size: var(--md-label-md);
+    gap: 6px;
+  }
+  .md-top {
+    gap: 2px;
+  }
+  .md-top .md-action {
+    padding-inline: 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Keep the native dialog in the top layer during dismissal. */
+  .md-shell[data-input='pointer'] .mobile-navigation {
+    --drawer-time: 180ms;
+    transform: translateX(100%);
+    opacity: 0;
+    transition:
+      transform var(--drawer-time) cubic-bezier(0.23, 1, 0.32, 1),
+      opacity var(--drawer-time) cubic-bezier(0.23, 1, 0.32, 1),
+      display var(--drawer-time) allow-discrete,
+      overlay var(--drawer-time) allow-discrete;
+  }
+  .md-shell[data-input='pointer'] .mobile-navigation[open] {
+    --drawer-time: 250ms;
+    opacity: 1;
+    transform: translateX(0);
+  }
+  .md-shell[data-input='pointer'] .mobile-navigation::backdrop {
+    opacity: 0;
+    transition:
+      opacity 180ms cubic-bezier(0.23, 1, 0.32, 1),
+      display 180ms allow-discrete,
+      overlay 180ms allow-discrete;
+  }
+  .md-shell[data-input='pointer'] .mobile-navigation[open]::backdrop {
+    opacity: 1;
+    transition-duration: 250ms;
+  }
+  .md-shell[data-input='pointer'] .mobile-navigation[open][data-snap] {
+    --drawer-time: 180ms;
+  }
+  .md-shell[data-input='pointer'] .mobile-navigation[open][data-snap]::backdrop {
+    transition-duration: 180ms;
+  }
+  @starting-style {
+    .md-shell[data-input='pointer'] .mobile-navigation[open] {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+    .md-shell[data-input='pointer'] .mobile-navigation[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}
+
+.md-shell .mobile-navigation[open][data-dragging] {
+  transform: translateX(var(--drag-x));
+  transition: none;
+  user-select: none;
+}
+.md-shell .mobile-navigation[open][data-dragging]::backdrop {
+  opacity: var(--scrim-opacity);
+  transition: none;
 }

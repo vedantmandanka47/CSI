@@ -7,7 +7,6 @@ import { AccountActions } from '@/components/auth/account-actions';
 import { activities } from '@/content/landing';
 import { HeroLattice } from '@/components/landing/hero-lattice';
 import { HomeCue } from '@/components/landing/home-cue';
-import '@/styles/home-prototype.css';
 import { DriveProvider, DriveLabel, DriveDetails } from '@/components/landing/drive-status';
 import { Counter } from '@/components/landing/counter';
 import { FaqSection } from '@/components/landing/faq-section';

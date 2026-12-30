@@ -37,7 +37,7 @@ export function MemberPage<T>(props: Props<T>) {
   );
 }
 
-function MemberContent<T>({ load, children, title }: Props<T>) {
+function MemberContent<T>({ load, children, title, dashboard }: Props<T>) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<{ data: T } | { error: string }>();
   function reload() {
@@ -63,14 +63,18 @@ function MemberContent<T>({ load, children, title }: Props<T>) {
   }, [load, attempt]);
   if (!state) return <CardSkeletons label={'Loading ' + title} count={2} />;
   if ('error' in state) return <RetryPanel message={state.error} onRetry={reload} />;
-  return children(state.data, reload);
+  const content = children(state.data, reload);
+  return dashboard ? <div className="dashboard-ready space-y-5">{content}</div> : content;
 }
 
 export function MemberStats({ values }: { values: Record<string, string | number> }) {
   return (
     <dl className="member-metrics grid grid-cols-2 gap-2 sm:grid-cols-4">
       {Object.entries(values).map(([label, value]) => (
-        <div key={label} className="min-w-0 rounded-xl bg-surface-raised p-4 sm:p-5 [overflow-wrap:anywhere]">
+        <div
+          key={label}
+          className="min-w-0 rounded-xl bg-surface-raised p-4 sm:p-5 [overflow-wrap:anywhere]"
+        >
           <dt className="text-sm text-text-muted">{label}</dt>
           <dd className="mt-2 font-display text-3xl font-bold tabular-nums">{value}</dd>
         </div>
