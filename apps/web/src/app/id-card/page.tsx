@@ -29,8 +29,10 @@ async function loadCard(signal: AbortSignal) {
 function Pass({
   card,
   reload,
+  refreshing,
 }: {
   card: Awaited<ReturnType<typeof loadCard>>;
+  refreshing: boolean;
   reload: () => void;
 }) {
   const { profile, qr, refreshAt } = card;
@@ -40,11 +42,8 @@ function Pass({
     if (!qr || status !== 'active') return;
     function tick() {
       const current = Date.now();
-      if (current >= refreshAt) {
-        reload();
-        return;
-      }
       setNow(current);
+      if (current >= refreshAt && !refreshing) reload();
     }
     const timer = window.setInterval(tick, 1000);
     document.addEventListener('visibilitychange', tick);
@@ -52,7 +51,7 @@ function Pass({
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', tick);
     };
-  }, [qr, status, refreshAt, reload]);
+  }, [qr, status, refreshAt, reload, refreshing]);
   if (status !== 'active' || !qr)
     return (
       <Notice error>
@@ -69,25 +68,29 @@ function Pass({
           {[profile.branch, profile.year && 'Year ' + profile.year].filter(Boolean).join(' · ')}
         </p>
       </div>
-      {now < refreshAt && (
-        <Image
-          unoptimized
-          src={qr}
-          alt="Rotating membership QR code for attendance"
-          width={336}
-          height={336}
-          className="mx-auto h-auto aspect-square w-full max-w-[336px]"
-        />
-      )}
-      <p className="text-sm text-text-muted">
-        New code in {Math.max(0, Math.ceil((refreshAt - now) / 1000))} seconds
+      <div className="mx-auto aspect-square w-full max-w-[336px]">
+        {now < refreshAt && (
+          <Image
+            unoptimized
+            src={qr}
+            alt="Rotating membership QR code for attendance"
+            width={336}
+            height={336}
+            className="mx-auto h-auto aspect-square w-full max-w-[336px]"
+          />
+        )}
+      </div>
+      <p className="text-sm text-text-muted tabular-nums">
+        {refreshing
+          ? 'Refreshing code…'
+          : 'New code in ' + Math.max(0, Math.ceil((refreshAt - now) / 1000)) + ' seconds'}
       </p>
       <div className="space-y-2 rounded-xl bg-surface-raised p-4">
         <p className="font-semibold">Valid until {memberDate(profile.valid_until)}</p>
         <p className="text-sm text-text-muted">
           Show this screen at check-in. Keep your QR code private.
         </p>
-        <Button variant="secondary" onClick={reload}>
+        <Button variant="secondary" disabled={refreshing} aria-busy={refreshing} onClick={reload}>
           Refresh code
         </Button>
       </div>
@@ -96,8 +99,8 @@ function Pass({
 }
 export default function IdCard() {
   return (
-    <MemberPage title="Member ID" load={loadCard}>
-      {(card, reload) => <Pass card={card} reload={reload} />}
+    <MemberPage retainContent title="Member ID" load={loadCard}>
+      {(card, reload, refreshing) => <Pass refreshing={refreshing} card={card} reload={reload} />}
     </MemberPage>
   );
 }
