@@ -1,0 +1,63 @@
+.date-options {
+  width: min(100%, 22rem);
+}
+.date-options [data-status]::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: calc(100% / 3);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-container);
+}
+.date-options [data-status='past']::before {
+  transform: translateX(100%);
+}
+.date-options [data-status='all']::before {
+  transform: translateX(200%);
+}
+.date-options button {
+  position: relative;
+  padding-inline: 4px;
+  color: var(--color-text-muted);
+}
+.date-options button[aria-pressed='true'] {
+  color: var(--color-on-primary-container);
+}
+.calendar-results .calendar-content[inert] {
+  opacity: 0.5;
+}
+.calendar-results .md-progress {
+  height: 4px;
+}
+.calendar-results .md-progress + * {
+  display: none;
+}
+.calendar-results > .absolute [role='status'] {
+  font-size: 0;
+  line-height: 0;
+}
+.calendar-results .md-card-interactive:hover {
+  box-shadow: var(--elevation-1);
+  transform: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-input='pointer'] .date-options [data-status]::before {
+    transition: transform 180ms var(--public-ease);
+  }
+  [data-input='pointer'] .calendar-content {
+    transition: opacity 180ms var(--public-ease);
+  }
+  [data-input='pointer'] .calendar-content > :has(> [role='status'] h2) {
+    transition: opacity 180ms var(--public-ease);
+  }
+  @starting-style {
+    [data-input='pointer'] .calendar-content > :has(> [role='status'] h2) {
+      opacity: 0.45;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calendar-results .md-progress::before {
+    animation: none;
+  }
+}
