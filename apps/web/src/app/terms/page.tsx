@@ -1,6 +1,6 @@
 import { OfficialContact } from '@/components/official-contact';
 import { publicMetadata } from '@/lib/site-metadata';
-import React from 'react';
+import { ButtonLink } from '@/components/ui/button';
 import Link from 'next/link';
 
 export const metadata = publicMetadata(
@@ -11,7 +11,7 @@ export const metadata = publicMetadata(
 
 export default function TermsPage() {
   return (
-    <div className="mx-auto reading-page max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-5">
+    <div className="public-feedback mx-auto reading-page max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-5">
       {/* Header */}
       <div className="space-y-3">
         <h1 className="font-display text-3xl font-bold tracking-tight text-text sm:text-4xl">
@@ -69,7 +69,7 @@ export default function TermsPage() {
           <p className="text-sm sm:text-base text-text-muted leading-relaxed">
             These terms are governed by the CSI GCET Student Branch executive board under faculty supervision and
             may be updated for each academic term. For questions, contact the branch secretariat or review our{' '}
-            <Link href="/privacy" className="font-semibold text-primary hover:underline">
+            <Link href="/privacy" className="rounded-md font-semibold text-primary underline underline-offset-2 hover:text-primary-hover">
               Data Protection &amp; Privacy Policy
             </Link>
             .
@@ -79,9 +79,9 @@ export default function TermsPage() {
 
       <OfficialContact subject="Membership payment dispute" />
       <div className="border-t border-border pt-4">
-        <Link href="/" className="text-sm font-semibold text-primary hover:underline">
+        <ButtonLink href="/" variant="secondary">
           Return to Branch Homepage
-        </Link>
+        </ButtonLink>
       </div>
     </div>
   );
