@@ -82,7 +82,7 @@ for (const width of [390, 1440]) {
       const amount = form.getByLabel('Amount in INR');
       await amount.fill('0');
       const submit = form.locator('button[type=submit]');
-      const size = () => submit.evaluate((el) => el.offsetWidth);
+      const size = () => submit.evaluate((el: HTMLButtonElement) => el.offsetWidth);
       const widthBefore = await size();
       await submit.click();
       await expect(form.getByRole('alert')).toHaveText('Enter a positive amount.');

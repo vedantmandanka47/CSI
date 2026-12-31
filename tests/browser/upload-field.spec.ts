@@ -25,7 +25,7 @@ for (const width of [360, 1440]) {
     await expect(dialog.getByText('Change file')).toBeVisible();
     expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true);
     await dialog.screenshot({ path: 'test-results/upload-review/selected-' + width + '.png' });
-    await dialog.locator('form').evaluate((form) => form.reset());
+    await dialog.locator('form').evaluate((form: HTMLFormElement) => form.reset());
     await expect(dialog.locator('bdi')).toHaveCount(0);
     await expect(dialog.getByText('Choose file')).toBeVisible();
   });
