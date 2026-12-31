@@ -7,7 +7,7 @@ import { Receipt, Submit, Method, money, type Purchase, type Plan } from '@/comp
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/field';
-import { Notice } from '@/components/ui/feedback';
+import { Notice, EmptyState } from '@/components/ui/feedback';
 
 type Drive = { plans: Plan[]; upi: string | null; finishPending: boolean };
 type Ledger = {
@@ -22,7 +22,7 @@ type Ledger = {
 };
 export default function Payments() {
   return (
-    <OperationsPage title="Membership payments">
+    <OperationsPage memberFeedback title="Membership payments">
       <LedgerView />
     </OperationsPage>
   );
@@ -113,13 +113,17 @@ function LedgerView() {
   );
   const [filter, setFilter] = useState('');
   const [query, setQuery] = useState('');
+  const [changed, setChanged] = useState('');
   const [message, setMessage] = useState('');
   if (!leader && !treasurer) return <Notice error>Leadership or Treasurer access required.</Notice>;
   if (!data) return feedback;
-  const done = (msg: string) => () => {
-    setMessage(msg);
-    reload();
-  };
+  const done =
+    (msg: string, id = '') =>
+    () => {
+      setChanged(id);
+      setMessage(msg);
+      reload();
+    };
   const items = data.items.filter(
     (a) =>
       (!filter || a.status === filter) &&
@@ -133,7 +137,7 @@ function LedgerView() {
       <ButtonLink href="/admin/finance" variant="secondary">
         Branch finances
       </ButtonLink>
-      {message && <Notice>{message}</Notice>}
+      {message && !changed && <Notice>{message}</Notice>}
       <div className="balance-strip grid gap-2 sm:grid-cols-3">
         {(['available', 'reserved', 'refunded'] as const).map((k) => (
           <Card key={k}>
@@ -231,13 +235,19 @@ function LedgerView() {
           id="find"
           label="Name, enrollment, reference or application ID"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setMessage('');
+            setQuery(e.target.value);
+          }}
         />
         <Select
           id="queue"
           label="Application status"
           value={filter}
-          onChange={(e) => setFilter(e.target.value)}
+          onChange={(e) => {
+            setMessage('');
+            setFilter(e.target.value);
+          }}
         >
           <option value="">All applications</option>
           {['awaiting_payment', 'paid', 'refund_due', 'approved', 'rejected', 'refunded'].map(
@@ -249,9 +259,14 @@ function LedgerView() {
           )}
         </Select>
       </div>
-      {!items.length && <Notice>No matching applications.</Notice>}
+      <p role="status" className="text-sm text-text-muted">
+        Showing {items.length} of {data.items.length} applications
+      </p>
+      {changed && message && !items.some((a) => a.id === changed) && <Notice>{message}</Notice>}
+      {!items.length && <EmptyState title="No matching applications." />}
       {items.map((a) => (
-        <Card key={a.id} className="space-y-4">
+        <Card key={a.id} className="space-y-4 break-words">
+          {changed === a.id && message && <Notice>{message}</Notice>}
           <h2 className="text-lg font-semibold">
             {a.user?.name} · {a.user?.enrollmentNo}
           </h2>
@@ -288,12 +303,27 @@ function LedgerView() {
                         ? 'Reject and require full refund'
                         : 'Reject application';
             return (
-              <details key={kind} className="space-y-3 border-t border-border pt-3">
+              <details key={kind + a.status} className="space-y-3 border-t border-border pt-3">
                 <summary className="cursor-pointer font-semibold">{label}</summary>
                 <Submit
                   path={'/membership/' + a.id + '/action'}
                   label={label}
-                  reload={done('Application updated.')}
+                  reload={done(
+                    (a.user?.name ?? a.id) +
+                      ' · ' +
+                      (kind === 'approve'
+                        ? 'Membership approved.'
+                        : kind === 'reject'
+                          ? a.status === 'paid'
+                            ? 'Rejected. Full refund due.'
+                            : 'Application rejected.'
+                          : kind === 'refund'
+                            ? 'Refund recorded.'
+                            : kind === 'confirm'
+                              ? 'Payment confirmed.'
+                              : 'Expiry corrected.'),
+                    a.id,
+                  )}
                   build={(f) => ({ kind, ...Object.fromEntries(f) })}
                 >
                   {kind === 'refund' && (
