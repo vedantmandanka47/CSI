@@ -1,6 +1,6 @@
 'use client';
-import { use, useState } from 'react';
-import Link from 'next/link';
+import { use, useState, useLayoutEffect, useRef } from 'react';
+
 import { useRouter } from 'next/navigation';
 import {
   type CommitteeWorkspaceDetails,
@@ -26,7 +26,7 @@ import { Assets } from '@/components/workspace/assets';
 export default function WorkspacePage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = use(params);
   return (
-    <OperationsPage workspace title="Committee workspace">
+    <OperationsPage memberFeedback workspace title="Committee workspace">
       <Workspace key={code} path={'/workspaces/' + encodeURIComponent(code)} />
     </OperationsPage>
   );
@@ -51,6 +51,44 @@ function Workspace({ path }: { path: string }) {
   const directory = useRecords<WorkspacesListResponse>('/me/workspaces');
   const [tab, setTab] = useState<(typeof tabs)[number]>('Overview');
   const [search, setSearch] = useState('');
+  const bar = useRef<HTMLElement>(null);
+  const previous = useRef(tab);
+  useLayoutEffect(() => {
+    const nav = bar.current;
+    if (!nav) return;
+    const active = nav.querySelector<HTMLButtonElement>('[aria-pressed=true]');
+    const pill = nav.querySelector<HTMLElement>('[data-indicator]');
+    if (!active || !pill) return;
+    const position = () => {
+      pill.style.transform =
+        'translate(' +
+        active.offsetLeft +
+        'px,' +
+        active.offsetTop +
+        'px) scaleX(' +
+        active.offsetWidth / 100 +
+        ')';
+      pill.style.height = active.offsetHeight + 'px';
+    };
+    const start = getComputedStyle(pill).transform;
+    pill.getAnimations().forEach((a) => a.cancel());
+    position();
+    if (
+      previous.current !== tab &&
+      nav.closest('[data-input="pointer"]') &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      pill.animate([{ transform: start }, { transform: pill.style.transform }], {
+        duration: 180,
+        easing: getComputedStyle(nav).getPropertyValue('--public-ease').trim(),
+      });
+    }
+    previous.current = tab;
+    const observer = new ResizeObserver(position);
+    observer.observe(nav);
+    observer.observe(active);
+    return () => observer.disconnect();
+  }, [tab, data, library.data]);
   if (error?.status === 404) return <Notice error>Workspace not found.</Notice>;
   if (error?.status === 403) return <Notice error>{error.message}</Notice>;
   if (!data || !user) return feedback;
@@ -72,7 +110,7 @@ function Workspace({ path }: { path: string }) {
   );
   return (
     <>
-      <Card className="space-y-4 break-words">
+      <Card className="workspace-identity flex flex-wrap items-center gap-4 break-words">
         <SectionHeader title={committee.name} description={committee.description} />
         <Badge variant="primary">{access.roleName}</Badge>
         {access.termEnd && <p>Term ends {memberDate(access.termEnd)}</p>}
@@ -91,7 +129,16 @@ function Workspace({ path }: { path: string }) {
           </Select>
         )}
       </Card>
-      <nav aria-label="Workspace sections" className="flex flex-wrap gap-2">
+      <nav
+        ref={bar}
+        aria-label="Workspace sections"
+        className="section-switcher relative flex flex-wrap gap-2"
+      >
+        <span
+          aria-hidden="true"
+          data-indicator=""
+          className="absolute left-0 top-0 pointer-events-none w-[100px] origin-left rounded-pill bg-primary"
+        />
         {tabs
           .filter((t) =>
             t === 'Guides'
@@ -104,7 +151,8 @@ function Workspace({ path }: { path: string }) {
             <Button
               key={name}
               aria-pressed={tab === name}
-              variant={tab === name ? 'primary' : 'secondary'}
+              className="relative"
+              variant={tab === name ? 'primary' : 'ghost'}
               onClick={() => setTab(name)}
             >
               {name}
@@ -122,7 +170,7 @@ function Workspace({ path }: { path: string }) {
             }}
           />
           <PriorityTasks path={path} show={() => setTab('Tasks')} />
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-3 md:grid-cols-2">
             <Card className="space-y-3">
               <SectionHeader title="Open sessions" />
               {activeSessions.length ? (
@@ -143,9 +191,9 @@ function Workspace({ path }: { path: string }) {
                     {e.state === 'draft' ? (
                       <strong>{e.title} · Private</strong>
                     ) : (
-                      <Link href={'/events/' + e.slug} className="font-semibold underline">
+                      <ButtonLink variant="secondary" size="sm" href={'/events/' + e.slug}>
                         {e.title}
-                      </Link>
+                      </ButtonLink>
                     )}{' '}
                     · {memberDate(e.startsAt)}
                   </p>
@@ -166,9 +214,9 @@ function Workspace({ path }: { path: string }) {
                 {e.state === 'draft' ? (
                   <strong>{e.title} · Private</strong>
                 ) : (
-                  <Link className="underline" href={'/events/' + e.slug}>
+                  <ButtonLink variant="secondary" size="sm" href={'/events/' + e.slug}>
                     {e.title}
-                  </Link>
+                  </ButtonLink>
                 )}{' '}
                 · {memberDate(e.startsAt)}
               </p>
@@ -211,7 +259,7 @@ function Workspace({ path }: { path: string }) {
             onChange={(e) => setSearch(e.target.value)}
           />
           {!roster.length && <EmptyState title="No matching members" />}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="workspace-directory grid gap-3">
             {roster.map((m) => (
               <Card key={m.userId + m.roleCode} className="min-w-0 space-y-2 break-words">
                 <h2 className="font-display text-lg font-bold">{m.name}</h2>

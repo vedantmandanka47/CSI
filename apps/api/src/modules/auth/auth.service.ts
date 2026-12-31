@@ -46,11 +46,17 @@ export class AuthService {
   async signup(
     payload: SignupPayload,
     ip?: string,
-    manual?: { actor: string; reason: string },
+    manual?: {
+      actor: string;
+      reason: string;
+      presidentOnly?: boolean;
+      branch?: string | null;
+      year?: number | null;
+    },
   ): Promise<{ message: string; verificationRequired: boolean; userId: string }> {
     // 1. Enforce active recruitment drive window (TASK-018 / F04)
     const isDriveOpen = await this.driveWindowsService.isDriveOpen('membership');
-    if (!isDriveOpen) {
+    if (!isDriveOpen && !manual?.presidentOnly) {
       throw new ForbiddenException({
         code: ErrorCode.DRIVE_CLOSED,
         message: 'Annual student branch membership recruitment drive is currently closed.',
@@ -104,8 +110,12 @@ export class AuthService {
         officer = await tx.roleAssignment.findFirst({
           where: {
             userId: manual.actor,
-            user: { status: 'active', applicant: false },
-            role: { code: { in: ['president', 'vp'] } },
+            user: {
+              status: 'active',
+              applicant: false,
+              OR: [{ membershipExpiresAt: null }, { membershipExpiresAt: { gt: now } }],
+            },
+            role: { code: { in: manual.presidentOnly ? ['president'] : ['president', 'vp'] } },
             termStart: { lte: now },
             OR: [{ termEnd: null }, { termEnd: { gt: now } }],
           },
@@ -118,6 +128,7 @@ export class AuthService {
         data: {
           applicant: true,
           name: payload.full_name,
+          ...(manual?.presidentOnly ? { branch: manual.branch, year: manual.year } : {}),
           email: payload.email,
           enrollmentNo: payload.enrollment_no?.toUpperCase() ?? null,
           phone: payload.phone ?? null,
@@ -149,7 +160,7 @@ export class AuthService {
         await tx.auditLog.create({
           data: {
             actorId: manual.actor,
-            action: 'MEMBERSHIP_INVITE',
+            action: manual.presidentOnly ? 'PRESIDENT_ACCOUNT_CREATE' : 'MEMBERSHIP_INVITE',
             targetType: 'users',
             targetId: user.id,
             afterJson: { reason: manual.reason, role: officer.role.code },
@@ -178,11 +189,21 @@ export class AuthService {
       where: { email },
       select: { id: true, status: true, name: true },
     });
-    // Expired tokens are purged. Only self-registered accounts may activate by email.
+    // Expired tokens are purged. Require a signup or an explicit change to the primary email.
     if (
       user?.status === UserStatus.PENDING &&
       (await this.prisma.auditLog.findFirst({
-        where: { action: 'AUTH_SIGNUP', targetType: 'users', targetId: user.id },
+        where: {
+          targetType: 'users',
+          targetId: user.id,
+          OR: [
+            { action: 'AUTH_SIGNUP' },
+            {
+              action: 'PRESIDENT_PROFILE_EDIT',
+              afterJson: { path: ['emailChanged'], equals: true },
+            },
+          ],
+        },
         select: { id: true },
       }))
     ) {

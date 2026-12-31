@@ -1,8 +1,11 @@
+| [**README**](README.md) | [Frontend](docs/FRONTEND.md) | [Backend](docs/BACKEND.md) | [Database](docs/DATABASE.md) | [Guide to Upload](docs/GUIDE_TO_UPLOAD.md) | [License](LICENSE) |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+
 # CSI GCET Student Branch
 
 The web platform for the **Computer Society of India Student Branch** at G H Patel College of Engineering & Technology, Vallabh Vidyanagar, Gujarat. Students can discover events, register, check in and share verifiable records. Committee teams coordinate the work behind each event, and branch administrators manage membership and academic terms.
 
-[Local setup](#run-locally) · [Testing](#run-checks) · [Design system](DESIGN.md) · [License](LICENSE)
+[Local setup](#run-locally) · [Testing](#run-checks) · [Design system](DESIGN.md)
 
 > [!IMPORTANT]
 > This repository is proprietary. Review the [license](LICENSE) before use. Modification and forking require explicit authorization.
@@ -140,6 +143,8 @@ npm run test:e2e --prefix apps/api
 ```
 
 ## Release checks
+
+Reviewed changes land on `main`. The `web-deployed` branch selects the revision for the planned hosted beta. See the [Guide to Upload](docs/GUIDE_TO_UPLOAD.md) for service setup, promotion and rollback.
 
 For Version 1 Beta, review the [pre-deployment audit](docs/PREDEPLOY_REPORT.md) and complete the [owner checklist](docs/OWNER_CHECKLIST.md) before opening recruitment.
 

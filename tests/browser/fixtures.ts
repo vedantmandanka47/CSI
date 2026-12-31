@@ -19,6 +19,7 @@ type Role =
   | 'vp';
 type State = {
   role: Role;
+  venueBooking?: boolean;
   full: boolean;
   external?: boolean;
   outage: boolean;
@@ -85,6 +86,7 @@ export const test = base.extend<{ api: State }>({
                         'drive.toggle',
                         'attendance.take',
                         'attendance.manage',
+                        ...(api.venueBooking ? ['venue.book'] : []),
                       ]
                     : []),
                 ],
@@ -244,7 +246,14 @@ export const test = base.extend<{ api: State }>({
             return req.postDataJSON().email === email
               ? reply({ message: 'Accepted' })
               : fail(400, 'Invalid email');
+          case 'POST /auth/resend-verification':
+            return req.postDataJSON().email === email
+              ? reply({message: 'Accepted'})
+              : fail(400,'Invalid email');
           case 'POST /auth/verify-email':
+            if(req.postDataJSON().token === 'fixture-expired'){
+              return reply({ error: { code:'INVALID_TOKEN', message:'Verification token is invalid or expired' } },400);
+            }
             return req.postDataJSON().token === 'fixture-verification'
               ? reply({ message: 'Verified' })
               : fail(400, 'Invalid verification token');
@@ -263,6 +272,7 @@ export const test = base.extend<{ api: State }>({
             api.role = 'guest';
             return reply({});
           case 'GET /admin/handover':
+            if (!['vp', 'president'].includes(api.role)) return fail(403, 'Leadership only');
             return reply({
               termId: id,
               digest: 'a'.repeat(64),
@@ -291,6 +301,7 @@ export const test = base.extend<{ api: State }>({
               },
             });
           case 'POST /admin/handover':
+            if (!['vp', 'president'].includes(api.role)) return fail(403, 'Leadership only');
             return reply({ saved: true });
           case 'GET /finance': {
             const access = {

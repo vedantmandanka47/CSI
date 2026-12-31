@@ -1,5 +1,7 @@
 'use client';
 
+import '@/styles/profile-motion.css';
+
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useLinkToken } from '@/components/auth/use-link-token';
@@ -79,7 +81,7 @@ function ResetForm({ token }: { token: string }) {
     <AuthLayout
       headline="Pick a new password."
       subheadline="Choose a strong password you have not used elsewhere to secure your account."
-      terminalSnippet="> auth.reset(token)"
+      scene="reset"
     >
       <div className="space-y-6 text-left">
         <div className="space-y-1.5">
@@ -92,25 +94,6 @@ function ResetForm({ token }: { token: string }) {
               : 'This link is missing a reset token.'}
           </p>
         </div>
-
-        {errorMsg && (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-md border-[1.5px] border-danger/40 bg-danger/10 p-3.5 text-xs font-medium text-danger leading-relaxed"
-          >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
-
-        {(!token || errorMsg) && (
-          <Link
-            href="/forgot-password"
-            className="inline-flex h-12 items-center font-semibold text-primary underline"
-          >
-            Request a new reset link
-          </Link>
-        )}
 
         {success ? (
           <div role="status" className="space-y-5">
@@ -125,7 +108,7 @@ function ResetForm({ token }: { token: string }) {
             </div>
             <Link
               href="/login"
-              className="inline-flex h-12 w-full items-center justify-center rounded-md bg-auth-accent px-5 text-sm font-semibold text-auth-on-accent transition-all hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-auth-navy focus-visible:ring-offset-2"
+              className="md-action inline-flex h-12 w-full items-center justify-center rounded-pill bg-auth-accent px-5 text-sm font-semibold text-auth-on-accent hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
             >
               Back to sign in
             </Link>
@@ -177,10 +160,29 @@ function ResetForm({ token }: { token: string }) {
           )
         )}
 
+        {errorMsg && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-md border-[1.5px] border-danger/40 bg-danger/10 p-3.5 text-xs font-medium text-danger leading-relaxed"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
+        {(!token || errorMsg) && (
+          <Link
+            href="/forgot-password"
+            className="md-action inline-flex h-12 items-center rounded-pill bg-primary-container px-5 font-semibold text-on-primary-container"
+          >
+            Request a new reset link
+          </Link>
+        )}
+
         <p className="border-t border-auth-border pt-5 text-sm text-text-muted">
           <Link
             href="/login"
-            className="font-semibold text-auth-navy underline underline-offset-4 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+            className="font-semibold text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
           >
             Back to sign in
           </Link>

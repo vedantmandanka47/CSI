@@ -4,7 +4,7 @@ import { RoleCode, type PermissionCode } from '@csi/shared';
 import { useAuth } from '@/components/auth-context';
 import { apiClient, ApiError } from '@/lib/api-client';
 import { Button, ButtonLink } from '@/components/ui/button';
-import { CardSkeletons, Notice, RetryPanel } from '@/components/ui/feedback';
+import { CardSkeletons, Notice, RetryPanel, Progress, Snackbar } from '@/components/ui/feedback';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Dialog } from '@/components/ui/dialog';
 
@@ -14,22 +14,29 @@ export function OperationsPage({
   adminOnly,
   children,
   workspace = false,
+  memberFeedback = false,
 }: {
   title: string;
   permission?: PermissionCode;
   adminOnly?: boolean;
   children: ReactNode;
   workspace?: boolean;
+  memberFeedback?: boolean;
 }) {
   const { user, isLoading } = useAuth();
   const restricted =
     (permission && !user?.permissions.includes(permission)) ||
     (adminOnly && !user?.roles.includes(RoleCode.PRESIDENT));
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6 lg:px-8">
+    <div
+      className={
+        (memberFeedback ? 'member-feedback public-feedback ' : '') +
+        'operations-canvas mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8'
+      }
+    >
       <SectionHeader
         as="h1"
-        monoLabel={workspace ? 'Committee' : 'Administration'}
+        monoLabel={memberFeedback ? undefined : workspace ? 'Committee' : 'Administration'}
         title={title}
         actionHref={workspace && title !== 'Workspaces' ? '/workspaces' : '/dashboard'}
         actionLabel={workspace && title !== 'Workspaces' ? 'All workspaces' : 'Dashboard'}
@@ -91,7 +98,7 @@ export function useRecords<T>(path: string, delay = 0) {
   const feedback = !path ? null : result?.error ? (
     <RetryPanel message={result.error.message} onRetry={reload} />
   ) : !result ? (
-    <p role="status">Loading…</p>
+    <Progress label="Loading…" />
   ) : null;
   return { data: result?.data, error: result?.error, feedback, reload, refresh };
 }
@@ -122,44 +129,76 @@ export function useAction() {
   return {
     busy,
     run,
-    feedback: error ? <Notice error>{error}</Notice> : success ? <Notice>{success}</Notice> : null,
+    clear: () => {
+      setError('');
+      setSuccess('');
+    },
+    feedback: error ? (
+      <Notice error>{error}</Notice>
+    ) : success ? (
+      <Snackbar>{success}</Snackbar>
+    ) : null,
   };
 }
 
 export function ActionDialog({
   title,
   confirm,
+  motion = false,
   onDismiss,
   onSubmit,
   children,
 }: {
   title: string;
   confirm: string;
+  motion?: boolean;
   onDismiss: () => void;
   onSubmit: (form: FormData) => Promise<unknown>;
   children: ReactNode;
 }) {
   const { busy, run, feedback } = useAction();
+  const formRef = useRef<HTMLFormElement>(null);
+  const [closing, setClosing] = useState(false);
+  useEffect(() => {
+    if (!closing) return;
+    const timer = window.setTimeout(onDismiss, 180);
+    return () => window.clearTimeout(timer);
+  }, [closing, onDismiss]);
+  function dismiss() {
+    if (
+      motion &&
+      formRef.current?.closest('[data-input="pointer"]') &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      setClosing(true);
+    else onDismiss();
+  }
   return (
-    <Dialog label={title} onDismiss={onDismiss} busy={busy} className="max-w-lg">
+    <Dialog
+      label={title}
+      onDismiss={dismiss}
+      busy={busy || closing}
+      className={'max-w-lg ' + (motion ? (closing ? 'workspace-close' : 'workspace-open') : '')}
+    >
       <form
+        ref={formRef}
         className="space-y-5"
         onSubmit={async (e) => {
           e.preventDefault();
           const form = new FormData(e.currentTarget);
-          if (await run(() => onSubmit(form))) onDismiss();
+          if (!closing && (await run(() => onSubmit(form)))) dismiss();
         }}
       >
         <h2 className="break-words font-display text-xl font-bold">{title}</h2>
-        <fieldset disabled={busy} className="min-w-0 space-y-4 break-words">
+        <fieldset disabled={busy || closing} className="min-w-0 space-y-4 break-words">
           {children}
         </fieldset>
         {feedback}
         <div className="flex flex-wrap justify-end gap-3">
-          <Button disabled={busy} variant="secondary" onClick={onDismiss}>
+          <Button disabled={busy || closing} variant="secondary" onClick={dismiss}>
             Cancel
           </Button>
-          <Button type="submit" isLoading={busy} loadingText="Saving…">
+          <Button type="submit" disabled={closing} isLoading={busy} loadingText="Saving…">
             {confirm}
           </Button>
         </div>

@@ -1,7 +1,7 @@
 'use client';
 import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { OperationsPage, ActionDialog, useRecords } from '@/components/operations';
+import { OperationsPage, useRecords } from '@/components/operations';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input, Select, Textarea } from '@/components/ui/field';
@@ -10,6 +10,8 @@ import { Notice } from '@/components/ui/feedback';
 import { apiClient } from '@/lib/api-client';
 import { readFile } from '@/components/workspace/assets';
 
+import { FinanceDialog, FinanceSections } from './controls';
+import './finance.css';
 const labels = {
   budget: 'Budget',
   expense: 'Expense',
@@ -82,7 +84,12 @@ function Finance() {
     [dialog, setDialog] = useState<Dialog>(),
     [message, setMessage] = useState(''),
     [period, setPeriod] = useState('');
-  const { data, feedback, reload } = useRecords<Data>('/finance');
+  function open(button: HTMLButtonElement, value: Dialog) {
+    // Native dialog.close() returns focus to the element active at showModal(), even on touch.
+    button.focus({ preventScroll: true });
+    setDialog(value);
+  }
+  const { data, feedback, refresh } = useRecords<Data>('/finance');
   if (!data) return feedback;
   const { summary: s, access: a, entries, events } = data;
   const team = events?.find((e) => e.id === eventId);
@@ -117,7 +124,7 @@ function Finance() {
     entries.find((e) => e.id === id)?.description ?? 'Membership fee';
   return (
     <>
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="balance-strip grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         {Object.entries({
           'Available balance': s.available,
           'Reserved fees': s.reserved,
@@ -132,7 +139,7 @@ function Finance() {
       </section>
       <Card className="space-y-3">
         <h2 className="font-bold">Current period</h2>
-        <dl className="grid gap-3 grid-cols-2 lg:grid-cols-3">
+        <dl className="period-breakdown grid gap-2 grid-cols-2 lg:grid-cols-3">
           {Object.entries({
             'Opening balance': s.opening,
             'Approved fees': s.membership,
@@ -154,11 +161,14 @@ function Finance() {
       </Card>
       {a.detail && (
         <>
-          <nav aria-label="Finance sections" className="flex flex-wrap gap-2">
-            {tabs.map((t) => (
+          <FinanceSections
+            tab={tab}
+            entries={entries}
+            buttons={tabs.map((t) => (
               <Button
                 key={t}
-                variant={tab === t ? 'primary' : 'secondary'}
+                className="relative"
+                variant="ghost"
                 aria-pressed={tab === t}
                 onClick={() => {
                   setTab(t);
@@ -168,162 +178,177 @@ function Finance() {
                 {t}
               </Button>
             ))}
-          </nav>
-          {message && <Notice>{message}</Notice>}
-          {tab === 'Statements' ? (
-            <Card className="space-y-4">
-              <Select
-                id="period"
-                label="Download statement"
-                value={period}
-                onChange={(e) => setPeriod(e.target.value)}
-              >
-                <option value="">Current period</option>
-                {data.periods.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.label} · {p.carry ? 'Carried forward' : 'Closed without carry'}
-                  </option>
-                ))}
-              </Select>
-              <div className="flex gap-4">
-                {['pdf', 'xlsx', 'csv'].map((f) => (
-                  <a
-                    key={f}
-                    className="font-bold text-primary underline"
-                    download
-                    href={'/api/finance/report/' + f + (period ? '?period=' + period : '')}
-                  >
-                    {f === 'xlsx' ? 'Excel' : f.toUpperCase()}
-                  </a>
-                ))}
-              </div>
-              {a.president && (
-                <>
-                  <p>
-                    At close, the next opening balance will be {money(data.carry ? s.available : 0)}
-                    . Review carry-forward in President settings.
-                  </p>
-                  <Button variant="secondary" onClick={() => setDialog({ kind: 'close' })}>
-                    Close financial period
-                  </Button>
-                </>
-              )}
-            </Card>
-          ) : (
-            <>
-              <Select
-                label="Filter requests by event"
-                id="filter-event"
-                value={eventId}
-                onChange={(e) => setEvent(e.target.value)}
-              >
-                <option value="">All events and branch entries</option>
-                {events.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {name(e)}
-                  </option>
-                ))}
-              </Select>
-              {team && (
-                <Card>
-                  <p>
-                    Approved budget {money(team.budget)} · Spent {money(team.spent)} · Remaining{' '}
-                    {money(team.budget - team.spent)}
-                  </p>
-                </Card>
-              )}
-              {a.submit && (
-                <div className="flex flex-wrap gap-2">
-                  {(Object.keys(labels) as Kind[]).map((k) => (
-                    <Button
-                      key={k}
-                      variant="secondary"
-                      onClick={() => setDialog({ kind: k, id: crypto.randomUUID() })}
+          >
+            {message && <Notice>{message}</Notice>}
+            {tab === 'Statements' ? (
+              <Card className="space-y-4">
+                <Select
+                  id="period"
+                  label="Download statement"
+                  value={period}
+                  onChange={(e) => setPeriod(e.target.value)}
+                >
+                  <option value="">Current period</option>
+                  {data.periods.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.label} · {p.carry ? 'Carried forward' : 'Closed without carry'}
+                    </option>
+                  ))}
+                </Select>
+                <div className="flex gap-4">
+                  {['pdf', 'xlsx', 'csv'].map((f) => (
+                    <a
+                      key={f}
+                      className="font-bold text-primary underline"
+                      download
+                      href={'/api/finance/report/' + f + (period ? '?period=' + period : '')}
                     >
-                      New {labels[k].toLowerCase()}
-                    </Button>
+                      {f === 'xlsx' ? 'Excel' : f.toUpperCase()}
+                    </a>
                   ))}
                 </div>
-              )}
-              {!shown.length && <p>No matching requests.</p>}
-              {shown.map((e) => {
-                const event = events.find((t) => t.id === e.eventId);
-                return (
-                  <Card key={e.id} className="space-y-3 break-words">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-lg font-bold">
-                        {labels[e.kind]} · {money(e.paise)}
-                      </h3>
-                      <Badge variant={e.state === 'approved' ? 'success' : 'default'}>
-                        {e.state === 'overrun' ? 'Additional approval required' : e.state}
-                      </Badge>
-                    </div>
-                    <p>{e.description}</p>
-                    <p className="text-sm text-text-muted">
-                      {event ? name(event) : 'Branch'} · Submitted{' '}
-                      {new Date(e.createdAt).toLocaleDateString()} · {e.id}
+                {a.president && (
+                  <>
+                    <p>
+                      At close, the next opening balance will be{' '}
+                      {money(data.carry ? s.available : 0)}. Review carry-forward in President
+                      settings.
                     </p>
-                    {e.originalId && (
-                      <p>
-                        Linked to {original(e.originalId)} · {e.originalId}
-                      </p>
-                    )}
-                    {e.kind === 'pledge' && (
-                      <p>
-                        Received {money(e.collected)} · Outstanding{' '}
-                        {money(e.adjusted - e.collected)}
-                      </p>
-                    )}
-                    {e.adjusted !== e.paise && <p>After corrections {money(e.adjusted)}</p>}
-                    {e.mime && (
-                      <a
-                        className="block text-primary underline"
-                        download
-                        href={'/api/finance/receipts/' + e.id}
-                      >
-                        Download receipt
-                      </a>
-                    )}
-                    {e.decision && <p>{e.decision}</p>}
-                    {e.overrun && <p>Budget exceeded by {money(e.overrun)}</p>}
-                    {a.review && pending(e) && (
-                      <div className="flex flex-wrap gap-2">
-                        <Button
-                          onClick={() =>
-                            setDialog({
-                              kind: 'review',
-                              item: e,
-                              step: e.state === 'overrun' ? 'authorize' : 'approve',
-                            })
-                          }
-                        >
-                          {e.state === 'overrun' ? 'Review overrun' : 'Review request'}
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          onClick={() => setDialog({ kind: 'review', item: e, step: 'reject' })}
-                        >
-                          Reject
-                        </Button>
-                      </div>
-                    )}
-                  </Card>
-                );
-              })}
-              {tab === 'Ledger' && !eventId && (
-                <details>
-                  <summary>Approved membership payments ({data.fees.length})</summary>
-                  {data.fees.map((f) => (
-                    <p className="break-all py-2" key={f.id}>
-                      {f.date.slice(0, 10)} · {money(f.paise)} · {f.id}
-                    </p>
+                    <Button
+                      variant="secondary"
+                      onClick={(click) => open(click.currentTarget, { kind: 'close' })}
+                    >
+                      Close financial period
+                    </Button>
+                  </>
+                )}
+              </Card>
+            ) : (
+              <>
+                <Select
+                  label="Filter requests by event"
+                  id="filter-event"
+                  value={eventId}
+                  onChange={(e) => setEvent(e.target.value)}
+                >
+                  <option value="">All events and branch entries</option>
+                  {events.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {name(e)}
+                    </option>
                   ))}
-                </details>
-              )}
-            </>
-          )}
+                </Select>
+                {team && (
+                  <Card>
+                    <p>
+                      Approved budget {money(team.budget)} · Spent {money(team.spent)} · Remaining{' '}
+                      {money(team.budget - team.spent)}
+                    </p>
+                  </Card>
+                )}
+                {a.submit && (
+                  <div className="flex flex-wrap gap-2">
+                    {(Object.keys(labels) as Kind[]).map((k) => (
+                      <Button
+                        key={k}
+                        variant="secondary"
+                        onClick={(click) =>
+                          open(click.currentTarget, { kind: k, id: crypto.randomUUID() })
+                        }
+                      >
+                        New {labels[k].toLowerCase()}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+                {!shown.length && <p>No matching requests.</p>}
+                {shown.map((e) => {
+                  const event = events.find((t) => t.id === e.eventId);
+                  return (
+                    <div key={e.id} data-entry={e.id}>
+                      <Card className="space-y-3 break-words tabular-nums">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h3 className="text-lg font-bold">
+                            {labels[e.kind]} · {money(e.paise)}
+                          </h3>
+                          <Badge variant={e.state === 'approved' ? 'success' : 'default'}>
+                            {e.state === 'overrun' ? 'Additional approval required' : e.state}
+                          </Badge>
+                        </div>
+                        <p>{e.description}</p>
+                        <p className="text-sm text-text-muted">
+                          {event ? name(event) : 'Branch'} · Submitted{' '}
+                          {new Date(e.createdAt).toLocaleDateString()} · {e.id}
+                        </p>
+                        {e.originalId && (
+                          <p>
+                            Linked to {original(e.originalId)} · {e.originalId}
+                          </p>
+                        )}
+                        {e.kind === 'pledge' && (
+                          <p>
+                            Received {money(e.collected)} · Outstanding{' '}
+                            {money(e.adjusted - e.collected)}
+                          </p>
+                        )}
+                        {e.adjusted !== e.paise && <p>After corrections {money(e.adjusted)}</p>}
+                        {e.mime && (
+                          <a
+                            className="block text-primary underline"
+                            download
+                            href={'/api/finance/receipts/' + e.id}
+                          >
+                            Download receipt
+                          </a>
+                        )}
+                        {e.decision && <p>{e.decision}</p>}
+                        {e.overrun && <p>Budget exceeded by {money(e.overrun)}</p>}
+                        {a.review && pending(e) && (
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              onClick={(click) =>
+                                open(click.currentTarget, {
+                                  kind: 'review',
+                                  item: e,
+                                  step: e.state === 'overrun' ? 'authorize' : 'approve',
+                                })
+                              }
+                            >
+                              {e.state === 'overrun' ? 'Review overrun' : 'Review request'}
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              onClick={(click) =>
+                                open(click.currentTarget, {
+                                  kind: 'review',
+                                  item: e,
+                                  step: 'reject',
+                                })
+                              }
+                            >
+                              Reject
+                            </Button>
+                          </div>
+                        )}
+                      </Card>
+                    </div>
+                  );
+                })}
+                {tab === 'Ledger' && !eventId && (
+                  <details>
+                    <summary>Approved membership payments ({data.fees.length})</summary>
+                    {data.fees.map((f) => (
+                      <p className="break-all py-2" key={f.id}>
+                        {f.date.slice(0, 10)} · {money(f.paise)} · {f.id}
+                      </p>
+                    ))}
+                  </details>
+                )}
+              </>
+            )}
+          </FinanceSections>
           {dialog && (
-            <ActionDialog
+            <FinanceDialog
               title={
                 dialog.kind === 'close' || dialog.kind === 'review' ? action : labels[dialog.kind]
               }
@@ -363,16 +388,19 @@ function Finance() {
                   };
                 }
                 const res = await apiClient.post<{ state: string }>('/finance', payload);
+                return res.state;
+              }}
+              onSaved={(state) => {
                 setMessage(
-                  res.state === 'overrun'
+                  state === 'overrun'
                     ? 'Additional approval is required. Review the updated excess.'
-                    : 'Recorded · ' + res.state,
+                    : 'Recorded · ' + state,
                 );
                 if (dialog.kind !== 'close') {
                   setTab('Review');
                   setEvent('');
                 }
-                reload();
+                refresh();
               }}
             >
               {dialog.kind === 'close' ? (
@@ -500,7 +528,7 @@ function Finance() {
                   />
                 </>
               )}
-            </ActionDialog>
+            </FinanceDialog>
           )}
         </>
       )}

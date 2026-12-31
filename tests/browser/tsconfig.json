@@ -8,5 +8,10 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["./*.ts", "../../playwright.config.ts"]
+  "include": [
+    "./*.ts",
+    "../visual/*.ts",
+    "../../playwright.config.ts",
+    "../../playwright.visual.config.ts"
+  ]
 }

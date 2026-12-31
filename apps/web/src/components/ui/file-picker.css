@@ -1,0 +1,177 @@
+.upload-control {
+  position: relative;
+  container-type: inline-size;
+}
+.upload-control .upload-input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  border-radius: var(--radius-lg);
+}
+.upload-input::file-selector-button {
+  cursor: inherit;
+}
+.upload-input:disabled {
+  cursor: not-allowed;
+}
+.upload-surface {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px dashed var(--color-control);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-low);
+  padding: 10px 16px 10px 10px;
+  color: var(--color-text);
+}
+.upload-art {
+  flex: none;
+  width: 64px;
+}
+.upload-prompt {
+  flex: 1;
+}
+[data-theme='dark'] .upload-art {
+  --color-surface: var(--color-on-secondary-container);
+  --color-primary-container: var(--color-primary-hover);
+}
+[data-theme='dark'] .upload-art g path,
+[data-theme='dark'] .upload-art g rect {
+  stroke: var(--color-on-primary);
+}
+[data-theme='dark'] .upload-folder-front {
+  fill: var(--color-primary);
+  stroke: var(--color-on-primary);
+}
+.upload-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.upload-remove,
+.upload-action {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  color: var(--color-on-primary-container);
+  background: var(--color-primary-container);
+}
+.upload-remove {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  border: 1px solid var(--color-control);
+}
+.upload-remove:enabled:hover {
+  background: var(--color-surface-strong);
+}
+.upload-control[data-drag] .upload-remove {
+  pointer-events: none;
+}
+.upload-surface:has(.upload-input:disabled) {
+  opacity: 0.6;
+}
+.upload-input:focus-visible + .upload-action,
+.upload-remove:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.upload-control[data-pointer] .upload-action {
+  outline: none;
+}
+.upload-surface:has(.upload-input[aria-invalid='true']) {
+  border-color: var(--color-danger);
+}
+.upload-surface:has(.upload-input:enabled:hover),
+.upload-control[data-drag] .upload-surface {
+  background: var(--color-surface-raised);
+  border-color: var(--color-primary);
+}
+.upload-control[data-drag] .upload-action,
+.upload-input:enabled:hover + .upload-action {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.upload-control[data-drag] .upload-surface {
+  outline: 2px dashed var(--color-primary);
+  outline-offset: -2px;
+  border-color: var(--color-primary);
+  background: var(--color-primary-container);
+}
+@media (pointer: coarse) {
+  .upload-prompt {
+    display: none;
+  }
+}
+@container (max-width:460px) {
+  .upload-surface[data-selected] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .upload-surface[data-selected] .upload-actions {
+    grid-column: 1 / -1;
+  }
+  .upload-surface[data-selected] :is(.upload-action, .upload-remove) {
+    flex: 1 0 auto;
+    padding: 0 10px;
+  }
+}
+@container (max-width:340px) {
+  .upload-prompt {
+    display: none;
+  }
+  .upload-surface {
+    gap: 8px;
+    padding: 10px;
+  }
+  .upload-art {
+    width: 48px;
+  }
+  .upload-action {
+    padding: 0 12px;
+  }
+}
+@container (max-width:240px) {
+  .upload-surface {
+    flex-wrap: wrap;
+  }
+  .upload-action {
+    flex: 1 0 auto;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes upload-details-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  .upload-details[data-fade] {
+    animation: upload-details-in 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .upload-remove,
+  .upload-action,
+  .upload-surface {
+    transition:
+      background-color 150ms,
+      color 150ms,
+      border-color 150ms,
+      transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  [data-input='pointer'] .upload-remove:enabled:active,
+  [data-input='pointer'] .upload-input:enabled:active + .upload-action {
+    transform: scale(0.97);
+  }
+}

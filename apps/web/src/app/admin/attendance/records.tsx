@@ -1,8 +1,9 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActionDialog, useAction, useRecords } from '@/components/operations';
 import { apiClient } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/feedback';
 import { Card } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/field';
 import { readFile } from '@/components/workspace/assets';
@@ -39,24 +40,51 @@ function description(row: Row) {
 export function Records({ id }: { id: string }) {
   const path = '/attendance/events/' + id;
   const { data, feedback, error, reload } = useRecords<Summary>(path);
+  const updated = useRef(false);
+  const [message, setMessage] = useState('');
   const [review, setReview] = useState<Row>();
   const [correction, setCorrection] = useState<Row>();
   const [settings, setSettings] = useState(false);
   if (error?.status === 403) return null;
   if (!data) return feedback;
   const r = data.rights;
-  const save = async (payload: object) => {
+  const save = async (payload: { action: string; [key: string]: unknown }) => {
     await apiClient.post(path, { ...payload, revision: r.revision });
-    reload();
+    setMessage(
+      payload.action === 'fields'
+        ? 'Export fields saved.'
+        : payload.action === 'resolve'
+          ? 'Mismatch decision recorded.'
+          : payload.accept
+            ? 'Check-in restored.'
+            : 'Check-in withdrawn.',
+    );
+    updated.current = true;
   };
+  function dismiss() {
+    setCorrection(undefined);
+    setReview(undefined);
+    setSettings(false);
+    if (updated.current) {
+      updated.current = false;
+      reload();
+    }
+  }
   return (
     <Card className="space-y-4 break-words">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-xl font-bold">{data.verified} verified attendees</h2>
-        <Button variant="secondary" onClick={reload}>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setMessage('');
+            reload();
+          }}
+        >
           Refresh attendance
         </Button>
       </div>
+      {message && <Notice>{message}</Notice>}
       <p>
         {r.mode === 'list' ? 'External list check-in' : 'Open check-in'}
         {data.imported !== undefined && r.mode === 'list'
@@ -64,7 +92,14 @@ export function Records({ id }: { id: string }) {
           : ''}
       </p>
       {r.manage && r.mode === 'list' && (
-        <ImportList path={path} revision={r.revision} reload={reload} />
+        <ImportList
+          path={path}
+          revision={r.revision}
+          reload={() => {
+            setMessage('Registration list replaced.');
+            reload();
+          }}
+        />
       )}
       {r.review && (
         <section className="space-y-2">
@@ -75,7 +110,14 @@ export function Records({ id }: { id: string }) {
               className="flex flex-wrap items-center justify-between gap-2 border-t py-2"
             >
               <p>{description(row)}</p>
-              <Button onClick={() => setReview(row)}>Review</Button>
+              <Button
+                onClick={() => {
+                  setMessage('');
+                  setReview(row);
+                }}
+              >
+                Review
+              </Button>
             </div>
           ))}
         </section>
@@ -88,7 +130,13 @@ export function Records({ id }: { id: string }) {
               <li key={row.id} className="py-2">
                 {description(row)}{' '}
                 {r.correct && (
-                  <Button variant="secondary" onClick={() => setCorrection(row)}>
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setMessage('');
+                      setCorrection(row);
+                    }}
+                  >
                     Withdraw check-in
                   </Button>
                 )}
@@ -103,7 +151,13 @@ export function Records({ id }: { id: string }) {
           {data.rejected.map((row) => (
             <p className="py-2" key={row.id}>
               {description(row)}{' '}
-              <Button variant="secondary" onClick={() => setCorrection(row)}>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setMessage('');
+                  setCorrection(row);
+                }}
+              >
                 Restore check-in
               </Button>
             </p>
@@ -112,9 +166,10 @@ export function Records({ id }: { id: string }) {
       )}
       {correction && (
         <ActionDialog
+          motion
           title="Correct attendance"
           confirm={correction.status === 'verified' ? 'Withdraw check-in' : 'Restore check-in'}
-          onDismiss={() => setCorrection(undefined)}
+          onDismiss={dismiss}
           onSubmit={(f) =>
             save({
               action: 'correct',
@@ -144,16 +199,23 @@ export function Records({ id }: { id: string }) {
         </ActionDialog>
       )}
       {data.choices && (
-        <Button variant="secondary" onClick={() => setSettings(true)}>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setMessage('');
+            setSettings(true);
+          }}
+        >
           Configure export fields
         </Button>
       )}
       {r.download && <Downloads path={path} allowed={r.allowed} />}
       {settings && (
         <ActionDialog
+          motion
           title="Allowed export fields"
           confirm="Save fields"
-          onDismiss={() => setSettings(false)}
+          onDismiss={dismiss}
           onSubmit={(form) => save({ action: 'fields', fields: form.getAll('field') })}
         >
           <p>Choose at least one field for all attendee downloads from this event.</p>
@@ -172,9 +234,10 @@ export function Records({ id }: { id: string }) {
       )}
       {review && (
         <ActionDialog
+          motion
           title="Review registration mismatch"
           confirm="Record decision"
-          onDismiss={() => setReview(undefined)}
+          onDismiss={dismiss}
           onSubmit={(form) =>
             save({
               action: 'resolve',
@@ -209,8 +272,32 @@ export function Records({ id }: { id: string }) {
 }
 function Downloads({ path, allowed }: { path: string; allowed: string[] }) {
   const [fields, set] = useState(allowed);
+  const action = useAction();
+  const [formatPending, setPending] = useState('');
+  function download(format: string) {
+    setPending(format);
+    void action.run(async () => {
+      const response = await fetch(
+        '/api' + path + '/export/' + format + '?fields=' + fields.join(','),
+        { cache: 'no-store', redirect: 'error' },
+      );
+      const mime =
+        format === 'csv'
+          ? 'text/csv'
+          : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      if (!response.ok || !response.headers.get('content-type')?.startsWith(mime))
+        throw new Error('Attendance export unavailable. Try again.');
+      const blob = await response.blob();
+      if (!blob.size) throw new Error('The attendance export was empty.');
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'attendance-' + path.split('/').pop() + '.' + format;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    });
+  }
   return (
-    <fieldset className="flex flex-wrap gap-4">
+    <fieldset disabled={action.busy} className="flex flex-wrap items-center gap-4">
       <legend className="mb-2 font-bold">Download verified attendees</legend>
       {allowed.map((f) => (
         <label key={f}>
@@ -224,14 +311,17 @@ function Downloads({ path, allowed }: { path: string; allowed: string[] }) {
       ))}
       {!!fields.length &&
         ['csv', 'xlsx'].map((format) => (
-          <a
+          <Button
             key={format}
-            className="font-bold text-primary underline"
-            href={'/api' + path + '/export/' + format + '?fields=' + fields.join(',')}
+            variant="secondary"
+            isLoading={action.busy && formatPending === format}
+            onClick={() => download(format)}
           >
             {format === 'csv' ? 'CSV' : 'Excel'}
-          </a>
+          </Button>
         ))}
+      {!fields.length && <p role="status">Choose at least one field to download.</p>}
+      {action.feedback}
     </fieldset>
   );
 }
@@ -244,7 +334,7 @@ function ImportList({
   revision: number;
   reload: () => void;
 }) {
-  const { busy, feedback, run } = useAction();
+  const { busy, feedback, run, clear } = useAction();
   const [preview, set] = useState<Preview & { file: { name: string; data: string } }>();
   return (
     <details>
@@ -263,7 +353,7 @@ function ImportList({
           onChange={(e) => {
             const selected = e.target.files?.[0];
             set(undefined);
-            e.target.value = '';
+            clear();
             if (selected)
               void run(async () => {
                 if (selected.size > 2097152) throw new Error('Select a file up to 2 MB.');
@@ -275,6 +365,7 @@ function ImportList({
               });
           }}
         />
+        {busy && !preview && <p role="status">Checking registration list…</p>}
         {feedback}
         {preview && (
           <>
@@ -289,7 +380,7 @@ function ImportList({
               ))}
             </ul>
             <Button
-              disabled={busy}
+              isLoading={busy}
               onClick={() =>
                 void run(async () => {
                   await apiClient.post(path, {

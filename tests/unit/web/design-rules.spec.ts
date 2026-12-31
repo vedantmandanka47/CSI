@@ -12,7 +12,7 @@ function violations(line: string) {
   return small || elevation;
 }
 
-describe('Flat design rules', () => {
+describe('Material design rules', () => {
   it.each(['text-[10px]', 'lg:text-[0.7rem]', 'font-size: 11px', 'hover:shadow-md', 'backdrop-blur-sm', 'drop-shadow-sm'])(
     'flags %s', (line) => expect(violations(line)).toBe(true),
   );
@@ -20,7 +20,7 @@ describe('Flat design rules', () => {
     'allows %s', (line) => expect(violations(line)).toBe(false),
   );
 
-  it('uses readable type and flat surfaces in frontend source', () => {
+  it('uses readable type and avoids arbitrary elevation utilities in frontend source', () => {
     const failures: string[] = [];
     for (const file of readdirSync(source, { recursive: true, encoding: 'utf8' })) {
       if (!/\.(?:tsx?|css)$/.test(file)) continue;

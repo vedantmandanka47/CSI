@@ -1,5 +1,7 @@
 'use client';
 
+import '@/styles/profile-motion.css';
+
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
@@ -39,7 +41,7 @@ export default function ForgotPasswordPage() {
     <AuthLayout
       headline="Locked out? Happens."
       subheadline="Enter your email and we will send a one-time reset link to get you back in."
-      terminalSnippet="> auth.recover('email')"
+      scene="recover"
     >
       <div className="space-y-6 text-left">
         <div className="space-y-1.5">
@@ -50,16 +52,6 @@ export default function ForgotPasswordPage() {
             We&apos;ll send password reset instructions to your registered email.
           </p>
         </div>
-
-        {errorMsg && (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-md border-[1.5px] border-danger/40 bg-danger/10 p-3.5 text-xs font-medium text-danger leading-relaxed"
-          >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
 
         {submitted ? (
           <div role="status" className="space-y-5">
@@ -82,7 +74,7 @@ export default function ForgotPasswordPage() {
             <div className="pt-1">
               <Link
                 href="/login"
-                className="inline-flex h-12 w-full items-center justify-center rounded-md border-[1.5px] border-auth-border bg-surface px-5 text-sm font-semibold text-text hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="md-action inline-flex h-12 w-full items-center justify-center rounded-pill border-[1.5px] border-auth-border bg-surface px-5 text-sm font-semibold text-text hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 Back to sign in
               </Link>
@@ -116,11 +108,21 @@ export default function ForgotPasswordPage() {
           </form>
         )}
 
+        {errorMsg && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-md border-[1.5px] border-danger/40 bg-danger/10 p-3.5 text-xs font-medium text-danger leading-relaxed"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
         <p className="border-t border-auth-border pt-5 text-sm text-text-muted">
           Remembered it?{' '}
           <Link
             href="/login"
-            className="font-semibold text-auth-navy underline underline-offset-4 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+            className="font-semibold text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
           >
             Back to sign in
           </Link>

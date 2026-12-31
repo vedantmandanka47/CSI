@@ -9,9 +9,9 @@ interface CardProps {
 export function Card({ interactive = false, className = '', children }: CardProps) {
   return (
     <div
-      className={`rounded-lg border-[1.5px] border-border bg-surface p-6 ${
+      className={`md-card min-w-0 rounded-xl border border-border bg-surface p-5 sm:p-6 ${
         interactive
-          ? 'transition-colors hover:border-border-strong focus-within:border-primary motion-reduce:transition-none'
+          ? 'md-card-interactive hover:border-border-strong focus-within:border-primary motion-reduce:transition-none'
           : ''
       } ${className}`}
     >

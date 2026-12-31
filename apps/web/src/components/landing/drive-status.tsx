@@ -80,7 +80,6 @@ export function DriveDetails() {
   const status = useContext(DriveContext);
   return (
     <SectionHeader
-      inverted
       title="Branch membership"
       description={
         status?.message ?? 'Membership status is unavailable. Check back soon for enrollment dates.'

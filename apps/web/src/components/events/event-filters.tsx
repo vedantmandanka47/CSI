@@ -1,7 +1,8 @@
 'use client';
 
 import { FilterToolbar } from '@/components/ui/data-view';
-import React from 'react';
+import { Button } from '@/components/ui/button';
+import './event-filters.css';
 import { Search, CalendarDays } from 'lucide-react';
 
 interface EventFiltersProps {
@@ -31,53 +32,37 @@ export function EventFilters({
   onStatusChange,
 }: EventFiltersProps) {
   return (
-    <div className="space-y-4 rounded-xl border-[1.5px] border-border bg-surface p-4 sm:p-6">
+    <div className="space-y-5 rounded-2xl bg-surface p-4 sm:p-6">
       {/* Top row: Status Tabs & Search Bar & Calendar export */}
       <FilterToolbar>
         {/* Status Tabs */}
-        <div className="inline-flex flex-wrap rounded-lg border-[1.5px] border-border bg-surface-raised p-1 text-xs font-medium">
-          <button
-            type="button"
-            aria-pressed={selectedStatus === 'upcoming'}
-            onClick={() => onStatusChange('upcoming')}
-            className={`rounded-md px-3 py-1.5 transition-all ${
-              selectedStatus === 'upcoming'
-                ? 'bg-surface font-semibold text-text border-[1.5px] border-border'
-                : 'text-text-muted hover:text-text'
-            }`}
-          >
-            Upcoming
-          </button>
-          <button
-            type="button"
-            aria-pressed={selectedStatus === 'past'}
-            onClick={() => onStatusChange('past')}
-            className={`rounded-md px-3 py-1.5 transition-all ${
-              selectedStatus === 'past'
-                ? 'bg-surface font-semibold text-text border-[1.5px] border-border'
-                : 'text-text-muted hover:text-text'
-            }`}
-          >
-            Past
-          </button>
-          <button
-            type="button"
-            aria-pressed={selectedStatus === 'all'}
-            onClick={() => onStatusChange('all')}
-            className={`rounded-md px-3 py-1.5 transition-all ${
-              selectedStatus === 'all'
-                ? 'bg-surface font-semibold text-text border-[1.5px] border-border'
-                : 'text-text-muted hover:text-text'
-            }`}
-          >
-            All events
-          </button>
+        <div
+          role="group"
+          aria-label="Event dates"
+          className="date-options rounded-pill bg-surface-raised p-1"
+        >
+          <div className="relative grid grid-cols-3" data-status={selectedStatus}>
+            {(['upcoming', 'past', 'all'] as const).map((status) => (
+              <Button
+                key={status}
+                variant="ghost"
+                size="sm"
+                aria-pressed={status === selectedStatus}
+                onClick={() => onStatusChange(status)}
+              >
+                {{ upcoming: 'Upcoming', past: 'Past', all: 'All events' }[status]}
+              </Button>
+            ))}
+          </div>
         </div>
 
         {/* Search input & Calendar actions */}
         <div className="flex items-center gap-3">
           <div className="relative min-w-0 flex-1 sm:w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-muted" aria-hidden="true" />
+            <Search
+              className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-muted"
+              aria-hidden="true"
+            />
             <input
               type="search"
               maxLength={100}
@@ -85,7 +70,7 @@ export function EventFilters({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Search events"
-              className="w-full rounded-lg border-[1.5px] border-control bg-surface pl-9 pr-3 py-1.5 text-xs text-text placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-lg border-[1.5px] border-control bg-surface pl-9 pr-3 py-1.5 text-base text-text placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
 
@@ -93,7 +78,8 @@ export function EventFilters({
             href="/api/calendar/feed.ics"
             download="csi-gcet-feed.ics"
             title="Subscribe to iCalendar Feed (RFC 5545)"
-            className="inline-flex items-center gap-1.5 rounded-lg border-[1.5px] border-border bg-surface-raised px-3 py-1.5 text-xs font-semibold text-text hover:bg-surface hover:border-border-strong transition-colors"
+            aria-label="Subscribe to event calendar"
+            className="md-action min-h-11 min-w-11 inline-flex justify-center items-center gap-1.5 rounded-pill border-[1.5px] border-border bg-surface-raised px-3 py-1.5 text-xs font-semibold text-text hover:bg-surface hover:border-border-strong transition-colors"
           >
             <CalendarDays className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
             <span className="hidden sm:inline">Subscribe (.ics)</span>
@@ -112,9 +98,9 @@ export function EventFilters({
               key={cat.id || 'all'}
               type="button"
               onClick={() => onCategoryChange(cat.id)}
-              className={`rounded-full px-3 py-1 text-xs transition-colors ${
+              className={`md-chip rounded-pill min-h-10 px-3 py-1 text-md-label-md border font-semibold ${
                 isActive
-                  ? 'bg-primary text-primary-foreground font-semibold'
+                  ? 'bg-primary border-transparent text-primary-foreground'
                   : 'bg-surface-raised text-text-muted border border-border hover:text-text hover:bg-surface'
               }`}
             >

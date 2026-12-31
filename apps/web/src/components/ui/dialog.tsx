@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 interface DialogProps {
   label: string;
@@ -29,9 +29,30 @@ export function Dialog({ label, onDismiss, busy, className, children }: DialogPr
         event.preventDefault();
         if (!busy) onDismiss();
       }}
-      className={`m-auto max-h-[90dvh] w-[calc(100%-2rem)] overflow-auto rounded-xl border-[1.5px] border-border bg-surface p-4 text-text backdrop:bg-text/50 sm:p-6 ${className}`}
+      className={`md-dialog m-auto max-h-[90dvh] w-[calc(100%-2rem)] overflow-auto rounded-xl border border-border bg-surface-low p-5 text-text backdrop:bg-scrim/50 sm:p-7 ${className}`}
     >
       {children}
     </dialog>
   );
+}
+
+export function useReviewDialog(close: () => void) {
+  const [closing, setClosing] = useState(false);
+  useLayoutEffect(() => {
+    if (!closing) return;
+    const timer = window.setTimeout(() => {
+      setClosing(false);
+      close();
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [closing, close]);
+  function dismiss() {
+    if (
+      document.querySelector('.md-shell[data-input="pointer"] dialog[open]') &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      setClosing(true);
+    else close();
+  }
+  return { dismiss, closing, animation: closing ? 'workspace-close' : 'workspace-open' };
 }

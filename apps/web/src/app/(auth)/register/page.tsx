@@ -1,5 +1,7 @@
 'use client';
 
+import '@/styles/profile-motion.css';
+
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { Notice } from '@/components/ui/feedback';
@@ -93,7 +95,7 @@ export default function RegisterPage() {
       <AuthLayout
         headline="Build things. Together."
         subheadline="Your student branch account is ready for email verification."
-        terminalSnippet="> join('csi-gcet') // pending verification"
+        scene="register"
         panelDetail={panelDetail}
       >
         <div className="space-y-6 text-left">
@@ -119,7 +121,7 @@ export default function RegisterPage() {
           <div className="pt-2">
             <Link
               href="/login"
-              className="inline-flex h-12 w-full items-center justify-center rounded-md bg-auth-accent px-5 text-sm font-semibold text-auth-on-accent transition-all hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-auth-navy focus-visible:ring-offset-2"
+              className="md-action inline-flex h-12 w-full items-center justify-center rounded-pill bg-auth-accent px-5 text-sm font-semibold text-auth-on-accent hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
             >
               Back to sign in
             </Link>
@@ -133,7 +135,7 @@ export default function RegisterPage() {
     <AuthLayout
       headline="Build things. Together."
       subheadline="Join students across CE and IT building real software, running labs, and shipping projects."
-      terminalSnippet="> join('csi-gcet')"
+      scene="register"
       panelDetail={panelDetail}
     >
       <div className="space-y-6 text-left">
@@ -145,8 +147,6 @@ export default function RegisterPage() {
             Sign up during an open membership drive with a personal email address.
           </p>
         </div>
-
-        {errorMsg && <Notice error>{errorMsg}</Notice>}
 
         <form onSubmit={handleSubmit} className="space-y-5" noValidate>
           {/* Name */}
@@ -261,11 +261,13 @@ export default function RegisterPage() {
           </div>
         </form>
 
+        {errorMsg && <Notice error>{errorMsg}</Notice>}
+
         <p className="border-t border-auth-border pt-5 text-sm text-text-muted">
           Already have an account?{' '}
           <Link
             href="/login"
-            className="font-semibold text-auth-navy underline underline-offset-4 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-auth-accent rounded-sm"
+            className="font-semibold text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-auth-accent rounded-sm"
           >
             Sign in
           </Link>

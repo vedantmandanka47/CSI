@@ -1,0 +1,82 @@
+/* A selection moves only when entering or leaving Dashboard within member navigation. */
+.md-shell[data-member-nav] :is(a.md-destination, .md-indicator)[data-moving] {
+  position: relative;
+  isolation: isolate;
+  background-color: transparent;
+  transition: none;
+}
+.md-shell[data-member-nav] [data-moving]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--color-primary-container);
+  pointer-events: none;
+}
+
+.md-shell[data-dashboard] {
+  --dash-ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+.md-shell[data-dashboard] :is(a, button) {
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.md-shell[data-dashboard]
+  :is(.md-action, .md-destination, .md-compact-item, button, .member-canvas a) {
+  --layer: transparent;
+  transition: none;
+  transform: none;
+}
+.md-shell[data-dashboard] :is(.md-action, .member-canvas > div:first-child a) {
+  border-radius: var(--radius-pill);
+}
+.md-shell[data-dashboard] .member-canvas a.group svg {
+  transform: none;
+  transition: none;
+}
+.md-shell[data-dashboard] .md-compact-item:active .md-indicator {
+  transform: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .md-shell[data-dashboard]
+    :is(
+      .md-action:not(.bg-primary),
+      a.md-destination:not([aria-current]),
+      button:not(.md-compact-item),
+      .member-canvas a.bg-secondary-container,
+      .member-canvas > div:first-child a
+    ):hover:not(:disabled) {
+    background-color: var(--color-surface-strong);
+  }
+  .md-shell[data-dashboard] .md-action.bg-primary:hover:not(:disabled) {
+    background-color: var(--color-primary-hover);
+  }
+  .md-shell[data-dashboard] a.md-destination[aria-current]:hover {
+    background-color: var(--color-secondary-container);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .md-shell[data-dashboard]:not([data-input='keyboard']) .dashboard-ready {
+    transition: opacity 180ms var(--dash-ease);
+  }
+  @starting-style {
+    .md-shell[data-dashboard]:not([data-input='keyboard']) .dashboard-ready {
+      opacity: 0.67;
+    }
+  }
+  .md-shell[data-dashboard]:not([data-input='keyboard'])
+    :is(.md-action, .md-destination, .md-compact-item, button, .member-canvas a) {
+    transition:
+      transform 120ms var(--dash-ease),
+      background-color 150ms var(--dash-ease),
+      color 150ms var(--dash-ease);
+  }
+  .md-shell[data-dashboard][data-input='pointer']
+    :is(.md-action, a.md-destination, .md-compact-item, button, .member-canvas a):not(
+      :disabled
+    ):active {
+    transform: scale(0.97);
+  }
+}

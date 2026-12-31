@@ -66,6 +66,7 @@ export function Tasks({
   const owners = new Map(open.map((t) => [t.assignedToId, t.assignedTo?.name ?? 'Unassigned']));
   const [dialog, setDialog] = useState<'create' | TaskResponse>();
   const [message, setMessage] = useState('');
+  const [target, setTarget] = useState('');
   const action = useAction();
   const tasks = data?.tasks;
   return (
@@ -98,17 +99,19 @@ export function Tasks({
           {Array.from(owners, ([id, name]) => {
             const work = open.filter((t) => t.assignedToId === id);
             return (
-              <button
+              <Button
+                size="sm"
+                variant="ghost"
                 key={id ?? 'none'}
                 disabled={!id}
-                className="block py-1 underline"
+                className="max-w-full whitespace-normal"
                 onClick={() => {
                   setOwner(id ?? '');
                   setPage(1);
                 }}
               >
                 {name} · {work.length} open · {work.filter(overdue).length} overdue
-              </button>
+              </Button>
             );
           })}
         </Card>
@@ -139,13 +142,20 @@ export function Tasks({
           {priorities}
         </Select>
         {rights.lead && (
-          <Button size="lg" disabled={action.busy} onClick={() => setDialog('create')}>
+          <Button
+            size="lg"
+            disabled={action.busy}
+            onClick={() => {
+              setMessage('');
+              setDialog('create');
+            }}
+          >
             New task
           </Button>
         )}
       </div>
       {feedback}
-      {action.feedback}
+
       {message && <Notice>{message}</Notice>}
       {tasks && !tasks.length && <EmptyState title="No matching tasks" />}
       {tasks?.map((t) => (
@@ -177,6 +187,7 @@ export function Tasks({
               onChange={(e) => {
                 const status = e.target.value;
                 setMessage('');
+                setTarget(t.id);
                 void action.run(async () => {
                   await apiClient.patch(url + '/' + t.id, { status });
                   reload();
@@ -201,6 +212,7 @@ export function Tasks({
                 </option>
               ))}
             </Select>
+            {target === t.id && action.feedback}
             {rights.lead && (
               <Button
                 variant="secondary"
@@ -227,6 +239,7 @@ export function Tasks({
       {data && data.total > page * 20 && <Button onClick={() => setPage(page + 1)}>Next</Button>}
       {dialog && (
         <ActionDialog
+          motion
           title={dialog === 'create' ? (editing ? 'Save task' : 'Create task') : 'Delete task?'}
           confirm={
             dialog === 'create' ? (editing ? 'Save task' : 'Create task') : 'Confirm deletion'

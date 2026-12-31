@@ -1,11 +1,11 @@
 'use client';
 import { useState } from 'react';
-import Link from 'next/link';
+
 import { EventCategory } from '@csi/shared';
 import { OperationsPage, ActionDialog, useAction, useRecords } from '@/components/operations';
 import { Card } from '@/components/ui/card';
 import { Input, Select, Textarea } from '@/components/ui/field';
-import { Button } from '@/components/ui/button';
+import { Button, ButtonLink } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Notice } from '@/components/ui/feedback';
 import { apiClient } from '@/lib/api-client';
@@ -87,10 +87,40 @@ const lines = (f: FormData, key: string) =>
     .filter(Boolean);
 const venueName = (data: Data, id: string) =>
   data.venues.find((v) => v.id === id)?.name ?? 'Unavailable venue';
-function Slot({ data, venueId }: { data: Data; venueId?: string }) {
+function checkedSlot(data: Data) {
+  const params = new URLSearchParams(window.location.search);
+  const venue = params.get('venue_id'),
+    start = params.get('starts_at'),
+    end = params.get('ends_at');
+  if (
+    !start ||
+    !end ||
+    !venue ||
+    !data.venues.some((v) => v.id === venue) ||
+    !(Date.parse(start) < Date.parse(end)) ||
+    !Number.isFinite(new Date(Date.parse(end) + 19800000).getTime())
+  )
+    return;
+  return { venue, start: local(start), end: local(end) };
+}
+function Slot({
+  data,
+  venueId,
+  initial,
+}: {
+  data: Data;
+  venueId?: string;
+  initial?: ReturnType<typeof checkedSlot>;
+}) {
   return (
     <>
-      <Select label="Venue" required id="venue" name="venueId" defaultValue={venueId}>
+      <Select
+        label="Venue"
+        required
+        id="venue"
+        name="venueId"
+        defaultValue={venueId ?? initial?.venue}
+      >
         <option value="">Choose a venue</option>
         {data.venues.map((v) => (
           <option key={v.id} value={v.id}>
@@ -98,23 +128,40 @@ function Slot({ data, venueId }: { data: Data; venueId?: string }) {
           </option>
         ))}
       </Select>
-      <Input id="start" type="datetime-local" required label="Start (IST)" name="start" />
-      <Input id="end" type="datetime-local" required label="End (IST)" name="end" />
+      <Input
+        id="start"
+        type="datetime-local"
+        required
+        label="Start (IST)"
+        name="start"
+        defaultValue={initial?.start}
+      />
+      <Input
+        id="end"
+        type="datetime-local"
+        required
+        label="End (IST)"
+        name="end"
+        defaultValue={initial?.end}
+      />
     </>
   );
 }
 export default function Page() {
   return (
-    <OperationsPage title="Event planning">
+    <OperationsPage memberFeedback title="Event planning">
       <Board />
     </OperationsPage>
   );
 }
 function Board() {
   const { data, refresh, feedback } = useRecords<Data>(path);
+  const [initial, setInitial] = useState<ReturnType<typeof checkedSlot>>();
   const [draft, setDraft] = useState<Plan | 'new'>(),
     [search, setSearch] = useState(''),
     [room, setRoom] = useState('');
+  const [target, setTarget] = useState('');
+  const [submitted, setSubmitted] = useState('');
   const action = useAction();
   if (!data) return feedback;
   const { rights: r, plans } = data;
@@ -128,15 +175,28 @@ function Board() {
   const slots = data.calendar.filter((c) => !room || c.venueId === room);
   return (
     <>
-      <div className="flex flex-wrap items-end gap-3 justify-between">
+      <div className="action-shelf flex flex-wrap items-end gap-3 justify-between">
         <Input
           label="Search proposals"
           type="search"
           id="search"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSubmitted('');
+            setSearch(e.target.value);
+          }}
         />
-        {r.canPropose && <Button onClick={() => setDraft('new')}>New proposal</Button>}
+        {r.canPropose && (
+          <Button
+            onClick={() => {
+              setSubmitted('');
+              setInitial(checkedSlot(data));
+              setDraft('new');
+            }}
+          >
+            New proposal
+          </Button>
+        )}
       </div>
       <Card>
         <details>
@@ -170,9 +230,10 @@ function Board() {
           </div>
         </details>
       </Card>
-      {action.feedback}
+      {submitted && <Notice>{submitted}</Notice>}
       {draft && (
         <ActionDialog
+          motion
           title={base ? 'Reuse proposal' : 'New proposal'}
           confirm="Submit to Head"
           onDismiss={() => setDraft(undefined)}
@@ -192,6 +253,7 @@ function Board() {
                 skills: lines(f, 'skills'),
               },
             });
+            setSubmitted(String(f.get('title')) + ' submitted for Head review.');
             setSearch('');
           }}
         >
@@ -249,7 +311,7 @@ function Board() {
             optional
             defaultValue={d?.skills.join('\n')}
           />
-          <Slot data={data} venueId={d?.venueId} />
+          <Slot data={data} venueId={d?.venueId} initial={base ? undefined : initial} />
           <div className="grid grid-cols-2 gap-3">
             <Input
               type="number"
@@ -319,7 +381,7 @@ function Board() {
                 ? 'approve'
                 : null;
         return (
-          <Card className="space-y-4 break-words" key={p.id}>
+          <Card className="proposal-record space-y-4 break-words" key={p.id}>
             <Badge variant="primary">
               {p.state} · {r.committees.find((c) => c.id === p.committeeId)?.name}
             </Badge>
@@ -329,10 +391,12 @@ function Board() {
               {stamp(d.end)} IST{' '}
               {d.count > 1 && ' · ' + d.count + ' dates every ' + d.interval + ' days'}
             </p>
-            {p.reason && <Notice>{p.reason}</Notice>}
+            {p.reason && (
+              <p className="rounded-xl bg-surface-raised p-4">Revision reason · {p.reason}</p>
+            )}
             <details>
               <summary className="cursor-pointer font-semibold">Proposal and workflow</summary>
-              <div className="space-y-2 py-3 whitespace-pre-line">
+              <div className="space-y-2 rounded-lg bg-surface-low p-4 whitespace-pre-line">
                 <p>{d.description}</p>
                 {Object.entries({
                   Skills: d.skills.join(', '),
@@ -350,7 +414,7 @@ function Board() {
                     ),
                 )}
                 <a
-                  className="underline"
+                  className="md-action inline-flex rounded-pill bg-surface px-4 py-3 font-semibold text-primary"
                   download={'proposal-' + p.id + '.json'}
                   href={
                     'data:application/json;charset=utf-8,' +
@@ -363,14 +427,27 @@ function Board() {
             </details>
             <div className="flex flex-wrap gap-3">
               {r.canPropose && (
-                <Button variant="secondary" onClick={() => setDraft(p)}>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setSubmitted('');
+                    setDraft(p);
+                  }}
+                >
                   Use as template
                 </Button>
               )}
               {step && (
                 <Button
                   disabled={action.busy}
-                  onClick={() => void action.run(() => save({ action: 'review', id: p.id, step }))}
+                  onClick={() => {
+                    setTarget(p.id);
+                    setSubmitted('');
+                    void action.run(
+                      () => save({ action: 'review', id: p.id, step }),
+                      step === 'endorse' ? 'Sent to leadership.' : 'Proposal approved.',
+                    );
+                  }}
                 >
                   {step === 'endorse' ? 'Send to leadership' : 'Approve proposal'}
                 </Button>
@@ -378,7 +455,10 @@ function Board() {
               {p.state === 'approved' && !p.events.length && r.canReserve && (
                 <Button
                   disabled={action.busy}
-                  onClick={() => void action.run(() => save({ action: 'hold', id: p.id }))}
+                  onClick={() => {
+                    setTarget(p.id);
+                    void action.run(() => save({ action: 'hold', id: p.id }), 'Dates reserved.');
+                  }}
                 >
                   Reserve {d.count} {d.count === 1 ? 'date' : 'dates'}
                 </Button>
@@ -390,8 +470,11 @@ function Board() {
                 onSubmit={(e) => {
                   e.preventDefault();
                   const reason = new FormData(e.currentTarget).get('reason');
-                  void action.run(() =>
-                    save({ action: 'review', id: p.id, step: 'return', reason }),
+                  setTarget(p.id);
+                  setSubmitted('');
+                  void action.run(
+                    () => save({ action: 'review', id: p.id, step: 'return', reason }),
+                    'Returned for changes.',
                   );
                 }}
               >
@@ -401,6 +484,7 @@ function Board() {
                 </Button>
               </form>
             )}
+            {target === p.id && action.feedback}
             {p.events.map((e) => (
               <DatePanel key={e.id} data={data} event={e} workflow={d.workflow} save={save} />
             ))}
@@ -431,6 +515,7 @@ function DatePanel({
 }) {
   const [dialog, setDialog] = useState<keyof typeof labels>();
   const action = useAction();
+  const [message, setMessage] = useState('');
   const update = (name: string, params = {}) =>
     save({ action: name, id: e.id, revision: e.revision, ...params });
   const active = e.state !== 'cancelled' && Date.parse(e.endsAt) > Date.now();
@@ -438,7 +523,10 @@ function DatePanel({
     <Button
       size="sm"
       variant={name === 'publish' ? 'primary' : 'secondary'}
-      onClick={() => setDialog(name)}
+      onClick={() => {
+        setMessage('');
+        setDialog(name);
+      }}
     >
       {name === 'registration' ? 'Registration settings' : labels[name]}
     </Button>
@@ -452,9 +540,13 @@ function DatePanel({
         {e.state === 'cancelled' ? (
           'Cancelled'
         ) : e.state === 'published' ? (
-          <Link className="underline" href={'/events/' + e.slug}>
+          <ButtonLink
+            variant="secondary"
+            className="max-w-full whitespace-normal [overflow-wrap:anywhere]"
+            href={'/events/' + e.slug}
+          >
             Published · View event
-          </Link>
+          </ButtonLink>
         ) : e.confirmation ? (
           'College confirmed · Private'
         ) : (
@@ -462,7 +554,11 @@ function DatePanel({
         )}
       </p>
       {data.rights.lead && (
-        <Link className="block underline" href={'/admin/finance?event=' + e.id}>
+        <ButtonLink
+          variant="secondary"
+          className="max-w-full whitespace-normal [overflow-wrap:anywhere]"
+          href={'/admin/finance?event=' + e.id}
+        >
           {e.budget
             ? 'Budget · ' +
               e.budget.state +
@@ -471,14 +567,14 @@ function DatePanel({
               ' · ' +
               e.budget.description
             : 'View event finances'}
-        </Link>
+        </ButtonLink>
       )}
       {e.confirmation && <p>Approval reference · {e.confirmation}</p>}
       {e.outreach && (
-        <Notice>
+        <p className="rounded-xl bg-surface-raised p-4">
           Notify external participants through the registration platform. CSI can only reach known
           contacts.
-        </Notice>
+        </p>
       )}
       {active && (
         <>
@@ -493,13 +589,17 @@ function DatePanel({
                 type="checkbox"
                 checked={e.completedSteps.includes(i)}
                 disabled={!data.rights.lead || !data.rights.canEdit || action.busy}
-                onChange={() => void action.run(() => update('progress', { index: i }))}
+                onChange={() => {
+                  setMessage('');
+                  void action.run(() => update('progress', { index: i }));
+                }}
               />{' '}
               {step}
             </label>
           ))}
         </>
       )}
+      {message && <Notice>{message}</Notice>}
       {action.feedback}
       {data.rights.lead && data.rights.canEdit && (
         <div className="flex flex-wrap gap-2">
@@ -517,6 +617,7 @@ function DatePanel({
       )}
       {dialog && (
         <ActionDialog
+          motion
           title={labels[dialog]}
           confirm={labels[dialog]}
           onDismiss={() => setDialog(undefined)}
@@ -533,6 +634,16 @@ function DatePanel({
             else if (dialog === 'postpone')
               await update(dialog, { ...values, start: iso(f, 'start'), end: iso(f, 'end') });
             else await update(dialog, values);
+            setMessage(
+              {
+                confirm: 'College approval recorded.',
+                registration: 'Registration settings saved.',
+                publish: 'Event published.',
+                postpone: 'Date postponed.',
+                cancel: 'Date cancelled.',
+                outreach: 'Notification recorded.',
+              }[dialog],
+            );
           }}
         >
           <p>

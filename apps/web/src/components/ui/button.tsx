@@ -3,22 +3,24 @@ import Link from 'next/link';
 import { Loader2 } from 'lucide-react';
 import { clsx } from 'clsx';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'tonal' | 'fab';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const BASE_CLASSES =
-  'inline-flex items-center justify-center gap-2 rounded-md font-semibold transition-all active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 text-center';
+  'md-action inline-flex items-center justify-center gap-2 font-semibold focus-visible:outline-offset-4 disabled:cursor-not-allowed disabled:opacity-50 text-center';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'bg-primary text-primary-foreground hover:bg-primary-hover border-[1.5px] border-transparent',
-  secondary: 'border-[1.5px] border-control bg-surface text-text hover:bg-surface-raised',
-  ghost: 'border-[1.5px] border-transparent bg-transparent text-text-muted hover:text-text hover:bg-surface-raised',
+  primary: 'bg-primary text-primary-foreground',
+  tonal: 'bg-secondary-container text-on-secondary-container',
+  fab: 'md-fab bg-primary-container text-on-primary-container',
+  secondary: 'border border-control text-primary bg-surface',
+  ghost: 'text-primary bg-transparent',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'min-h-9 px-3.5 text-xs',
-  md: 'min-h-11 px-5 text-sm',
-  lg: 'min-h-12 px-6 text-sm',
+  sm: 'min-h-10 px-4 text-md-label-md',
+  md: 'min-h-11 px-5 text-md-label-lg',
+  lg: 'min-h-14 px-7 text-md-title-md',
 };
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -42,12 +44,20 @@ export function Button({
   return (
     <button
       type={type}
-      className={clsx(BASE_CLASSES, VARIANT_CLASSES[variant], SIZE_CLASSES[size], className)}
+      className={clsx(
+        BASE_CLASSES,
+        variant !== 'fab' && 'rounded-pill',
+        VARIANT_CLASSES[variant],
+        SIZE_CLASSES[size],
+        className,
+      )}
       {...props}
       disabled={disabled || isLoading}
       aria-busy={isLoading || undefined}
     >
-      {isLoading && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+      {isLoading && (
+        <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+      )}
       {isLoading && loadingText ? loadingText : children}
     </button>
   );
@@ -66,7 +76,13 @@ export function ButtonLink({
 }: ButtonLinkProps) {
   return (
     <Link
-      className={clsx(BASE_CLASSES, VARIANT_CLASSES[variant], SIZE_CLASSES[size], className)}
+      className={clsx(
+        BASE_CLASSES,
+        variant !== 'fab' && 'rounded-pill',
+        VARIANT_CLASSES[variant],
+        SIZE_CLASSES[size],
+        className,
+      )}
       {...props}
     />
   );

@@ -18,7 +18,7 @@ Follow the [Version 1 release checklist](V1_RELEASE.md) for staging, production 
 
 ## 2. Release & Deployment Procedure
 
-1. Pull the tagged release into `/opt/csi-gcet-sb` as the `csi` user.
+1. Use a clean checkout of the reviewed `main` tip in `/opt/csi-gcet-sb`. Confirm the HEAD SHA matches GitHub's `origin/main` before building. Follow the release checklist for backups and rollback. Serialize production deployments on this host.
 2. Install dependencies and build the monorepo:
    ```bash
    npm ci
@@ -28,12 +28,24 @@ Follow the [Version 1 release checklist](V1_RELEASE.md) for staging, production 
    ```bash
    set -a && source /etc/csi-gcet/api.env && set +a
    npm run db:migrate:deploy --workspace=apps/api
+   set +a
    ```
-4. Restart services and verify readiness:
+4. From a fresh deployment shell in the repository root, activate production with the following command. This is the production restart step and **publishes a GitHub release** after readiness succeeds. Never use it for rehearsal, rollback, local preview or a routine service restart.
    ```bash
-   sudo systemctl restart csi-api csi-web
-   curl -fsS http://127.0.0.1:4000/api/health/ready
+   node deploy/activate-production.mjs --production
    ```
+
+### Production release requirements
+
+The operator must have read access to the Git origin, write access to the web build directory, permission to restart both units via noninteractive sudo and an operator-scoped `GH_TOKEN` for `vedantmandanka47/CSI` with repository Contents write and permission to create release tags. Supply it through the deployment secret manager for this command only. Keep it out of shell history, builds, application environment files and services. Use the host's installed Node.js. No GitHub Actions write grant is needed.
+
+The command checks the repository and clean main branch against the remote, restarts the services, then checks API database readiness, the web homepage and the deployed build commit at `/version`. It rechecks main before publishing. CI, pushes and merges alone never publish a release. A direct systemd restart skips the release step.
+
+The first successful deployment in each UTC month uses `vYYYY.MM.1`. Later commits increment the highest numeric suffix. A retry of the same commit reuses its tag, including a retry after a failed release request. The command creates a lightweight Git tag on GitHub and a published GitHub release with generated notes. Fetch tags to see them in a different clone. It writes the verified release metadata atomically to `apps/web/.next/csi-release.json` and checks the running web endpoint. The web service must start in `apps/web` as it does under npm workspaces.
+
+Verify the public HTTPS `GET /version` response against GitHub. Only `version` and the 12-character `commit` are returned. Unreleased builds or missing/mismatched metadata produce a null version. A build without Git information returns a null commit and cannot pass activation. Preserve metadata with each matching rollback artifact.
+
+If activation fails, check running services before retrying. Restart and publication are separate operations. A release failure can leave a running deployment, a remote tag or a published release. Resolve the reported stage and rerun the command only while that commit is still the main tip. Never force-move tags. If main moved, review the running revision separately before deploying again.
 
 ---
 

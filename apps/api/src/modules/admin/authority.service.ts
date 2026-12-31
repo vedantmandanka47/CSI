@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
+  CurrentUser,
   accessBatchSchema,
   accessPolicySchema,
   defaultAccess,
@@ -27,7 +28,7 @@ const current = (now: Date) => ({
 const latest = (tx: Tx) => tx.accessRevision.findFirst({ orderBy: { version: 'desc' } });
 const policyOf = (value: unknown) => accessPolicySchema.parse(value ?? defaultAccess);
 
-async function lock(tx: Tx, actor: string, emergency = false) {
+export async function lock(tx: Tx, actor: string, emergency = false) {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(74281903)`;
   const role = await tx.roleAssignment.findFirst({
     where: {
@@ -42,6 +43,38 @@ async function lock(tx: Tx, actor: string, emergency = false) {
     },
   });
   if (!role) throw new ForbiddenException('Your appointment is no longer active.');
+}
+
+type Scope = { actor: CurrentUser; id: string };
+async function personScope(tx: Tx, actor: string, scope: Scope) {
+  const { id } = scope;
+  const deputy = !scope.actor.roles.includes('president');
+  if (scope.actor.id !== actor || id === actor || (deputy && !scope.actor.roles.includes('vp')))
+    throw new ForbiddenException();
+  await lock(tx, actor, deputy);
+  const now = new Date();
+  const target = await tx.user.findFirst({
+    where: { id, status: 'active', applicant: false },
+    select: {
+      membershipExpiresAt: true,
+      roleAssignments: {
+        where: { OR: [{ termEnd: null }, { termEnd: { gt: now } }] },
+        select: {
+          id: true,
+          role: { select: { code: true } },
+          committeeId: true,
+          termStart: true,
+          termEnd: true,
+        },
+      },
+    },
+  });
+  if (!target) throw new BadRequestException('Choose an active member.');
+  const assignments = target.roleAssignments;
+  const protectedOffice = assignments.some(
+    (a) => a.role.code === 'president' || (deputy && a.role.code === 'vp'),
+  );
+  return { deputy, assignments, protectedOffice, expiry: target.membershipExpiresAt };
 }
 
 async function record(
@@ -121,11 +154,63 @@ export class AuthorityService {
     );
   }
 
-  async batch(actor: string, raw: unknown, confirm?: string) {
+  async person(actor: CurrentUser, id: string) {
+    return this.db.$transaction(async (tx) => {
+      const { deputy, assignments, protectedOffice, expiry } = await personScope(tx, actor.id, {
+        actor,
+        id,
+      });
+      const revision = await latest(tx);
+      const policy = policyOf(revision?.policy);
+      const now = new Date();
+      const roles = assignments
+        .filter(
+          (a) =>
+            a.termStart <= now &&
+            a.role.code !== 'admin' &&
+            (!expiry || expiry > now || a.role.code === 'mentor'),
+        )
+        .map((a) => a.role.code as RoleCode);
+      if (!roles.length && !expiry) roles.push(RoleCode.MEMBER);
+      return {
+        deputy,
+        protectedOffice,
+        assignments,
+        version: revision?.version ?? 0,
+        committees: await tx.committee.findMany({
+          select: { id: true, name: true },
+          orderBy: { name: 'asc' },
+        }),
+        rules: policy.rules.filter((r) => r.subject === id),
+        permissions: effectiveAccess(roles, id, policy),
+      };
+    });
+  }
+
+  async batch(actor: string, raw: unknown, confirm?: string, scope?: Scope) {
     const { changes, version, reason } = accessBatchSchema.parse(raw);
     return this.db.$transaction(
       async (tx) => {
-        await lock(tx, actor);
+        if (scope) {
+          const { deputy, assignments, protectedOffice } = await personScope(tx, actor, scope);
+          const change = changes[0];
+          if (
+            protectedOffice ||
+            changes.length !== 1 ||
+            !change ||
+            !(
+              (change.kind === 'appoint' &&
+                change.userId === scope.id &&
+                (!deputy || change.role !== 'vp')) ||
+              (change.kind === 'end' &&
+                assignments.some((a) => a.id === change.id && a.role.code !== 'admin')) ||
+              (change.kind === 'rule' && change.subject === scope.id)
+            )
+          )
+            throw new ForbiddenException(
+              'Only individual appointments and access rules can be changed here.',
+            );
+        } else await lock(tx, actor);
         const previous = await latest(tx);
         if ((previous?.version ?? 0) !== version)
           throw new ConflictException('Settings changed. Refresh and preview again.');
@@ -423,7 +508,8 @@ export class AuthorityService {
         const digest = createHash('sha256')
           .update(JSON.stringify({ actor, changes, version, reason, descriptions, policy }))
           .digest('hex');
-        if (confirm === undefined) return { descriptions, digest, policy };
+        if (confirm === undefined)
+          return scope ? { descriptions, digest } : { descriptions, digest, policy };
         if (confirm !== digest) throw new ConflictException('Preview has changed.');
         for (const write of pending) await write();
         return record(tx, actor, reason, changes, policy);

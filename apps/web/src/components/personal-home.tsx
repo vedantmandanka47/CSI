@@ -62,6 +62,7 @@ function useChanges(reload: () => void) {
   async function save(route: string, body: unknown, message: string) {
     if (busy) return;
     setBusy(true);
+    setResult({ message: '', error: false });
     try {
       const response = await apiClient.post<{ failed?: number }>(path + route, body);
       setResult({
@@ -85,18 +86,23 @@ function useChanges(reload: () => void) {
 }
 
 export function Preferences() {
-  const { data, feedback, reload } = useRecords<Home>(path);
-  const { save, busy, notice } = useChanges(reload);
+  const { data, feedback, refresh } = useRecords<Home>(path);
+  const [revision, bump] = useState(0);
+  const { save, busy, notice } = useChanges(() => {
+    bump((v) => v + 1);
+    refresh();
+  });
   if (!data) return feedback;
   return (
     <Card className="space-y-4">
       <h2 className="text-lg font-bold">Notification preferences</h2>
-      {notice}
+
       <p>
         Account security and membership notices always stay on. You can open the announcements inbox
         even when updates are hidden on Home.
       </p>
       <form
+        key={revision + String(data.feed) + String(data.email)}
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
@@ -108,16 +114,17 @@ export function Preferences() {
           );
         }}
       >
-        <label className="block">
-          <input name="feed" type="checkbox" defaultChecked={data.feed} /> Show announcements on
-          Home
+        <label className="flex items-center gap-3">
+          <input name="feed" type="checkbox" role="switch" defaultChecked={data.feed} /> Show
+          announcements on Home
         </label>
-        <label className="block">
-          <input name="email" type="checkbox" defaultChecked={data.email} /> Email me about
-          announcements
+        <label className="flex items-center gap-3">
+          <input name="email" type="checkbox" role="switch" defaultChecked={data.email} /> Email me
+          about announcements
         </label>
+        {notice}
         <div className="flex flex-wrap gap-3">
-          <Button type="submit" disabled={busy}>
+          <Button type="submit" isLoading={busy} loadingText="Saving…">
             Save notifications
           </Button>
           <Button
@@ -164,13 +171,13 @@ export function PersonalHome() {
     ['president', 'vp', 'core', 'subcore', 'committee'].includes(role),
   );
   return (
-    <>
+    <div className="member-feed grid gap-4">
       {data.available !== undefined && (
         <Card className="space-y-4">
           <h2 className="font-display text-xl font-bold">
             {data.reserved === undefined ? 'Membership income' : 'Officer overview'}
           </h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="officer-metrics grid grid-cols-2 gap-2 sm:grid-cols-3">
             {Object.entries({
               'Ready for approval': data.decisions,
               'Awaiting payment': data.payments,
@@ -193,46 +200,14 @@ export function PersonalHome() {
             {data.reserved !== undefined && (
               <ButtonLink href="/admin/payments">Review payments</ButtonLink>
             )}
-            {data.decisions !== undefined && (
-              <ButtonLink variant="secondary" href="/admin/members">
-                Member records
-              </ButtonLink>
-            )}
-            {user?.roles.includes('president') && (
-              <ButtonLink variant="secondary" href="/admin/settings">
-                President settings
-              </ButtonLink>
-            )}
           </div>
         </Card>
       )}
-      <nav
-        aria-label="Dashboard sections"
-        className="flex flex-wrap gap-x-5 gap-y-3 font-semibold text-primary"
-      >
-        <Link href="/dashboard">Home</Link>
-        {work && <a href="#work">My work</a>}
-        <Link href="/events">Events</Link>
-        {(user?.permissions.includes('attendance.take') ||
-          user?.roles.some((r) => r === 'faculty' || r === 'mentor')) && (
-          <Link href="/admin/attendance">Attendance</Link>
-        )}
-        {user?.roles.some((role) =>
-          ['president', 'vp', 'treasurer', 'faculty', 'mentor'].includes(role),
-        ) && <Link href="/admin/finance">Branch finances</Link>}
-        {user?.roles.some((role) => ['vp', 'president'].includes(role)) && (
-          <Link href="/admin/handover">Annual handover</Link>
-        )}
-        {user?.roles.some((role) => ['core', 'president', 'faculty', 'vp'].includes(role)) && (
-          <Link href="/admin/event-planning">Event planning</Link>
-        )}
-        {work && <Link href="/workspaces">Committees</Link>}
-        <Link href="/account">More</Link>
-        {(work || user?.roles.some((role) => role === 'mentor' || role === 'faculty')) && (
-          <Link href="/documents">Event documents</Link>
-        )}
-        {data.awardsAccess && <Link href="/admin/certificates">Certificate tasks</Link>}
-      </nav>
+      {data.awardsAccess && !user?.roles.some((r) => r === 'vp' || r === 'president') && (
+        <Link className="font-semibold text-primary" href="/admin/certificates">
+          Certificate tasks
+        </Link>
+      )}
       {!!data.awards?.length && (
         <Card className="space-y-3">
           <h2 className="font-display text-xl font-bold">My certificates</h2>
@@ -299,7 +274,7 @@ export function PersonalHome() {
       )}
       {(data.feed || inbox) && data.schedule?.map((n) => <Notice key={n.id}>{n.message}</Notice>)}
       {work && (
-        <section id="work">
+        <section id="work" className="min-w-0">
           <Card className="space-y-3">
             <h2 className="text-xl font-bold">My work</h2>
             {!!data.reviews?.length && (
@@ -440,7 +415,7 @@ export function PersonalHome() {
           </details>
         )}
       </Card>
-    </>
+    </div>
   );
 }
 

@@ -4,10 +4,10 @@ import { OperationsPage, useRecords } from '@/components/operations';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Notice } from '@/components/ui/feedback';
+import { Notice, Progress } from '@/components/ui/feedback';
 export default function Health() {
   return (
-    <OperationsPage title="Service health" adminOnly>
+    <OperationsPage memberFeedback title="Service health" adminOnly>
       <Diagnostics />
     </OperationsPage>
   );
@@ -16,21 +16,34 @@ type Probe = { status: string; timestamp: string; database?: string };
 function Diagnostics() {
   const live = useRecords<Probe>('/health');
   const ready = useRecords<Probe>('/health/ready');
+  const checking = (!live.data && !live.error) || (!ready.data && !ready.error);
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div
+        aria-live="polite"
+        aria-busy={checking}
+        className="health-readout grid gap-3 sm:grid-cols-2"
+      >
         {[live, ready].map((probe, i) => {
           const title = i ? 'Database readiness' : 'API liveness';
           const ok = i
             ? probe.data?.status === 'ready' && probe.data.database === 'connected'
             : probe.data?.status === 'ok';
           return (
-            <Card key={title} className="space-y-4">
+            <Card key={title}>
               <h2 className="font-display text-xl font-bold">{title}</h2>
-              {probe.error ? <Notice error>Probe unavailable</Notice> : probe.feedback}
+              {probe.error ? (
+                <div className="col-span-full">
+                  <Notice error>{title} unavailable. Refresh to check again.</Notice>
+                </div>
+              ) : !probe.data ? (
+                <div className="col-span-full">
+                  <Progress label="Checking…" />
+                </div>
+              ) : null}
               {probe.data && (
                 <>
-                  <Badge variant={ok ? 'success' : 'default'}>{ok ? 'Healthy' : 'Degraded'}</Badge>
+                  <Badge variant={ok ? 'success' : 'accent'}>{ok ? 'Healthy' : 'Degraded'}</Badge>
                   <p className="text-sm text-text-muted">
                     Checked {new Date(probe.data.timestamp).toLocaleString()}
                   </p>
@@ -41,7 +54,8 @@ function Diagnostics() {
         })}
       </div>
       <Button
-        disabled={(!live.data && !live.error) || (!ready.data && !ready.error)}
+        isLoading={checking}
+        loadingText="Checking…"
         onClick={() => {
           live.reload();
           ready.reload();

@@ -1,0 +1,94 @@
+.finance-ui,
+.finance-dialog {
+  --finance-ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+.finance-ui nav button[aria-pressed='true'] {
+  color: var(--color-on-primary-container);
+}
+dialog.finance-dialog {
+  animation: none;
+}
+[data-input='keyboard'] :is(.finance-ui, .finance-dialog) .md-action {
+  transition: none;
+  transform: none;
+}
+[data-input='keyboard'] .finance-dialog .animate-spin {
+  animation: none;
+}
+@supports (appearance: base-select) {
+  :is(.finance-ui, .finance-dialog) select,
+  :is(.finance-ui, .finance-dialog) select::picker(select) {
+    appearance: base-select;
+  }
+  :is(.finance-ui, .finance-dialog) select {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    min-width: 0;
+    overflow: hidden;
+    align-items: center;
+  }
+  :is(.finance-ui, .finance-dialog) select::picker-icon {
+    flex: none;
+  }
+  :is(.finance-ui, .finance-dialog) select::picker(select) {
+    width: anchor-size(width);
+    max-height: min(45dvh, 22rem);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface-raised);
+    color: var(--color-text);
+    border-radius: var(--radius-lg);
+    padding: 6px;
+    box-shadow: var(--elevation-2);
+  }
+  :is(.finance-ui, .finance-dialog) option {
+    padding: 12px;
+    border-radius: var(--radius-md);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  :is(.finance-ui, .finance-dialog) option:is(:hover, :checked, :focus-visible) {
+    background: var(--color-primary-container);
+    color: var(--color-on-primary-container);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-input='pointer'] dialog.finance-dialog,
+  [data-input='pointer'] dialog.finance-dialog::backdrop {
+    opacity: 1;
+    transition: opacity 250ms var(--finance-ease);
+  }
+  [data-input='pointer'] dialog.finance-dialog.exiting,
+  [data-input='pointer'] dialog.finance-dialog.exiting::backdrop {
+    opacity: 0;
+    transition-duration: 180ms;
+  }
+  @starting-style {
+    [data-input='pointer'] dialog.finance-dialog[open],
+    [data-input='pointer'] dialog.finance-dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+  [data-input='pointer'] :is(.finance-ui, .finance-dialog) select::picker(select) {
+    transform-origin: center var(--picker-edge, top);
+    opacity: 0;
+    transform: scale(0.96);
+    transition:
+      opacity 180ms var(--finance-ease),
+      transform 180ms var(--finance-ease),
+      display 180ms allow-discrete,
+      overlay 180ms allow-discrete;
+  }
+  [data-input='pointer'] :is(.finance-ui, .finance-dialog) select:open::picker(select) {
+    opacity: 1;
+    transform: scale(1);
+  }
+  @starting-style {
+    [data-input='pointer'] :is(.finance-ui, .finance-dialog) select:open::picker(select) {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+}

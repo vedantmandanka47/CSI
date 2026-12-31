@@ -1,0 +1,37 @@
+/* Opt in only the reviewed pages, including their shared navigation. */
+.md-shell:has(.public-feedback) {
+  --public-ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+.md-shell:has(.public-feedback) :is(a, button, summary) {
+  -webkit-tap-highlight-color: transparent;
+}
+.md-shell:has(.public-feedback) :is(nav a, footer a, header a, .md-action, button) {
+  text-decoration: none;
+}
+.md-shell:has(.public-feedback) :is(footer a, header a:not(.md-action, .md-destination)) {
+  border-radius: var(--radius-sm);
+}
+.md-shell .public-feedback :is(.md-action, .md-chip, button):is(:active, :focus-visible, :hover),
+.md-shell .public-feedback :is(.md-action, .md-chip, button) {
+  border-radius: var(--radius-pill);
+  transform: none;
+  box-shadow: none;
+  transition: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .md-shell .public-feedback :is(.md-action, .md-chip, button):enabled:hover,
+  .md-shell .public-feedback a.md-action:hover {
+    background-color: var(--color-surface-strong);
+  }
+  .md-shell .public-feedback :is(.md-action, .md-chip, button).bg-primary:hover:not(:disabled) {
+    background-color: var(--color-primary-hover);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .md-shell:not([data-input='keyboard']) .public-feedback :is(.md-action, .md-chip, button) {
+    transition: background-color 150ms var(--public-ease), color 150ms var(--public-ease), transform 120ms var(--public-ease);
+  }
+  .md-shell[data-input='pointer'] .public-feedback :is(.md-action, .md-chip, button):active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}

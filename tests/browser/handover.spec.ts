@@ -17,8 +17,19 @@ test('VP can select unfinished work on mobile while archive access stays preside
   await expect(page.getByText('Transfer choices saved.')).toBeVisible();
   api.role = 'president';
   await page.reload();
-  await expect(page.getByText('Download Workshop ZIP')).toHaveAttribute(
-    'href',
-    '/api/admin/handover/archive/' + id,
+  const endpoint = `/api/admin/handover/archive/${id}`;
+  await page.route('**' + endpoint, (route) =>
+    route.fulfill({
+      headers: { 'Content-Disposition': 'attachment; filename="Workshop.zip"' },
+      body: 'synthetic download',
+    }),
   );
+  const [request, download] = await Promise.all([
+    page.waitForRequest('**' + endpoint),
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download Workshop ZIP' }).click(),
+  ]);
+  expect(request.method()).toBe('GET');
+  expect(download.suggestedFilename()).toBe('Workshop.zip');
+  expect(await download.failure()).toBeNull();
 });

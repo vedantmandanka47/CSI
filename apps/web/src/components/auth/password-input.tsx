@@ -19,7 +19,7 @@ export function PasswordInput(props: Omit<InputProps, 'type' | 'endAction'>) {
           aria-label={`${visible ? 'Hide' : 'Show'} ${String(props.label).toLowerCase()}`}
           aria-controls={props.id}
           disabled={props.disabled}
-          className="absolute right-0 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-md text-text-muted hover:text-text"
+          className="absolute right-1.5 top-1.5 focus-visible:!outline-offset-1 grid h-11 w-11 place-items-center rounded-[calc(var(--radius-md)-6px)] hover:bg-primary-container text-text-muted hover:text-text"
         >
           <Icon className="h-4 w-4" aria-hidden="true" />
         </button>

@@ -6,14 +6,29 @@ function color(token: string) {
 }
 
 const config: Config = {
-  content: [
-    './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
-    './src/components/**/*.{js,ts,jsx,tsx,mdx}',
-    './src/app/**/*.{js,ts,jsx,tsx,mdx}',
-  ],
+  content: {
+    relative: true,
+    files: [
+      './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
+      './src/components/**/*.{js,ts,jsx,tsx,mdx}',
+      './src/app/**/*.{js,ts,jsx,tsx,mdx}',
+    ],
+  },
   theme: {
     extend: {
       colors: {
+        'primary-container': color('primary-container'),
+        'on-primary-container': color('on-primary-container'),
+        'secondary-container': color('secondary-container'),
+        'on-secondary-container': color('on-secondary-container'),
+        'tertiary-container': color('tertiary-container'),
+        'on-tertiary-container': color('on-tertiary-container'),
+        'surface-low': color('surface-low'),
+        'error-container': color('error-container'),
+        'on-error-container': color('on-error-container'),
+        'on-error': color('on-error'),
+        paper: 'var(--paper)',
+        scrim: color('scrim'),
         bg: color('bg'),
         canvas: color('bg'),
         surface: {
@@ -35,8 +50,8 @@ const config: Config = {
           foreground: color('on-primary'),
         },
         secondary: {
-          DEFAULT: color('accent'),
-          foreground: color('on-accent'),
+          DEFAULT: color('secondary'),
+          foreground: color('on-secondary'),
         },
         accent: {
           DEFAULT: color('accent'),
@@ -57,7 +72,31 @@ const config: Config = {
           border: color('auth-border'),
         },
       },
+      fontSize: Object.fromEntries(
+        ['display', 'headline', 'title', 'body', 'label'].flatMap((role) =>
+          ['lg', 'md', 'sm'].map((size) => {
+            const name = 'md-' + role + '-' + size;
+            return [
+              name,
+              [
+                'var(--' + name + ')',
+                {
+                  lineHeight: 'var(--' + name + '-line)',
+                  fontWeight: role === 'label' || role === 'title' ? '600' : '400',
+                  letterSpacing: role === 'display' ? '-0.035em' : 'normal',
+                },
+              ],
+            ];
+          }),
+        ),
+      ),
+      boxShadow: Object.fromEntries(
+        [0, 1, 2, 3, 4, 5].map((n) => ['level-' + n, 'var(--elevation-' + n + ')']),
+      ),
+      transitionTimingFunction: { spring: 'var(--ease-spring)', standard: 'var(--ease-standard)' },
       borderRadius: {
+        '2xl': 'var(--radius-2xl)',
+        '3xl': 'var(--radius-3xl)',
         sm: 'var(--radius-sm)',
         md: 'var(--radius-md)',
         lg: 'var(--radius-lg)',

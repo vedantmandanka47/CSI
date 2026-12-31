@@ -1,7 +1,6 @@
 import { OfficialContact } from '@/components/official-contact';
 import { publicMetadata } from '@/lib/site-metadata';
-import React from 'react';
-import Link from 'next/link';
+import { ButtonLink } from '@/components/ui/button';
 
 export const metadata = publicMetadata(
   '/privacy',
@@ -11,7 +10,7 @@ export const metadata = publicMetadata(
 
 export default function PrivacyPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8 space-y-8">
+    <div className="public-feedback mx-auto reading-page max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-5">
       {/* Header */}
       <div className="space-y-3">
         <h1 className="font-display text-3xl font-bold tracking-tight text-text sm:text-4xl">
@@ -30,7 +29,7 @@ export default function PrivacyPage() {
         ['Retention', 'The standard recovery window lasts seven days after membership expiry. A pending paid renewal or Mentor appointment can delay deletion. Audit identifiers normally remain for one calendar month, and database backups rotate over seven days. Guest details are normally anonymized after a concluded event passes the 90-day retention period. Motion uploads expire within seven days. Shared reports follow annual handover decisions.'],
         ['Questions and deletion requests', 'For a correction, removal request or question about a photo, approach the branch President or Faculty Advisor. Identify the record or event and use your verified account email. Never share a password or verification code.'],
       ].map(([title, text]) => (
-        <section key={title} className="card space-y-3">
+        <section key={title} className="reading-topic">
           <h2 className="font-display text-lg font-bold">{title}</h2>
           <p className="leading-relaxed text-text-muted">{text}</p>
         </section>
@@ -38,9 +37,9 @@ export default function PrivacyPage() {
 
       <OfficialContact subject="Correction, deletion, consent withdrawal or privacy complaint" />
       <div className="border-t border-border pt-4">
-        <Link href="/" className="text-sm font-semibold text-primary hover:underline">
+        <ButtonLink href="/" variant="secondary">
           Return to Branch Homepage
-        </Link>
+        </ButtonLink>
       </div>
     </div>
   );

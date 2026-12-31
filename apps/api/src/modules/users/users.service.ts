@@ -1,3 +1,4 @@
+import { former } from '../maintenance/erasure.js';
 import {
   BadRequestException,
   ForbiddenException,
@@ -22,7 +23,7 @@ export class UsersService {
     const perPage = query.per_page || 20;
     const skip = (page - 1) * perPage;
 
-    const where: Prisma.UserWhereInput = {};
+    const where: Prisma.UserWhereInput = { id: { not: former } };
 
     if (query.status) {
       where.status = query.status;
@@ -61,12 +62,14 @@ export class UsersService {
         where,
         skip,
         take: perPage,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       }),
     ]);
 
     const data: UserSummary[] = users.map((u) => ({
       id: u.id,
+      applicant: u.applicant,
+      membership_expires_at: u.membershipExpiresAt?.toISOString() ?? null,
       enrollment_no: u.enrollmentNo,
       name: u.name,
       full_name: u.name,

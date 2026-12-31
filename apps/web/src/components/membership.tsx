@@ -94,32 +94,38 @@ export function Method({ id, methods }: { id: string; methods?: string }) {
   );
 }
 export function Receipt({ item: a, name }: { item: Purchase; name: string }) {
+  const [failed, setFailed] = useState(false);
   function download() {
-    const text = [
-      'CSI GCET | Membership receipt',
-      a.id,
-      name,
-      label(a),
-      a.method.toUpperCase() + ' • ' + a.reference,
-      date(a.receivedAt!),
-      a.status.replaceAll('_', ' '),
-      a.expiry ? 'Valid until ' + date(a.expiry) : '',
-      a.refundedAt
-        ? 'Refunded ' +
-          money(a.paise) +
-          ' on ' +
-          date(a.refundedAt) +
-          ' via ' +
-          a.refundMethod +
-          ' • ' +
-          a.refundReference
-        : '',
-    ].join('\n');
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
-    link.download = 'CSI-' + a.id + '.txt';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    try {
+      setFailed(false);
+      const text = [
+        'CSI GCET | Membership receipt',
+        a.id,
+        name,
+        label(a),
+        a.method.toUpperCase() + ' • ' + a.reference,
+        date(a.receivedAt!),
+        a.status.replaceAll('_', ' '),
+        a.expiry ? 'Valid until ' + date(a.expiry) : '',
+        a.refundedAt
+          ? 'Refunded ' +
+            money(a.paise) +
+            ' on ' +
+            date(a.refundedAt) +
+            ' via ' +
+            a.refundMethod +
+            ' • ' +
+            a.refundReference
+          : '',
+      ].join('\n');
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+      link.download = 'CSI-' + a.id + '.txt';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    } catch {
+      setFailed(true);
+    }
   }
   return (
     <div className="space-y-2 break-words">
@@ -145,6 +151,7 @@ export function Receipt({ item: a, name }: { item: Purchase; name: string }) {
           <Button size="sm" variant="secondary" onClick={download}>
             Download receipt
           </Button>
+          {failed && <Notice error>Could not prepare the receipt. Try again.</Notice>}
         </>
       )}
     </div>
@@ -243,7 +250,9 @@ export function Membership({ applicant = false, name }: { applicant?: boolean; n
           <Receipt item={a} name={name} />
           <p className="text-sm text-text-muted">
             For payment questions, show your reference to the Treasurer.{' '}
-            <a className="underline" href="/terms">Fees and refunds</a>
+            <a className="underline" href="/terms">
+              Fees and refunds
+            </a>
           </p>
           {a.status === 'paid' && (
             <Notice>

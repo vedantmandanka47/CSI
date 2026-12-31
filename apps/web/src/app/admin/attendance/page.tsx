@@ -5,7 +5,7 @@ import { useAuth } from '@/components/auth-context';
 import { apiClient } from '@/lib/api-client';
 import { interval, localInput } from '@/lib/schedule';
 import { OperationsPage, ActionDialog, useRecords } from '@/components/operations';
-import { Button } from '@/components/ui/button';
+import { Button, ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input, Select } from '@/components/ui/field';
@@ -18,6 +18,7 @@ export default function Attendance() {
   const oversight = user?.roles.some((r) => r === 'mentor' || r === 'faculty');
   return (
     <OperationsPage
+      memberFeedback
       title="Attendance sessions"
       permission={oversight ? undefined : PermissionCode.ATTENDANCE_TAKE}
     >
@@ -37,14 +38,7 @@ function Events() {
   const id = selected || data?.data[0]?.id;
   return (
     <>
-      {take && (
-        <a
-          className="inline-flex min-h-12 items-center rounded-md bg-primary px-5 font-semibold text-primary-foreground"
-          href="/scanner"
-        >
-          Open scanner
-        </a>
-      )}
+      {take && <ButtonLink href="/scanner">Open scanner</ButtonLink>}
       {feedback}
       {data &&
         (!data.data.length ? (
@@ -90,9 +84,24 @@ function Sessions({ eventId }: { eventId: string }) {
   const current = data?.data.find((s) => s.id === active) ?? data?.data[0];
   return (
     <>
-      <div className="flex flex-wrap gap-3">
-        {manage && <Button onClick={() => setDialog('new')}>Create session</Button>}
-        <Button variant="secondary" onClick={reload}>
+      <div className="action-shelf flex flex-wrap gap-3">
+        {manage && (
+          <Button
+            onClick={() => {
+              setMessage('');
+              setDialog('new');
+            }}
+          >
+            Create session
+          </Button>
+        )}
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setMessage('');
+            reload();
+          }}
+        >
           Refresh sessions
         </Button>
       </div>
@@ -105,7 +114,7 @@ function Sessions({ eventId }: { eventId: string }) {
         ) : (
           <Card>
             <TableRegion label="Attendance sessions">
-              <table className="w-full min-w-[680px] text-left text-sm">
+              <table className="review-table w-full md:min-w-[680px] text-left text-sm">
                 <thead className="bg-surface-raised">
                   <tr>
                     {['Session', 'Audience', 'Verified', 'Status', 'Actions'].map((h) => (
@@ -125,7 +134,10 @@ function Sessions({ eventId }: { eventId: string }) {
                         </p>
                       </th>
                       <td className="p-3">{s.audience}</td>
-                      <td className="p-3">{s.verified_count ?? 0}</td>
+                      <td className="p-3">
+                        <span className="md:hidden">Verified · </span>
+                        {s.verified_count ?? 0}
+                      </td>
                       <td className="p-3">
                         <Badge variant={s.is_open ? 'success' : 'default'}>
                           {s.is_open ? 'Open' : 'Closed'}
@@ -142,7 +154,13 @@ function Sessions({ eventId }: { eventId: string }) {
                             View
                           </Button>
                           {manage && (
-                            <Button size="sm" onClick={() => setDialog(s)}>
+                            <Button
+                              size="sm"
+                              onClick={() => {
+                                setMessage('');
+                                setDialog(s);
+                              }}
+                            >
                               {s.is_open ? 'Close' : 'Open'}
                             </Button>
                           )}
@@ -157,6 +175,7 @@ function Sessions({ eventId }: { eventId: string }) {
         ))}
       {manage && dialog && (
         <ActionDialog
+          motion
           title={
             dialog === 'new'
               ? 'Create attendance session'
@@ -244,13 +263,13 @@ function SessionCode({ session }: { session: AttendanceSession }) {
       : '',
   );
   return (
-    <Card className="space-y-3 text-center">
+    <Card className="session-display space-y-3 text-center">
       <h2 className="font-display text-xl font-bold">{session.name}</h2>
       {feedback}
       {data?.data.is_open ? (
         <>
           <p>Rotating code</p>
-          <p className="font-mono text-4xl font-bold tracking-widest">
+          <p className="font-mono text-4xl font-bold tracking-widest tabular-nums">
             {data.data.current_totp_code}
           </p>
           <p className="text-sm text-text-muted">

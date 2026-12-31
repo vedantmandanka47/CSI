@@ -6,7 +6,7 @@ export function TableRegion({ label, children, className = '' }: {
 }) {
   return (
     <div tabIndex={0} role="region" aria-label={label}
-      className={`max-w-full overflow-auto focus-visible:-outline-offset-2 ${className}`}>
+      className={`md-table max-w-full overflow-auto focus-visible:-outline-offset-2 ${className}`}>
       {children}
     </div>
   );

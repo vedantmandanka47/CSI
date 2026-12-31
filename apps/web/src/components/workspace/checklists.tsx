@@ -17,6 +17,7 @@ export function Checklists({ path, rights }: { path: string; rights: WorkspaceRi
   const runs = useRecords<ChecklistRunResponse[]>(runsUrl);
   const [dialog, setDialog] = useState<'create' | ChecklistRunResponse>();
   const [message, setMessage] = useState('');
+  const [target, setTarget] = useState('');
   const action = useAction();
   return (
     <>
@@ -25,7 +26,7 @@ export function Checklists({ path, rights }: { path: string; rights: WorkspaceRi
         New checklist
       </Button>
       {lists.feedback}
-      {action.feedback}
+
       {message && <Notice>{message}</Notice>}
       {lists.data && !lists.data.length && <EmptyState title="No checklists yet" />}
       {lists.data?.map((list) => (
@@ -44,11 +45,12 @@ export function Checklists({ path, rights }: { path: string; rights: WorkspaceRi
                 checked={item.isCompleted}
                 onChange={() => {
                   setMessage('');
+                  setTarget(list.id);
                   void action.run(async () => {
                     await apiClient.patch(url + '/' + list.id + '/items/' + item.id, {
                       isCompleted: !item.isCompleted,
                     });
-                    lists.reload();
+                    lists.refresh();
                     setMessage('Checklist updated.');
                   });
                 }}
@@ -61,6 +63,7 @@ export function Checklists({ path, rights }: { path: string; rights: WorkspaceRi
             disabled={action.busy || !runs.data}
             onClick={() => {
               setMessage('');
+              setTarget(list.id);
               void action.run(async () => {
                 await apiClient.post(runsUrl, { checklistId: list.id });
                 runs.reload();
@@ -70,6 +73,7 @@ export function Checklists({ path, rights }: { path: string; rights: WorkspaceRi
           >
             Start run
           </Button>
+          {target === list.id && action.feedback}
         </Card>
       ))}
       <SectionHeader title="Checklist runs" />
@@ -93,6 +97,7 @@ export function Checklists({ path, rights }: { path: string; rights: WorkspaceRi
       ))}
       {dialog && (
         <ActionDialog
+          motion
           title={dialog === 'create' ? 'New checklist' : 'Sign off checklist'}
           confirm={dialog === 'create' ? 'Create checklist' : 'Confirm sign-off'}
           onDismiss={() => setDialog(undefined)}

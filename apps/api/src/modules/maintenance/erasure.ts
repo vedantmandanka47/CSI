@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { journal } from './lifecycle-files.js';
 
 type Tx = Prisma.TransactionClient;
-const former = '00000000-0000-4000-8000-000000000005';
+export const former = '00000000-0000-4000-8000-000000000005';
 export async function redact(tx: Tx, id: string, keep: boolean) {
   await tx.$queryRaw`SELECT 1 FROM redact_erased_member(${id}::uuid,${keep})`;
 }

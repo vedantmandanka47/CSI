@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import type { NextConfig } from 'next';
 
 const apiInternalUrl = process.env.API_INTERNAL_URL || 'http://localhost:4000';
@@ -17,7 +18,19 @@ const cspDirectives = [
   "connect-src 'self'",
 ].join('; ');
 
+function buildCommit() {
+  try {
+    return execFileSync('git', ['rev-parse', '--verify', 'HEAD'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return '';
+  }
+}
+
 const nextConfig: NextConfig = {
+  env: { CSI_BUILD_COMMIT: buildCommit() },
   // Keep descriptions in the initial head for all clients, including link previews.
   htmlLimitedBots: /.*/,
   reactStrictMode: true,
@@ -58,11 +71,15 @@ const nextConfig: NextConfig = {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=()',
           },
-          ...(!isProduction ? [{
-            // Middleware supplies the enforcing policy and its per-response nonce.
-            key: 'Content-Security-Policy-Report-Only',
-            value: cspDirectives,
-          }] : []),
+          ...(!isProduction
+            ? [
+                {
+                  // Middleware supplies the enforcing policy and its per-response nonce.
+                  key: 'Content-Security-Policy-Report-Only',
+                  value: cspDirectives,
+                },
+              ]
+            : []),
           ...(isProduction
             ? [
                 {

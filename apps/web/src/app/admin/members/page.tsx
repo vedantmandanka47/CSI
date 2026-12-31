@@ -13,8 +13,12 @@ import { useAuth } from '@/components/auth-context';
 
 export default function Members() {
   return (
-    <OperationsPage title="Membership applications" permission={PermissionCode.ROSTER_MANAGE}>
-<p>Manual validation for legacy accounts only. Review new applications under Payments.</p>
+    <OperationsPage
+      memberFeedback
+      title="Membership applications"
+      permission={PermissionCode.ROSTER_MANAGE}
+    >
+      <p>Manual validation for legacy accounts only. Review new applications under Payments.</p>
       <Applications />
     </OperationsPage>
   );
@@ -35,9 +39,18 @@ function Applications() {
   }>('/admin/members/applications?' + query, 200);
   return (
     <>
-      <div className="flex flex-wrap gap-3">
-        <ButtonLink variant="secondary" href="/admin/people">Manage accounts</ButtonLink>
-        {user?.roles.includes('president')&&<ButtonLink variant="secondary" href="/admin/settings">President settings</ButtonLink>}
+      <div className="action-shelf flex flex-wrap gap-3">
+        <ButtonLink variant="secondary" href="/admin/payments">
+          Payments
+        </ButtonLink>
+        <ButtonLink variant="secondary" href="/admin/people">
+          Manage accounts
+        </ButtonLink>
+        {user?.roles.includes('president') && (
+          <ButtonLink variant="secondary" href="/admin/settings">
+            President settings
+          </ButtonLink>
+        )}
         {user?.permissions.includes(PermissionCode.DRIVE_TOGGLE) && (
           <ButtonLink variant="secondary" href="/admin/drives">
             Recruitment windows
@@ -45,7 +58,7 @@ function Applications() {
         )}
       </div>
       <Card className="space-y-5">
-        <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
+        <div className="grid gap-4 rounded-xl bg-surface-low p-4 sm:grid-cols-[2fr_1fr]">
           <Input
             id="search"
             type="search"
@@ -53,6 +66,7 @@ function Applications() {
             value={search}
             maxLength={100}
             onChange={(e) => {
+              setMessage('');
               setPage(1);
               setSearch(e.target.value);
             }}
@@ -62,6 +76,7 @@ function Applications() {
             label="Status"
             value={status}
             onChange={(e) => {
+              setMessage('');
               setPage(1);
               setStatus(e.target.value);
             }}
@@ -83,7 +98,7 @@ function Applications() {
                 {data.meta.total} matching records
               </p>
               <TableRegion label="Membership applications">
-                <table className="w-full min-w-[760px] text-left text-sm">
+                <table className="review-table w-full md:min-w-[760px] text-left text-sm">
                   <thead className="bg-surface-raised">
                     <tr>
                       {['Applicant', 'Enrollment', 'Branch and year', 'Status', 'Actions'].map(
@@ -98,7 +113,7 @@ function Applications() {
                   <tbody className="divide-y divide-border">
                     {data.data.map((app) => (
                       <tr key={app.id}>
-                        <th scope="row" className="max-w-xs break-words p-3">
+                        <th scope="row" className="max-w-xs [overflow-wrap:anywhere] p-3">
                           {app.name}
                           <div className="font-normal text-text-muted">{app.email}</div>
                         </th>
@@ -118,14 +133,23 @@ function Applications() {
                         </td>
                         <td className="p-3">
                           {app.status === 'pending' ? (
-                            <div className="flex gap-2">
-                              <Button size="sm" onClick={() => setReview({ app, approve: true })}>
+                            <div className="flex flex-wrap gap-2">
+                              <Button
+                                size="sm"
+                                onClick={() => {
+                                  setMessage('');
+                                  setReview({ app, approve: true });
+                                }}
+                              >
                                 Approve
                               </Button>
                               <Button
                                 size="sm"
                                 variant="secondary"
-                                onClick={() => setReview({ app, approve: false })}
+                                onClick={() => {
+                                  setMessage('');
+                                  setReview({ app, approve: false });
+                                }}
                               >
                                 Reject
                               </Button>
@@ -142,7 +166,10 @@ function Applications() {
               <Pagination
                 page={page}
                 totalPages={data.meta.total_pages}
-                onChange={setPage}
+                onChange={(next) => {
+                  setMessage('');
+                  setPage(next);
+                }}
                 disabled={false}
               />
             </>
@@ -150,6 +177,7 @@ function Applications() {
       </Card>
       {review && (
         <ActionDialog
+          motion
           title={review.approve ? 'Approve membership' : 'Reject application'}
           confirm={review.approve ? 'Confirm approval' : 'Confirm rejection'}
           onDismiss={() => setReview(undefined)}
@@ -174,6 +202,7 @@ function Applications() {
               name="reason"
               id="reason"
               label="Reason for rejection"
+              hint="Optional. Record why this application is being rejected."
               optional
               maxLength={255}
             />

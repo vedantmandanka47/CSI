@@ -1,0 +1,144 @@
+.member-feedback :is(.md-snackbar, .md-dialog) {
+  animation: none;
+}
+.member-feedback :is(a, summary) {
+  -webkit-tap-highlight-color: transparent;
+  border-radius: var(--radius-md);
+}
+.member-feedback a.group {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding-inline: 16px;
+  border-radius: var(--radius-pill);
+  text-decoration: none;
+}
+.member-feedback a.group svg {
+  transition: none;
+  transform: none;
+}
+.member-feedback input[role='switch'] {
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: none;
+}
+.member-feedback input[role='switch']::before {
+  transition: none;
+}
+.member-feedback .md-card {
+  min-width: 0;
+}
+.member-feedback [role='alert'],
+.member-feedback [role='status'] {
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) and (pointer: fine) {
+  .member-feedback a.group:hover {
+    background-color: var(--color-surface-strong);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-input='pointer'] .member-feedback :is(input[role='switch'], a.group) {
+    transition:
+      background-color 150ms var(--public-ease),
+      transform 120ms var(--public-ease);
+  }
+  [data-input='pointer'] .member-feedback a.group:active {
+    transform: scale(0.97);
+  }
+  [data-input='pointer'] .member-feedback input[role='switch']::before {
+    transition: transform 180ms var(--public-ease);
+  }
+  [data-input='pointer']
+    .member-feedback
+    :is([role='alert'], .md-snackbar, .security-panels [role='status']) {
+    transition: opacity 180ms var(--public-ease);
+  }
+  @starting-style {
+    [data-input='pointer']
+      .member-feedback
+      :is([role='alert'], .md-snackbar, .security-panels [role='status']) {
+      opacity: 0.45;
+    }
+  }
+}
+
+[data-input] .member-feedback .scan-station :is([role='alert'], [role='status'], video) {
+  transition: none;
+  animation: none;
+}
+
+.member-feedback .section-switcher button[aria-pressed='false'] {
+  background: var(--color-surface);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-input='pointer'] .member-feedback .md-dialog.workspace-open {
+    animation: workspace-dialog 250ms var(--public-ease);
+  }
+  [data-input='pointer'] .member-feedback .md-dialog.workspace-close {
+    animation: workspace-exit 180ms var(--public-ease) both;
+    pointer-events: none;
+  }
+}
+@keyframes workspace-dialog {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes workspace-exit {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.member-feedback summary {
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-raised);
+}
+.member-feedback summary:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .member-feedback summary:hover {
+    background: var(--color-surface-strong);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-input='pointer'] .member-feedback summary {
+    transition:
+      background-color 150ms var(--public-ease),
+      transform 120ms var(--public-ease);
+  }
+  [data-input='pointer'] .member-feedback summary:active {
+    transform: scale(0.97);
+  }
+}
+
+@media (max-width: 767px) {
+  .member-feedback .review-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .member-feedback .review-table :is(tbody, tr, td, th[scope='row']) {
+    display: block;
+  }
+  .member-feedback .review-table tbody tr {
+    padding: 12px 0;
+  }
+  .member-feedback .review-table :is(td, th[scope='row']) {
+    padding-block: 4px;
+    overflow-wrap: anywhere;
+  }
+}

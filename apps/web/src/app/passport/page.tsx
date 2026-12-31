@@ -21,11 +21,13 @@ function Passport({ record, reload }: { record: StudentPassportResponse; reload:
   const { student, activities, latestPassport: latest, summary } = record;
   const [filter, setFilter] = useState('');
   const [busy, setBusy] = useState('');
+  const [target, setTarget] = useState('');
   const [error, setError] = useState('');
   const [shareFile, setShareFile] = useState<File>();
   const filtered = activities.filter((a) => !filter || filter === a.type || filter === a.category);
   async function download(path: string, name: string, generate = false) {
     if (busy) return;
+    setTarget(path);
     setBusy(path);
     setError('');
     setShareFile(undefined);
@@ -40,6 +42,7 @@ function Passport({ record, reload }: { record: StudentPassportResponse; reload:
       if (!res.ok || !res.headers.get('content-type')?.includes('application/pdf'))
         throw new Error();
       const file = new File([await res.blob()], name, { type: 'application/pdf' });
+      if (!file.size) throw new Error();
       const url = URL.createObjectURL(file);
       const link = document.createElement('a');
       link.href = url;
@@ -63,9 +66,16 @@ function Passport({ record, reload }: { record: StudentPassportResponse; reload:
         setError('Sharing failed. You can share the downloaded PDF manually.');
     }
   }
+  const feedback = (active: boolean) =>
+    active &&
+    (error ? (
+      <Notice error>{error}</Notice>
+    ) : shareFile ? (
+      <Button onClick={share}>Share {shareFile.name}</Button>
+    ) : null);
   return (
     <>
-      <Card className="space-y-4 break-words">
+      <Card className="member-profile space-y-4 break-words">
         <h2 className="font-display text-2xl font-bold">{student.name}</h2>
         {latest && (
           <p className="text-sm text-text-muted">
@@ -84,12 +94,14 @@ function Passport({ record, reload }: { record: StudentPassportResponse; reload:
             <Button
               variant="secondary"
               disabled={!!busy}
+              isLoading={busy === 'me/passport/download'}
               onClick={() => download('me/passport/download', 'activity-passport.pdf')}
             >
               Download latest PDF
             </Button>
           )}
         </div>
+        {feedback(target.startsWith('me/'))}
         <p className="text-sm text-text-muted">
           Generating a new passport replaces your previous version. Review personal details before
           sharing any PDF. Recipients can verify it using the printed code.
@@ -110,6 +122,7 @@ function Passport({ record, reload }: { record: StudentPassportResponse; reload:
       <Select
         id="activity-filter"
         label="Filter activities"
+        disabled={!!busy}
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
       >
@@ -120,12 +133,15 @@ function Passport({ record, reload }: { record: StudentPassportResponse; reload:
           </option>
         ))}
       </Select>
+      <p role="status" className="text-sm text-text-muted">
+        Showing {filtered.length} of {activities.length} activities
+      </p>
       {!filtered.length && (
         <EmptyState title="No activities yet">
           <ButtonLink href="/events">Browse events</ButtonLink>
         </EmptyState>
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="passport-history grid gap-4 sm:grid-cols-2">
         {filtered.map((a) => {
           const path = 'certificates/' + encodeURIComponent(a.id.slice(5)) + '/download';
           return (
@@ -151,26 +167,17 @@ function Passport({ record, reload }: { record: StudentPassportResponse; reload:
                 ) : (
                   <p className="text-sm">PDF unavailable</p>
                 ))}
+              {feedback(target === path)}
             </Card>
           );
         })}
       </div>
-      {error && (
-        <div className="sticky bottom-4">
-          <Notice error>{error}</Notice>
-        </div>
-      )}
-      {shareFile && (
-        <div className="sticky bottom-4 rounded-md border border-border bg-surface p-3">
-          <Button onClick={share}>Share {shareFile.name}</Button>
-        </div>
-      )}
     </>
   );
 }
 export default function PassportPage() {
   return (
-    <MemberPage title="Activity passport" load={loadPassport}>
+    <MemberPage retainContent title="Activity passport" load={loadPassport}>
       {(record, reload) => <Passport record={record} reload={reload} />}
     </MemberPage>
   );

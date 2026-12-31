@@ -1,0 +1,157 @@
+/* Home only. Keep native controls and every other route on the restored design. */
+.md-shell[data-home] {
+  --home-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --home-feedback: 150ms var(--home-ease);
+  --home-press: 120ms var(--home-ease);
+  --home-toggle: 180ms var(--home-ease);
+}
+.home-cue { color: var(--color-primary); }
+.home-cue path {
+  opacity: 0;
+  stroke-dasharray: 1;
+}
+@keyframes home-title {
+  from {
+    opacity: 0.84;
+    transform: translateY(6px);
+  }
+}
+@keyframes home-trace {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  38% {
+    opacity: 0.9;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chapter-hero[data-enter] h1 {
+    animation: home-title 320ms var(--home-ease);
+  }
+  .chapter-hero[data-enter] .home-cue path {
+    animation: home-trace 480ms var(--home-ease);
+  }
+}
+
+.md-shell[data-home] :is(a, button, summary, .md-indicator) {
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--home-feedback),
+    color var(--home-feedback),
+    transform var(--home-press);
+}
+.md-shell[data-home] :is(a, button, summary):focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+.md-shell[data-home] :is(a, button):not(.md-action, .md-destination, .md-compact-item),
+.md-shell[data-home] summary {
+  border-radius: var(--radius-sm);
+}
+.md-shell[data-home] #events > div:last-child > a {
+  border-radius: var(--radius-pill);
+}
+.md-shell[data-home] .md-action {
+  border-radius: var(--radius-pill);
+}
+.md-shell[data-home] :is(.md-action, .md-destination) {
+  box-shadow: none;
+}
+.md-shell[data-home] :is(.md-action, .md-destination):active {
+  border-radius: var(--radius-pill);
+  transition-duration: 150ms, 150ms, 120ms;
+}
+.md-shell[data-home] .md-compact-item:active .md-indicator,
+.md-shell[data-home] a.group:hover svg {
+  transform: none;
+}
+.md-shell[data-home] a.group svg {
+  transition: none;
+}
+.md-shell[data-home] .md-card-interactive {
+  box-shadow: var(--elevation-1);
+  transition: none;
+}
+.md-shell[data-home] :is(.md-card-interactive, details):hover {
+  border-color: var(--color-border);
+}
+.md-shell[data-home] .md-card-interactive:focus-within {
+  border-color: var(--color-primary);
+}
+
+@media (hover: hover) {
+  .md-shell[data-home]
+    :is(a, button, summary):not(.md-action, .md-compact-item, [aria-current='page']):hover {
+    background-color: var(--color-primary-container);
+    color: var(--color-on-primary-container);
+  }
+  .md-shell[data-home] :is(.md-action, [aria-current='page']):hover {
+    background-color: var(--color-secondary-container);
+    color: var(--color-on-secondary-container);
+  }
+  .md-shell[data-home] .md-action.bg-primary:hover {
+    background-color: var(--color-primary-hover);
+    color: var(--color-on-primary);
+  }
+}
+.md-shell[data-home] :is(a, button, summary):active {
+  transform: scale(0.97);
+}
+.md-shell[data-home] #faq details {
+  transition: none;
+}
+.md-shell[data-home] #faq summary span[aria-hidden] {
+  transition: transform var(--home-toggle);
+}
+.md-shell[data-home] #faq details::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  height: 0;
+  opacity: 0;
+  transition:
+    height var(--home-toggle),
+    opacity var(--home-toggle),
+    content-visibility var(--home-toggle) allow-discrete;
+}
+.md-shell[data-home] #faq details[open]::details-content {
+  height: auto;
+  opacity: 1;
+}
+
+.md-shell[data-home][data-input='keyboard']
+  :is(a, button, summary, .md-indicator, summary span),
+.md-shell[data-home][data-input='keyboard'] details::details-content {
+  transition: none !important;
+}
+.md-shell[data-home][data-input='keyboard'] :is(a, button, summary):active {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .md-shell[data-home] :is(a, button, summary, .md-indicator, summary span),
+  .md-shell[data-home] details::details-content {
+    transition: none !important;
+  }
+  .md-shell[data-home] :is(a, button, summary):active {
+    transform: none;
+  }
+}
+.md-shell[data-home] :is(#hero, #join) a[href='/login'] {
+  color: var(--color-primary);
+  padding: 10px 12px;
+  margin: -10px -12px;
+  border-radius: var(--radius-pill);
+}
+
+.code-scene [data-layer] {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .code-scene:not([data-ready]) { opacity: 0; }
+}

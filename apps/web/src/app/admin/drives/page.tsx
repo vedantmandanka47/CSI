@@ -4,15 +4,21 @@ import { type DriveWindow, PermissionCode } from '@csi/shared';
 import { apiClient } from '@/lib/api-client';
 import { driveState, interval, localInput } from '@/lib/schedule';
 import { OperationsPage, ActionDialog, useRecords } from '@/components/operations';
-import { Button,ButtonLink } from '@/components/ui/button';
+import { Button, ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/field';
 import { Notice } from '@/components/ui/feedback';
 export default function Drives() {
   return (
-    <OperationsPage title="Recruitment windows" permission={PermissionCode.DRIVE_TOGGLE}>
-      <ButtonLink href="/admin/payments" variant="secondary">Configure membership fees and GPay before opening</ButtonLink>
+    <OperationsPage
+      memberFeedback
+      title="Recruitment windows"
+      permission={PermissionCode.DRIVE_TOGGLE}
+    >
+      <ButtonLink href="/admin/payments" variant="secondary">
+        Configure membership fees and GPay before opening
+      </ButtonLink>
       <Windows />
     </OperationsPage>
   );
@@ -36,24 +42,45 @@ function Windows() {
       {feedback}
       {message && <Notice>{message}</Notice>}
       {data && !data.data.some((d) => d.type === 'membership') && (
-        <Button onClick={() => setEdit({ type: 'membership' })}>Create membership window</Button>
+        <Button
+          onClick={() => {
+            setMessage('');
+            setEdit({ type: 'membership' });
+          }}
+        >
+          Create membership window
+        </Button>
       )}
       {data?.data.map((d) => {
         const status = driveState(d, now);
         return (
-          <Card key={d.id} className="flex flex-wrap items-center justify-between gap-5">
+          <Card
+            key={d.id}
+            className="drive-record flex flex-wrap items-center justify-between gap-5"
+          >
             <div className="min-w-0 space-y-2 break-words">
               <h2 className="font-display text-xl font-semibold capitalize">{d.type} drive</h2>
               <Badge variant={status === 'Open' ? 'success' : 'default'}>{status}</Badge>
-              <p className="text-sm">
+              <p className="text-sm tabular-nums">
                 {new Date(d.opens_at).toLocaleString()} – {new Date(d.closes_at).toLocaleString()}
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <Button variant="secondary" onClick={() => setEdit({ type: d.type, drive: d })}>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setMessage('');
+                  setEdit({ type: d.type, drive: d });
+                }}
+              >
                 Edit dates
               </Button>
-              <Button onClick={() => setEdit({ type: d.type, drive: d, toggle: true })}>
+              <Button
+                onClick={() => {
+                  setMessage('');
+                  setEdit({ type: d.type, drive: d, toggle: true });
+                }}
+              >
                 {d.is_open ? 'Disable' : 'Enable'}
               </Button>
             </div>
@@ -62,9 +89,26 @@ function Windows() {
       })}
       {edit && (
         <ActionDialog
-          title={edit.type + ' drive'}
+          motion
+          title={
+            (edit.toggle
+              ? edit.drive?.is_open
+                ? 'Disable '
+                : 'Enable '
+              : edit.drive
+                ? 'Edit '
+                : 'Create ') +
+            edit.type +
+            ' drive'
+          }
           confirm={
-            edit.toggle ? (edit.drive?.is_open ? 'Disable drive' : 'Enable drive') : 'Save dates'
+            edit.toggle
+              ? edit.drive?.is_open
+                ? 'Disable drive'
+                : 'Enable drive'
+              : edit.drive
+                ? 'Save dates'
+                : 'Create disabled drive'
           }
           onDismiss={() => setEdit(undefined)}
           onSubmit={async (form) => {
@@ -81,10 +125,25 @@ function Windows() {
                 is_open: edit.drive?.is_open ?? false,
               });
             }
-            setMessage('Drive settings saved.');
+            setMessage(
+              edit.toggle
+                ? edit.drive?.is_open
+                  ? 'Drive disabled.'
+                  : 'Drive enabled for the scheduled window.'
+                : edit.drive
+                  ? 'Drive dates updated.'
+                  : 'Drive created and disabled.',
+            );
             reload();
           }}
         >
+          {edit.drive && (
+            <p className="rounded-xl bg-surface-raised p-4 tabular-nums">
+              Current schedule · {new Date(edit.drive.opens_at).toLocaleString()} –{' '}
+              {new Date(edit.drive.closes_at).toLocaleString()} (
+              {Intl.DateTimeFormat().resolvedOptions().timeZone})
+            </p>
+          )}
           {edit.toggle ? (
             <p>
               {edit.drive?.is_open
