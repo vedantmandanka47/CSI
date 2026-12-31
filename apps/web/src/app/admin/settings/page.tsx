@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import {
   defaultAttendance,
   defaultLifecycle,
@@ -73,7 +73,7 @@ const sections = [
 ];
 export default function Settings() {
   return (
-    <OperationsPage adminOnly title="President settings">
+    <OperationsPage memberFeedback adminOnly title="President settings">
       <Editor />
     </OperationsPage>
   );
@@ -94,6 +94,62 @@ function Editor() {
     descriptions: string[];
     batch: unknown;
   }>();
+
+  const index = useRef<HTMLElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const previous = useRef(section);
+  const locked = useRef(false);
+  useLayoutEffect(() => {
+    const nav = index.current;
+    const title = heading.current;
+    const panel = title?.parentElement;
+    const active = nav?.querySelector<HTMLButtonElement>('[aria-pressed=true]');
+    const pill = nav?.querySelector<HTMLElement>('[data-marker]');
+    if (!nav || !title || !panel || !active || !pill) return;
+    const position = () => {
+      pill.style.width = active.offsetWidth + 'px';
+      pill.style.height = active.offsetHeight + 'px';
+      pill.style.transform = 'translate(' + active.offsetLeft + 'px,' + active.offsetTop + 'px)';
+    };
+    const start = getComputedStyle(pill).transform;
+    pill.getAnimations().forEach((a) => a.cancel());
+    panel.getAnimations().forEach((a) => a.cancel());
+    position();
+    if (previous.current !== section) {
+      if (
+        nav.closest('[data-input="pointer"]') &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
+        const timing = {
+          duration: 180,
+          easing: getComputedStyle(nav).getPropertyValue('--public-ease').trim(),
+        };
+        pill.animate([{ transform: start }, { transform: pill.style.transform }], timing);
+        panel.animate([{ opacity: 0.45 }, { opacity: 1 }], timing);
+      }
+      if (
+        title.getBoundingClientRect().top > innerHeight - 80 ||
+        title.getBoundingClientRect().top < 0
+      )
+        title.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+    previous.current = section;
+    const resize = new ResizeObserver(position);
+    resize.observe(nav);
+    resize.observe(active);
+    return () => resize.disconnect();
+  }, [section, data]);
+
+  useLayoutEffect(() => {
+    const title = heading.current;
+    if (
+      title &&
+      (review || error || message) &&
+      (title.getBoundingClientRect().top < 0 ||
+        title.getBoundingClientRect().top > innerHeight - 100)
+    )
+      title.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [review, error, message, data]);
   if (!data) return feedback;
   const { people, committees, policy, version, history } = data;
   const rule = policy.work?.find((w) => w.id === teamId) ?? {
@@ -117,6 +173,8 @@ function Editor() {
   ));
   const scoped = ['core', 'subcore'].includes(role);
   async function run(fn: () => Promise<void>) {
+    if (locked.current) return;
+    locked.current = true;
     setBusy(true);
     setError('');
     setMessage('');
@@ -125,6 +183,7 @@ function Editor() {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to save. Please retry.');
     } finally {
+      locked.current = false;
       setBusy(false);
     }
   }
@@ -142,29 +201,46 @@ function Editor() {
   }
   function save() {
     return run(async () => {
-      await apiClient.post('/admin/settings/apply', {
+      const result = await apiClient.post<{ version: number }>('/admin/settings/apply', {
         batch: review?.batch,
         digest: review?.digest,
       });
+      if (!(result?.version > version))
+        throw Error('Revision not confirmed. Reload settings before retrying.');
       setReview(undefined);
       setReason('');
       setMessage('Changes saved.');
       reload();
     });
   }
-  const submit = <Button type="submit">Preview changes</Button>;
+  const submit = (
+    <Button type="submit" isLoading={busy} loadingText="Previewing…">
+      Preview changes
+    </Button>
+  );
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="text-sm text-text-muted">Revision {version}</span>
-        <ButtonLink href="/admin/people" variant="secondary">Manage accounts</ButtonLink>
+        <ButtonLink href="/admin/people" variant="secondary">
+          Manage accounts
+        </ButtonLink>
       </div>
       <div className="settings-layout grid items-start gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
-        <nav aria-label="Settings sections" className="settings-index grid gap-1 rounded-xl bg-surface-raised p-2">
+        <nav
+          ref={index}
+          aria-label="Settings sections"
+          className="settings-index relative grid gap-1 rounded-xl bg-surface-raised p-2"
+        >
+          <span
+            aria-hidden="true"
+            data-marker
+            className="pointer-events-none absolute left-0 top-0 rounded-pill bg-primary"
+          />
           {sections.map((s) => (
             <Button
               key={s}
-              className="min-h-11 min-w-0 justify-start text-left [overflow-wrap:anywhere]"
+              className="relative min-h-11 min-w-0 justify-start text-left [overflow-wrap:anywhere]"
               disabled={busy}
               aria-pressed={section === s}
               variant={section === s ? 'primary' : 'ghost'}
@@ -179,8 +255,10 @@ function Editor() {
             </Button>
           ))}
         </nav>
-        <Card className="min-w-0 space-y-5">
-          <h2 className="font-display text-xl font-bold">{section}</h2>
+        <Card className="min-w-0 space-y-5 break-words">
+          <h2 ref={heading} className="font-display text-xl font-bold">
+            {section}
+          </h2>
           {error && <Notice error>{error}</Notice>}
           {message && <Notice>{message}</Notice>}
           {review ? (
@@ -192,8 +270,8 @@ function Editor() {
                   <li key={i}>{s}</li>
                 ))}
               </ul>
-              <div className="flex gap-3">
-                <Button disabled={busy} onClick={save}>
+              <div className="flex flex-wrap gap-3">
+                <Button isLoading={busy} loadingText="Applying…" onClick={save}>
                   Apply changes
                 </Button>
                 <Button disabled={busy} variant="secondary" onClick={() => setReview(undefined)}>
@@ -273,7 +351,9 @@ function Editor() {
                     />{' '}
                     Retain the audit identifier for one calendar month after deletion
                   </label>
-                  <Button type="submit">Preview changes</Button>
+                  <Button type="submit" isLoading={busy} loadingText="Previewing…">
+                    Preview changes
+                  </Button>
                 </form>
               )}
               {section === 'Certificates' && (
@@ -322,9 +402,9 @@ function Editor() {
                   <p>
                     Both options start enabled. Paused emails stay queued. Choose participating
                     events in{' '}
-                    <a href="/admin/certificates" className="underline">
+                    <ButtonLink variant="secondary" href="/admin/certificates">
                       Certificate tasks
-                    </a>
+                    </ButtonLink>
                     .
                   </p>
                   {submit}
@@ -461,16 +541,18 @@ function Editor() {
                   ))}
                   <p>
                     Choose the check-in method in{' '}
-                    <a className="underline" href="/admin/event-planning">
+                    <ButtonLink variant="secondary" href="/admin/event-planning">
                       Event planning
-                    </a>{' '}
+                    </ButtonLink>{' '}
                     and allowed fields in{' '}
-                    <a className="underline" href="/admin/attendance">
+                    <ButtonLink variant="secondary" href="/admin/attendance">
                       Attendance
-                    </a>
+                    </ButtonLink>
                     .
                   </p>
-                  <Button type="submit">Preview changes</Button>
+                  <Button type="submit" isLoading={busy} loadingText="Previewing…">
+                    Preview changes
+                  </Button>
                 </form>
               )}
               {section === 'Finance' && (
@@ -496,7 +578,9 @@ function Editor() {
                     Applies at the next close. Reserved payments remain separate and all prior
                     statements stay available.
                   </p>
-                  <Button type="submit">Preview changes</Button>
+                  <Button type="submit" isLoading={busy} loadingText="Previewing…">
+                    Preview changes
+                  </Button>
                 </form>
               )}
               {section === 'Committee work' && (
@@ -555,7 +639,9 @@ function Editor() {
                         required
                         defaultValue={rule.maxMB}
                       />
-                      <Button type="submit">Preview changes</Button>
+                      <Button type="submit" isLoading={busy} loadingText="Previewing…">
+                        Preview changes
+                      </Button>
                     </form>
                   )}
                 </>
@@ -599,7 +685,9 @@ function Editor() {
                       }
                     </label>
                   ))}
-                  <Button type="submit">Preview changes</Button>
+                  <Button type="submit" isLoading={busy} loadingText="Previewing…">
+                    Preview changes
+                  </Button>
                 </form>
               )}
               {section === 'Membership' && (
@@ -641,7 +729,9 @@ function Editor() {
                       />{' '}
                       Allow President and VP to register applicants
                     </label>
-                    <Button type="submit">Preview changes</Button>
+                    <Button type="submit" isLoading={busy} loadingText="Previewing…">
+                      Preview changes
+                    </Button>
                   </form>
                   <ButtonLink href="/admin/payments" variant="secondary">
                     Fees, QR and payment history

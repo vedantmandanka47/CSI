@@ -319,7 +319,8 @@
   font-size: var(--md-label-lg);
 }
 .settings-index button[aria-pressed='true'] {
-  border-radius: var(--radius-md) var(--radius-pill) var(--radius-pill) var(--radius-md);
+  border-radius: var(--radius-pill);
+  background-color: transparent;
 }
 .settings-layout > .md-card {
   padding: clamp(16px, 2vw, 32px);

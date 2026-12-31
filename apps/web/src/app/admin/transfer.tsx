@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { Select, Input } from '@/components/ui/field';
+import { Notice } from '@/components/ui/feedback';
 import { Button } from '@/components/ui/button';
 import { apiClient } from '@/lib/api-client';
 export function Transfer({
@@ -10,6 +11,7 @@ export function Transfer({
   people: { id: string; name: string; email: string }[];
   emergency?: boolean;
 }) {
+  const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   return (
@@ -17,6 +19,9 @@ export function Transfer({
       className="space-y-4"
       onSubmit={async (e) => {
         e.preventDefault();
+        if (busy) return;
+        setMessage('');
+        setError('');
         const f = new FormData(e.currentTarget);
         setBusy(true);
         try {
@@ -31,7 +36,7 @@ export function Transfer({
           if (emergency) setMessage(result.message);
           else window.location.replace('/login');
         } catch (e) {
-          setMessage(e instanceof Error ? e.message : 'Transfer failed.');
+          setError(e instanceof Error ? e.message : 'Transfer failed.');
         } finally {
           setBusy(false);
         }
@@ -62,10 +67,11 @@ export function Transfer({
       <label className="block">
         <input type="checkbox" required /> I confirm the transfer of administrative authority.
       </label>
-      <Button type="submit" disabled={busy}>
+      {error && <Notice error>{error}</Notice>}
+      <Button type="submit" isLoading={busy} loadingText="Transferring…">
         Transfer presidency
       </Button>
-      <p role="status">{message}</p>
+      {message && <Notice>{message}</Notice>}
     </form>
   );
 }
