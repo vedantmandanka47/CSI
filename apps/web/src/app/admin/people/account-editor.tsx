@@ -40,8 +40,15 @@ export function AccountEditor({
   const changePassword = create || kind === 'password';
   return (
     <ActionDialog
+      motion
       title={account ? labels[kind] + ' · ' + account.name : labels[kind]}
-      confirm={labels[kind]}
+      confirm={
+        kind === 'erase'
+          ? 'Permanently delete account'
+          : kind === 'password'
+            ? 'Change password and sign out sessions'
+            : labels[kind]
+      }
       onDismiss={close}
       onSubmit={async (form) => {
         const value = (key: string) => String(form.get(key) ?? '').trim();

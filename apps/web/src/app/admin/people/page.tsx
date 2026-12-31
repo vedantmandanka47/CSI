@@ -1,9 +1,10 @@
 'use client';
-import Link from 'next/link';
+import { ActionDialog } from '@/components/operations';
+import { Notice, EmptyState } from '@/components/ui/feedback';
 import { useState } from 'react';
 import { PermissionCode } from '@csi/shared';
 import { OperationsPage, useRecords } from '@/components/operations';
-import { Button } from '@/components/ui/button';
+import { Button, ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/field';
 import { useAuth } from '@/components/auth-context';
@@ -14,7 +15,11 @@ import { Transfer } from '../transfer';
 
 export default function People() {
   return (
-    <OperationsPage permission={PermissionCode.ROSTER_MANAGE} title="Manage accounts">
+    <OperationsPage
+      memberFeedback
+      permission={PermissionCode.ROSTER_MANAGE}
+      title="Manage accounts"
+    >
       <Directory />
     </OperationsPage>
   );
@@ -27,7 +32,7 @@ function Directory() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [target, setTarget] = useState<Account>();
   const { data, feedback, reload } = useRecords<{
     preview?: boolean;
     data: Account[];
@@ -43,24 +48,59 @@ function Directory() {
               persist locally. Password changes and email delivery are simulated.
             </p>
           )}
-          <Button onClick={() => setEditor({ kind: 'create' })}>Create account</Button>
-          <a
-            className="inline-flex min-h-11 items-center font-semibold text-primary underline"
-            download
-            href="/api/users/directory/members.csv"
+          <Button
+            onClick={() => {
+              setMessage('');
+              setEditor({ kind: 'create' });
+            }}
           >
-            Export all members (CSV)
-          </a>
-          <Link className="text-sm font-semibold text-primary underline" href="/admin/settings">
+            Create account
+          </Button>
+          <MemberExport />
+          <ButtonLink variant="secondary" href="/admin/settings">
             Manage appointments
-          </Link>
-          <Link className="text-sm font-semibold text-primary underline" href="/admin/payments">
+          </ButtonLink>
+          <ButtonLink variant="secondary" href="/admin/payments">
             Membership expiry
-          </Link>
+          </ButtonLink>
           <span className="text-sm text-text-muted">
             Includes all member statuses. Excludes applicants and ignores search filters.
           </span>
         </div>
+      )}
+      {target && (
+        <ActionDialog
+          motion
+          title={
+            (target.status === 'active' ? 'Suspend ' : 'Restore access for ') + target.name + '?'
+          }
+          confirm={target.status === 'active' ? 'Confirm suspension' : 'Confirm restoration'}
+          onDismiss={() => setTarget(undefined)}
+          onSubmit={async (form) => {
+            const suspend = target.status === 'active';
+            await apiClient.patch('/users/' + target.id + '/status', {
+              status: suspend ? 'inactive' : 'active',
+              reason: form.get('reason'),
+            });
+            setMessage(target.name + (suspend ? ' suspended.' : ' restored.'));
+            setAccessId(undefined);
+            reload();
+          }}
+        >
+          <p className="break-all">{target.email}</p>
+          <p>
+            {target.status === 'active'
+              ? 'This prevents sign-in until access is restored.'
+              : 'This reactivates the account.'}
+          </p>
+          <Input
+            name="reason"
+            id="status-reason"
+            required
+            maxLength={255}
+            label="Reason for change"
+          />
+        </ActionDialog>
       )}
       {editor && (
         <AccountEditor
@@ -83,12 +123,14 @@ function Directory() {
         id="search"
         value={search}
         onChange={(e) => {
+          setMessage('');
           setSearch(e.target.value);
           setPage(1);
         }}
       />
       {feedback}
-      <p role="status">{message}</p>
+      {message && <Notice>{message}</Notice>}
+      {data && !data.data.length && <EmptyState title="No matching accounts" />}
       {data && (
         <>
           <p className="text-sm text-text-muted">
@@ -96,7 +138,7 @@ function Directory() {
           </p>
           <div className="account-list grid gap-3">
             {data.data.map((p) => (
-              <Card key={p.id} className="space-y-3">
+              <Card key={p.id} className="min-w-0 space-y-3 [overflow-wrap:anywhere]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="font-semibold">{p.name}</h2>
@@ -141,64 +183,44 @@ function Directory() {
                   <div className="flex flex-wrap gap-2">
                     <Button
                       variant="secondary"
-                      onClick={() => setEditor({ kind: 'edit', account: p })}
+                      onClick={() => {
+                        setMessage('');
+                        setEditor({ kind: 'edit', account: p });
+                      }}
                     >
                       Edit details
                     </Button>
                     <Button
                       variant="secondary"
-                      onClick={() => setEditor({ kind: 'password', account: p })}
+                      onClick={() => {
+                        setMessage('');
+                        setEditor({ kind: 'password', account: p });
+                      }}
                     >
                       Change password
                     </Button>
                     <Button
                       variant="ghost"
                       className="text-danger"
-                      onClick={() => setEditor({ kind: 'erase', account: p })}
+                      onClick={() => {
+                        setMessage('');
+                        setEditor({ kind: 'erase', account: p });
+                      }}
                     >
                       Delete account
                     </Button>
                   </div>
                 )}
                 {user?.id !== p.id && !p.applicant && ['active', 'inactive'].includes(p.status) && (
-                  <details>
-                    <summary className="cursor-pointer font-semibold">
-                      {p.status === 'active' ? 'Suspend account' : 'Restore access'}
-                    </summary>
-                    <form
-                      className="mt-3 space-y-3"
-                      onSubmit={async (e) => {
-                        e.preventDefault();
-                        const form = e.currentTarget;
-                        setBusy(true);
-                        try {
-                          await apiClient.patch('/users/' + p.id + '/status', {
-                            status: p.status === 'active' ? 'inactive' : 'active',
-                            reason: new FormData(form).get('reason'),
-                          });
-                          setMessage('Updated ' + p.name);
-                          form.reset();
-                          form.closest('details')?.removeAttribute('open');
-                          reload();
-                        } catch (e) {
-                          setMessage(e instanceof Error ? e.message : 'Unable to update account');
-                        } finally {
-                          setBusy(false);
-                        }
-                      }}
-                    >
-                      <Input
-                        name="reason"
-                        id={'reason-' + p.id}
-                        required
-                        maxLength={255}
-                        label="Reason for change"
-                      />
-                      <Button type="submit" disabled={busy}>
-                        Confirm change
-                      </Button>
-                    </form>
-                  </details>
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setMessage('');
+                      setTarget(p);
+                    }}
+                  >
+                    {p.status === 'active' ? 'Suspend account' : 'Restore access'}
+                  </Button>
                 )}
               </Card>
             ))}
@@ -232,5 +254,42 @@ function Directory() {
         </>
       )}
     </>
+  );
+}
+
+function MemberExport() {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function download() {
+    if (busy) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      const response = await fetch('/api/users/directory/members.csv', {
+        cache: 'no-store',
+        redirect: 'error',
+      });
+      if (!response.ok || !response.headers.get('content-type')?.startsWith('text/csv'))
+        throw new Error();
+      const file = await response.blob();
+      if (!file.size) throw new Error();
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(file);
+      link.download = 'members.csv';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="space-y-2">
+      <Button variant="secondary" isLoading={busy} onClick={download}>
+        Export all members (CSV)
+      </Button>
+      {failed && <Notice error>Could not download the member list. Try again.</Notice>}
+    </div>
   );
 }

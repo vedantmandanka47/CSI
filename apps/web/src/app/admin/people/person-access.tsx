@@ -45,10 +45,11 @@ const labels: Record<string, string> = {
 type Preview = { descriptions: string[]; digest: string };
 export function PersonAccess({ person }: { person: Account }) {
   const path = '/admin/people/' + person.id + '/access';
-  const { data, feedback, reload } = useRecords<Access>(path);
+  const { data, feedback, refresh } = useRecords<Access>(path);
   const action = useAction();
   const [kind, setKind] = useState('rule');
   const [role, setRole] = useState('core');
+  const [saved, setSaved] = useState(false);
   const [review, setReview] = useState<Preview & { batch: unknown }>();
   if (!data) return <>{feedback}</>;
   const team = (id: string | null) => data.committees.find((c) => c.id === id)?.name;
@@ -88,6 +89,7 @@ export function PersonAccess({ person }: { person: Account }) {
               e.preventDefault();
               const form = new FormData(e.currentTarget);
               const value = (key: string) => String(form.get(key));
+              setSaved(false);
               void action.run(async () => {
                 let change;
                 if (kind === 'rule')
@@ -207,18 +209,21 @@ export function PersonAccess({ person }: { person: Account }) {
               maxLength={300}
               required
             />
-            <Button type="submit" disabled={action.busy}>
+            <Button type="submit" isLoading={action.busy}>
               Preview change
             </Button>
           </form>
           {review && (
             <ActionDialog
+              motion
               title={'Review access for ' + person.name}
               confirm="Apply change"
               onDismiss={() => setReview(undefined)}
               onSubmit={async () => {
                 await apiClient.post(path, { batch: review.batch, digest: review.digest });
-                reload();
+                setSaved(true);
+                setKind('rule');
+                refresh();
               }}
             >
               {review.descriptions.map((d) => (
@@ -229,6 +234,7 @@ export function PersonAccess({ person }: { person: Account }) {
         </>
       )}
       {action.feedback}
+      {saved && !review && <p role="status">Access updated for {person.name}.</p>}
     </section>
   );
 }
