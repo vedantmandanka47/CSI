@@ -63,7 +63,7 @@ export function Assets({ path, rights }: { path: string; rights: WorkspaceRights
               <a
                 href={'/api' + url + '/' + asset.id + '/download'}
                 download
-                className="text-sm font-semibold text-primary underline"
+                className="md-action rounded-pill px-4 py-3 bg-surface-raised text-sm font-semibold text-primary"
               >
                 Download
               </a>
@@ -98,6 +98,7 @@ export function Assets({ path, rights }: { path: string; rights: WorkspaceRights
       </div>
       {dialog && (
         <ActionDialog
+          motion
           title={title}
           confirm={title}
           onDismiss={() => setDialog(undefined)}

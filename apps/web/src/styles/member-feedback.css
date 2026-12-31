@@ -67,3 +67,33 @@
   transition: none;
   animation: none;
 }
+
+.member-feedback .section-switcher button[aria-pressed='false'] {
+  background: var(--color-surface);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-input='pointer'] .member-feedback .md-dialog.workspace-open {
+    animation: workspace-dialog 250ms var(--public-ease);
+  }
+  [data-input='pointer'] .member-feedback .md-dialog.workspace-close {
+    animation: workspace-exit 180ms var(--public-ease) both;
+    pointer-events: none;
+  }
+}
+@keyframes workspace-dialog {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes workspace-exit {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}

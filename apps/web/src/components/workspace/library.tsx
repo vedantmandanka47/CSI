@@ -107,7 +107,11 @@ function Media({ path, file }: { path: string; file?: Attachment }) {
           className="h-auto max-w-full"
         />
       ) : null}
-      <a href={url} className="underline text-primary" download={file.name}>
+      <a
+        href={url}
+        className="md-action inline-block rounded-pill bg-surface-raised px-4 py-3 text-primary"
+        download={file.name}
+      >
         Download {file.name}
       </a>
     </div>
@@ -144,7 +148,9 @@ export function Discussion({
     comments = data.comments.filter((c) => c.taskId === taskId);
   return (
     <details>
-      <summary className="cursor-pointer font-semibold">Comments ({comments.length})</summary>
+      <summary className="cursor-pointer rounded-xl p-2 font-semibold">
+        Comments ({comments.length})
+      </summary>
       {comments.map((c) => (
         <div key={c.id} className="py-2 whitespace-pre-wrap">
           <strong>{c.name}</strong> {c.body}
@@ -173,7 +179,7 @@ export function Discussion({
         {data.rights.upload && (
           <Input type="file" name="file" id={'file-' + taskId} label="Attachment" optional />
         )}
-        <Button type="submit" disabled={action.busy}>
+        <Button type="submit" isLoading={action.busy}>
           Post comment
         </Button>
         {action.feedback}
@@ -204,6 +210,7 @@ export function Library({
   );
   const [search, setSearch] = useState(''),
     [section, setSection] = useState(''),
+    [target, setTarget] = useState(''),
     [draft, setDraft] = useState<Version | 'new'>(),
     [body, setBody] = useState('');
   const action = useAction(),
@@ -218,6 +225,7 @@ export function Library({
   };
   const share = (id: string, enabled: boolean) =>
     void action.run(async () => {
+      setTarget(id);
       await apiClient.post(url, { action: 'share', id, enabled });
       refresh();
     }, 'Access updated.');
@@ -237,6 +245,7 @@ export function Library({
   );
   const decide = (id: string, step: string, note = '') =>
     void action.run(async () => {
+      setTarget(id);
       await apiClient.post(url, { action: 'decide', id, step, note });
       refresh();
     }, 'Version updated.');
@@ -266,6 +275,7 @@ export function Library({
               setBody('');
               setPreview(undefined);
               setRemove(false);
+              setTarget('');
               setDraft('new');
             }}
           >
@@ -279,7 +289,7 @@ export function Library({
           originals before the deadline.
         </p>
       )}
-      {action.feedback}
+      {!draft && !target && action.feedback}
       {draft && (
         <Card>
           <form
@@ -289,6 +299,7 @@ export function Library({
               e.preventDefault();
               const f = new FormData(e.currentTarget);
               void action.run(async () => {
+                setTarget('draft');
                 await apiClient.post(url, {
                   action: 'save',
                   kind,
@@ -302,6 +313,7 @@ export function Library({
                   file: await attachment(f, r.rule.maxMB),
                   remove: f.has('remove'),
                 });
+                setTarget('');
                 setDraft(undefined);
                 setSection('');
                 setSearch('');
@@ -434,13 +446,14 @@ export function Library({
             <h3 className="font-semibold">Preview</h3>
             <Render body={body} path={path} file={preview ?? (remove ? undefined : base?.file)} />
             <div className="flex gap-3">
-              <Button type="submit" disabled={action.busy}>
+              <Button type="submit" isLoading={action.busy}>
                 Save draft
               </Button>
               <Button variant="secondary" onClick={() => setDraft(undefined)}>
                 Cancel
               </Button>
             </div>
+            {target === 'draft' && action.feedback}
           </form>
         </Card>
       )}
@@ -490,12 +503,13 @@ export function Library({
               })()}
             <Render path={path} body={v.body} file={v.file} />
             <a
-              className="inline-block underline text-sm"
+              className="md-action inline-block rounded-pill bg-surface-raised px-4 py-3 text-sm"
               download={v.title + '.md'}
               href={'data:text/markdown;charset=utf-8,' + encodeURIComponent(v.body)}
             >
               Download Markdown
             </a>
+            {target === v.id && action.feedback}
             {v.decisions.map((d) => (
               <p key={d.at} className="text-sm">
                 {d.role} · {d.step} · {new Date(d.at).toLocaleString()} {d.note}
@@ -508,6 +522,7 @@ export function Library({
                   onClick={() => {
                     setPreview(undefined);
                     setRemove(false);
+                    setTarget('');
                     setDraft(v);
                     setBody(v.body);
                     document.getElementById('search-work')?.scrollIntoView();
