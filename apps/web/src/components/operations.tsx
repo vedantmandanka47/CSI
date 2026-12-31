@@ -129,6 +129,10 @@ export function useAction() {
   return {
     busy,
     run,
+    clear: () => {
+      setError('');
+      setSuccess('');
+    },
     feedback: error ? (
       <Notice error>{error}</Notice>
     ) : success ? (

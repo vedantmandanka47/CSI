@@ -6,7 +6,6 @@ import {
   type ConflictCheckResponse,
   PermissionCode,
   type VenueDetail,
-  CreateEventSchema,
   CreateVenueSchema,
 } from '@csi/shared';
 import { OperationsPage, ActionDialog, useAction, useRecords } from '@/components/operations';
@@ -18,12 +17,12 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input, Select, Textarea } from '@/components/ui/field';
 import { EmptyState, Notice } from '@/components/ui/feedback';
-import { Button } from '@/components/ui/button';
+import { Button, ButtonLink } from '@/components/ui/button';
 import { SectionHeader } from '@/components/ui/section-header';
 
 export default function Venues() {
   return (
-    <OperationsPage title="Campus venues" permission={PermissionCode.VENUE_BOOK}>
+    <OperationsPage memberFeedback title="Campus venues" permission={PermissionCode.VENUE_BOOK}>
       <Registry />
     </OperationsPage>
   );
@@ -62,10 +61,23 @@ function Registry() {
         >
           Schedule
         </Button>
-        <Button variant="secondary" onClick={() => setEditing('new')}>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setMessage('');
+            setEditing('new');
+          }}
+        >
           Add venue
         </Button>
-        <Button variant="secondary" onClick={reload}>
+        <Button
+          variant="secondary"
+          disabled={!data}
+          onClick={() => {
+            setMessage('');
+            reload();
+          }}
+        >
           Refresh
         </Button>
       </div>
@@ -82,7 +94,10 @@ function Registry() {
                 type="search"
                 label="Search by venue, building or room"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setMessage('');
+                  setSearch(e.target.value);
+                }}
               />
               <Select
                 id="building"
@@ -97,6 +112,9 @@ function Registry() {
               </Select>
             </div>
             {!filtered.length && <EmptyState title="No matching venues" />}
+            <p role="status" className="text-sm text-text-muted">
+              Showing {filtered.length} of {venues.length} venues
+            </p>
             <div className="venue-list grid gap-3">
               {filtered.map((v) => (
                 <Card key={v.id} className="venue-record min-w-0 space-y-3 break-words">
@@ -117,12 +135,18 @@ function Registry() {
                   {v.notes && <p className="text-sm text-text-muted">{v.notes}</p>}
                   <div className="flex flex-wrap items-center gap-3">
                     <Button onClick={() => setSchedule(v.id)}>Check schedule</Button>
-                    <Button variant="secondary" onClick={() => setEditing(v)}>
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        setMessage('');
+                        setEditing(v);
+                      }}
+                    >
                       Edit venue
                     </Button>
                     {v.map_url && /^https?:\/\//i.test(v.map_url) && (
                       <a
-                        className="font-semibold text-primary underline"
+                        className="md-action inline-flex items-center rounded-pill bg-surface-raised px-4 py-3 font-semibold text-primary"
                         href={v.map_url}
                         target="_blank"
                         rel="noreferrer"
@@ -167,6 +191,7 @@ function VenueEditor({
   ];
   return (
     <ActionDialog
+      motion
       title={venue ? 'Edit venue' : 'Add venue'}
       confirm="Save venue"
       onDismiss={close}
@@ -273,9 +298,6 @@ function Schedule({ venues, initial }: { venues: VenueDetail[]; initial: string 
   const venue = venues.find((v) => v.id === id) ?? venues[0]!;
   const [checked, setChecked] = useState<{ slot: Slot; result: ConflictCheckResponse }>();
   const action = useAction();
-  const booking = useAction();
-  const [saved, setSaved] = useState('');
-  const [slug, setSlug] = useState('');
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
   tomorrow.setHours(10, 0, 0, 0);
@@ -288,13 +310,16 @@ function Schedule({ venues, initial }: { venues: VenueDetail[]; initial: string 
         <form
           onChange={() => {
             setChecked(undefined);
-            setSaved('');
+
+            action.clear();
           }}
           onSubmit={(e) => {
             e.preventDefault();
             const form = new FormData(e.currentTarget);
             setChecked(undefined);
-            setSaved('');
+
+            action.clear();
+
             void action.run(async () => {
               const { start, end } = interval(form);
               const slot = { venue_id: venue.id, starts_at: start, ends_at: end };
@@ -306,7 +331,7 @@ function Schedule({ venues, initial }: { venues: VenueDetail[]; initial: string 
             });
           }}
         >
-          <fieldset className="min-w-0 space-y-4" disabled={action.busy || booking.busy}>
+          <fieldset className="min-w-0 space-y-4" disabled={action.busy}>
             <Select
               id="venue"
               label="Venue"
@@ -351,96 +376,18 @@ function Schedule({ venues, initial }: { venues: VenueDetail[]; initial: string 
             )}
           </Notice>
         )}
-        {saved && <Notice>{saved}</Notice>}
       </Card>
       {user?.permissions.includes(PermissionCode.EVENT_CREATE) ? (
         <Card className="space-y-4">
           <SectionHeader
-            title="Book a draft event"
-            description="Check the time slot first. A draft reserves the venue without publishing the event."
+            title="Reserve through Event planning"
+            description="Check availability, then choose New proposal in Event planning to use this slot. A date is reserved only after approval and reservation."
           />
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!available || !checked) return;
-              const form = new FormData(e.currentTarget);
-              void booking.run(async () => {
-                const result = CreateEventSchema.safeParse({
-                  ...Object.fromEntries(form),
-                  ...checked.slot,
-                  capacity: Number(form.get('capacity')),
-                });
-                if (!result.success) throw new Error(result.error.issues[0]?.message);
-                try {
-                  await apiClient.post('/events', result.data);
-                  setSaved('Venue reserved for ' + result.data.title + '.');
-                  setSlug('');
-                } finally {
-                  setChecked(undefined);
-                }
-              });
-            }}
-          >
-            <fieldset className="min-w-0 space-y-4" disabled={booking.busy}>
-              <Input
-                id="title"
-                label="Event title"
-                name="title"
-                minLength={3}
-                required
-                onChange={(e) =>
-                  setSlug(
-                    e.target.value
-                      .toLowerCase()
-                      .replace(/[^a-z0-9]+/g, '-')
-                      .replace(/^-|-$/g, ''),
-                  )
-                }
-              />
-              <Input
-                id="slug"
-                name="slug"
-                label="URL slug"
-                required
-                pattern="[a-z0-9\-]+"
-                minLength={2}
-                value={slug}
-                onChange={(e) => setSlug(e.target.value)}
-              />
-              <Select name="category" id="category" label="Category">
-                {['workshop', 'seminar', 'hackathon', 'competition', 'tech_talk', 'cultural'].map(
-                  (c) => (
-                    <option key={c} value={c}>
-                      {c.replaceAll('_', ' ')}
-                    </option>
-                  ),
-                )}
-              </Select>
-              <Input
-                key={venue.id}
-                id="seats"
-                name="capacity"
-                label={'Capacity (up to ' + venue.capacity + ')'}
-                type="number"
-                min={1}
-                max={venue.capacity}
-                defaultValue={Math.min(50, venue.capacity)}
-                required
-              />
-              <Textarea
-                name="description"
-                id="overview"
-                label="Event overview"
-                required
-                minLength={10}
-                hint="At least 10 characters"
-              />
-              <Button type="submit" disabled={!available} isLoading={booking.busy}>
-                Reserve venue
-              </Button>
-            </fieldset>
-          </form>
-          {booking.feedback}
+          {available && checked && (
+            <ButtonLink href={'/admin/event-planning?' + new URLSearchParams(checked.slot)}>
+              Start proposal
+            </ButtonLink>
+          )}
         </Card>
       ) : (
         <p>Your role can check availability. Creating events requires event creation permission.</p>

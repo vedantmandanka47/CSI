@@ -87,10 +87,40 @@ const lines = (f: FormData, key: string) =>
     .filter(Boolean);
 const venueName = (data: Data, id: string) =>
   data.venues.find((v) => v.id === id)?.name ?? 'Unavailable venue';
-function Slot({ data, venueId }: { data: Data; venueId?: string }) {
+function checkedSlot(data: Data) {
+  const params = new URLSearchParams(window.location.search);
+  const venue = params.get('venue_id'),
+    start = params.get('starts_at'),
+    end = params.get('ends_at');
+  if (
+    !start ||
+    !end ||
+    !venue ||
+    !data.venues.some((v) => v.id === venue) ||
+    !(Date.parse(start) < Date.parse(end)) ||
+    !Number.isFinite(new Date(Date.parse(end) + 19800000).getTime())
+  )
+    return;
+  return { venue, start: local(start), end: local(end) };
+}
+function Slot({
+  data,
+  venueId,
+  initial,
+}: {
+  data: Data;
+  venueId?: string;
+  initial?: ReturnType<typeof checkedSlot>;
+}) {
   return (
     <>
-      <Select label="Venue" required id="venue" name="venueId" defaultValue={venueId}>
+      <Select
+        label="Venue"
+        required
+        id="venue"
+        name="venueId"
+        defaultValue={venueId ?? initial?.venue}
+      >
         <option value="">Choose a venue</option>
         {data.venues.map((v) => (
           <option key={v.id} value={v.id}>
@@ -98,8 +128,22 @@ function Slot({ data, venueId }: { data: Data; venueId?: string }) {
           </option>
         ))}
       </Select>
-      <Input id="start" type="datetime-local" required label="Start (IST)" name="start" />
-      <Input id="end" type="datetime-local" required label="End (IST)" name="end" />
+      <Input
+        id="start"
+        type="datetime-local"
+        required
+        label="Start (IST)"
+        name="start"
+        defaultValue={initial?.start}
+      />
+      <Input
+        id="end"
+        type="datetime-local"
+        required
+        label="End (IST)"
+        name="end"
+        defaultValue={initial?.end}
+      />
     </>
   );
 }
@@ -112,6 +156,7 @@ export default function Page() {
 }
 function Board() {
   const { data, refresh, feedback } = useRecords<Data>(path);
+  const [initial, setInitial] = useState<ReturnType<typeof checkedSlot>>();
   const [draft, setDraft] = useState<Plan | 'new'>(),
     [search, setSearch] = useState(''),
     [room, setRoom] = useState('');
@@ -145,6 +190,7 @@ function Board() {
           <Button
             onClick={() => {
               setSubmitted('');
+              setInitial(checkedSlot(data));
               setDraft('new');
             }}
           >
@@ -265,7 +311,7 @@ function Board() {
             optional
             defaultValue={d?.skills.join('\n')}
           />
-          <Slot data={data} venueId={d?.venueId} />
+          <Slot data={data} venueId={d?.venueId} initial={base ? undefined : initial} />
           <div className="grid grid-cols-2 gap-3">
             <Input
               type="number"
