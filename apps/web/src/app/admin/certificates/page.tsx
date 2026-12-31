@@ -1,5 +1,6 @@
 'use client';
-import { useState } from 'react';
+import { RecordDownload } from '@/components/record-download';
+import { useRef, useState } from 'react';
 import { OperationsPage, useRecords, ActionDialog } from '@/components/operations';
 import { apiClient } from '@/lib/api-client';
 import { readFile } from '@/components/workspace/assets';
@@ -46,24 +47,28 @@ const labels = {
 type Action = keyof typeof labels;
 export default function Page() {
   return (
-    <OperationsPage title="Certificate tasks">
+    <OperationsPage memberFeedback title="Certificate tasks">
       <Events />
     </OperationsPage>
   );
 }
 function Events() {
   const { data, feedback, reload } = useRecords<{ rights: Rights; events: EventRow[] }>('/awards');
+  const [message, announce] = useState('');
   const [id, select] = useState('');
   if (!data) return feedback;
   const event = data.events.find((e) => e.id === id) ?? data.events[0];
-  if (!event) return <Notice>No planned events yet.</Notice>;
+  if (!event) return <p role="status">No planned events yet.</p>;
   return (
     <>
       <Select
         id="award-event"
         label="Event"
         value={event.id}
-        onChange={(e) => select(e.target.value)}
+        onChange={(e) => {
+          announce('');
+          select(e.target.value);
+        }}
       >
         {data.events.map((e) => (
           <option key={e.id} value={e.id}>
@@ -71,22 +76,32 @@ function Events() {
           </option>
         ))}
       </Select>
-      <Queue key={event.id} event={event} rights={data.rights} reload={reload} />
+      {message && <Notice>{message}</Notice>}
+      <Queue
+        announce={announce}
+        key={event.id}
+        event={event}
+        rights={data.rights}
+        reload={reload}
+      />
     </>
   );
 }
 function Queue({
   event,
+  announce,
   rights: r,
   reload,
 }: {
   event: EventRow;
+  announce: (text: string) => void;
   rights: Rights;
   reload: () => void;
 }) {
   const path = '/awards/' + event.id;
   const { data, feedback } = useRecords<{ eligible: number; tasks: Task[] }>(path);
   const [dialog, open] = useState<{ action: Action; row?: Task }>();
+  const saved = useRef(false);
   if (!data) return feedback;
   const { eligible, tasks } = data;
   const { awardsStarted: started, awardsEnabled: enabled } = event;
@@ -97,7 +112,10 @@ function Queue({
     return (
       <Button
         variant={action === 'revoke' ? 'secondary' : 'primary'}
-        onClick={() => open({ action, row })}
+        onClick={() => {
+          announce('');
+          open({ action, row });
+        }}
       >
         {label ?? labels[action]}
       </Button>
@@ -119,7 +137,7 @@ function Queue({
           {done} of {eligible} eligible attendees received a signed PDF.
         </p>
         {started && <p>Issuance has started. The event setting is locked.</p>}
-        {!r.delivery && <Notice>Email delivery is paused.</Notice>}
+        {!r.delivery && <p role="status">Email delivery is paused.</p>}
         <div className="flex flex-wrap gap-2">
           {r.president &&
             !started &&
@@ -151,26 +169,24 @@ function Queue({
                         ? 'Awaiting artwork'
                         : row.stage === 'revoked'
                           ? 'Revoked'
-                          : 'Issued'
+                          : row.stage === 'issued' && row.issued
+                            ? 'Issued'
+                            : 'Status unavailable'
                 : 'Attendance withdrawn'}
               {row.issued && !row.delivered ? ' · Email pending' : ''}
             </p>
             <div className="flex flex-wrap items-center gap-3">
               {draft && (
-                <a
-                  className="text-primary underline"
+                <RecordDownload
                   href={'/api/awards/work/' + row.id + '/draft'}
-                >
-                  Download draft
-                </a>
+                  label="Download draft"
+                />
               )}
               {row.issued && (
-                <a
-                  className="text-primary underline"
+                <RecordDownload
                   href={'/api/awards/work/' + row.id + '/signed'}
-                >
-                  Download signed PDF
-                </a>
+                  label="Download signed PDF"
+                />
               )}
               {row.eligible &&
                 r.uploads &&
@@ -190,13 +206,29 @@ function Queue({
       })}
       {dialog && (
         <ActionDialog
+          motion
           title={labels[dialog.action]}
           confirm={labels[dialog.action]}
-          onDismiss={() => open(undefined)}
+          onDismiss={() => {
+            open(undefined);
+            if (saved.current) {
+              saved.current = false;
+              announce(
+                dialog.action === 'approve'
+                  ? 'Approval saved. Check the task for signing and delivery status.'
+                  : dialog.action === 'retry'
+                    ? 'Retry requested. Check the task for the latest status.'
+                    : dialog.action === 'revoke'
+                      ? 'Certificate revoked.'
+                      : 'Certificate tasks updated.',
+              );
+              reload();
+            }
+          }}
           onSubmit={async (f) => {
             const file = f.get('file') as File | null;
             if (file && file.size > r.maxMB * 1048576) throw Error('PDF exceeds the upload limit.');
-            await apiClient.post(path, {
+            const result = await apiClient.post<{ saved: boolean }>(path, {
               action: dialog.action,
               id: dialog.row?.id,
               version: dialog.row?.version,
@@ -204,7 +236,8 @@ function Queue({
               reason: f.get('reason'),
               enabled: !enabled,
             });
-            reload();
+            if (!result?.saved) throw Error('Change not confirmed. Refresh tasks before retrying.');
+            saved.current = true;
           }}
         >
           <p>
@@ -237,6 +270,11 @@ function Queue({
               <input type="checkbox" required /> I checked this version and the recipient. Final
               approval signs and releases it, replacing any previous issue.
             </label>
+          )}
+          {dialog.action === 'revoke' && (
+            <Notice error>
+              This invalidates the issued certificate. Check the recipient before revoking.
+            </Notice>
           )}
           {['return', 'revoke'].includes(dialog.action) && (
             <Input
