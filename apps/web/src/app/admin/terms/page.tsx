@@ -12,7 +12,7 @@ import { OperationsPage, useRecords, ActionDialog } from '@/components/operation
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { SectionHeader } from '@/components/ui/section-header';
-import { Dialog } from '@/components/ui/dialog';
+import { Dialog, useReviewDialog } from '@/components/ui/dialog';
 import { TableRegion } from '@/components/ui/data-view';
 import { Input } from '@/components/ui/field';
 import { Notice, EmptyState } from '@/components/ui/feedback';
@@ -22,7 +22,7 @@ import { Rollover } from '@/components/rollover';
 
 export default function TermsPage() {
   return (
-    <OperationsPage title="Academic terms" permission={PermissionCode.SETTINGS_EDIT}>
+    <OperationsPage memberFeedback title="Academic terms" permission={PermissionCode.SETTINGS_EDIT}>
       <Terms />
     </OperationsPage>
   );
@@ -36,6 +36,10 @@ function Terms() {
   const current = data?.data.find((t) => t.isCurrent);
   const drafts = data?.data.filter((t) => t.status === 'draft' && !t.isCurrent) ?? [];
   const close = () => setModal(undefined);
+  const view = useReviewDialog(() => {
+    close();
+    setArchive('');
+  });
   const snapshot = (id: string) => {
     close();
     setArchive(id);
@@ -43,7 +47,14 @@ function Terms() {
   return (
     <>
       <div className="action-shelf flex flex-wrap gap-3">
-        <Button onClick={() => setModal('new')}>Create term</Button>
+        <Button
+          onClick={() => {
+            setMessage('');
+            setModal('new');
+          }}
+        >
+          Create term
+        </Button>
         <Button variant="secondary" onClick={() => setModal('history')}>
           Rollover history
         </Button>
@@ -59,8 +70,8 @@ function Terms() {
       {data && (
         <>
           <Card className="term-record space-y-4 break-words">
+            <p className="font-medium">Current term</p>
             <SectionHeader
-              monoLabel="Current term"
               title={current?.name || 'No active term'}
               description={
                 current
@@ -68,7 +79,13 @@ function Terms() {
                   : 'Create a draft and review the rollover to activate a term.'
               }
             />
-            <Button disabled={!drafts.length} onClick={() => setModal('rollover')}>
+            <Button
+              disabled={!drafts.length}
+              onClick={() => {
+                setMessage('');
+                setModal('rollover');
+              }}
+            >
               Start rollover
             </Button>
             {!drafts.length && <p className="text-sm text-text-muted">A draft term is required.</p>}
@@ -77,7 +94,7 @@ function Terms() {
             label="Academic terms"
             className="rounded-lg border border-border bg-surface"
           >
-            <table className="w-full min-w-[780px] text-left text-sm">
+            <table className="review-table w-full md:min-w-[780px] text-left text-sm">
               <thead className="bg-surface-raised">
                 <tr>
                   {['Term', 'Dates', 'Status', 'Appointments', 'Events', 'Actions'].map((h) => (
@@ -95,18 +112,46 @@ function Terms() {
                       <p className="font-normal">{t.code}</p>
                     </th>
                     <td className="p-4">
+                      <span aria-hidden="true" className="md:hidden font-medium">
+                        Dates ·{' '}
+                      </span>
                       {memberDate(t.startDate)} – {memberDate(t.endDate)}
                     </td>
-                    <td className="p-4">{t.isCurrent ? 'Current' : t.status}</td>
-                    <td className="p-4">{t.activeAppointmentsCount ?? '—'}</td>
-                    <td className="p-4">{t.eventsCount ?? '—'}</td>
                     <td className="p-4">
+                      <span aria-hidden="true" className="md:hidden font-medium">
+                        Status ·{' '}
+                      </span>
+                      {t.isCurrent ? 'Current' : t.status}
+                    </td>
+                    <td className="p-4">
+                      <span aria-hidden="true" className="md:hidden font-medium">
+                        Appointments ·{' '}
+                      </span>
+                      {t.activeAppointmentsCount ?? '—'}
+                    </td>
+                    <td className="p-4">
+                      <span aria-hidden="true" className="md:hidden font-medium">
+                        Events ·{' '}
+                      </span>
+                      {t.eventsCount ?? '—'}
+                    </td>
+                    <td className="p-4">
+                      <span aria-hidden="true" className="md:hidden font-medium">
+                        Actions ·{' '}
+                      </span>
                       {t.status === 'archived' ? (
                         <Button size="sm" variant="secondary" onClick={() => snapshot(t.id)}>
                           View snapshot
                         </Button>
                       ) : t.status === 'draft' && !t.isCurrent ? (
-                        <Button size="sm" variant="secondary" onClick={() => setModal(t)}>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => {
+                            setMessage('');
+                            setModal(t);
+                          }}
+                        >
                           Delete draft
                         </Button>
                       ) : (
@@ -122,6 +167,7 @@ function Terms() {
       )}
       {modal === 'new' && (
         <ActionDialog
+          motion
           title="Create academic term"
           confirm="Create draft"
           onDismiss={close}
@@ -153,6 +199,7 @@ function Terms() {
       )}
       {typeof modal === 'object' && (
         <ActionDialog
+          motion
           title="Delete draft term?"
           confirm="Delete draft"
           onDismiss={close}
@@ -180,23 +227,15 @@ function Terms() {
       {(modal === 'history' || archive) && (
         <Dialog
           label={archive ? 'Term snapshot' : 'Rollover history'}
-          className="max-w-3xl space-y-5 break-words"
-          onDismiss={() => {
-            close();
-            setArchive('');
-          }}
+          busy={view.closing}
+          className={'max-w-3xl space-y-5 break-words ' + view.animation}
+          onDismiss={view.dismiss}
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-xl font-bold">
               {archive ? 'Term snapshot' : 'Rollover history'}
             </h2>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                close();
-                setArchive('');
-              }}
-            >
+            <Button variant="secondary" onClick={view.dismiss}>
               Close
             </Button>
           </div>

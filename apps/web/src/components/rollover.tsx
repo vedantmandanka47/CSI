@@ -11,8 +11,8 @@ import {
 import { apiClient } from '@/lib/api-client';
 import { YearSummary, type Annual } from './handover';
 import { useAction, useRecords } from '@/components/operations';
-import { Button } from '@/components/ui/button';
-import { Dialog } from '@/components/ui/dialog';
+import { Button, ButtonLink } from '@/components/ui/button';
+import { Dialog, useReviewDialog } from '@/components/ui/dialog';
 import { Notice } from '@/components/ui/feedback';
 import { Input, Select, Textarea } from '@/components/ui/field';
 
@@ -29,6 +29,7 @@ export function Rollover({
   completed: () => void;
   snapshot: (id: string) => void;
 }) {
+  const view = useReviewDialog(close);
   const [target, setTarget] = useState(drafts[0]?.id || '');
   const [incoming, setIncoming] = useState<IncomingAppointmentInput[]>([]);
   const [archive, setArchive] = useState(true);
@@ -55,9 +56,9 @@ export function Rollover({
   return (
     <Dialog
       label="Annual rollover"
-      busy={busy}
-      onDismiss={close}
-      className="max-w-3xl space-y-5 break-words"
+      busy={busy || view.closing}
+      onDismiss={view.dismiss}
+      className={'max-w-3xl space-y-5 break-words ' + view.animation}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-2xl font-bold">
@@ -69,7 +70,7 @@ export function Rollover({
                 ? 'Review rollover'
                 : 'Plan rollover'}
         </h2>
-        <Button disabled={busy} variant="secondary" onClick={close}>
+        <Button disabled={busy} variant="secondary" onClick={view.dismiss}>
           Close
         </Button>
       </div>
@@ -86,7 +87,7 @@ export function Rollover({
           )}
         </div>
       ) : (
-        <fieldset disabled={busy} className="min-w-0 space-y-5">
+        <fieldset disabled={busy || view.closing} className="min-w-0 space-y-5">
           {!preview ? (
             <>
               <Select
@@ -221,16 +222,16 @@ export function Rollover({
                       {year.feedback}
                       {year.data && <YearSummary data={year.data} />}
                       <p>
-                        <a
-                          className="underline"
+                        <ButtonLink
+                          variant="secondary"
                           href="/admin/handover"
                           target="_blank"
                           rel="noopener noreferrer"
                         >
                           Review events and download files
-                        </a>
-                        . After saving changes, edit the plan and preview again.
+                        </ButtonLink>
                       </p>
+                      <p>After saving changes, edit the plan and preview again.</p>
                     </>
                   )}
                   <div className="flex flex-wrap gap-3">
@@ -341,6 +342,7 @@ export function Rollover({
                       type="password"
                       autoComplete="current-password"
                       label="Current password"
+                      hint="An incorrect password returns you to sign in. You will need to review the plan again."
                       required
                     />
                     <Input
