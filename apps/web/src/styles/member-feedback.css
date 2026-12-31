@@ -122,3 +122,23 @@
     transform: scale(0.97);
   }
 }
+
+@media (max-width: 767px) {
+  .member-feedback .review-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .member-feedback .review-table :is(tbody, tr, td, th[scope='row']) {
+    display: block;
+  }
+  .member-feedback .review-table tbody tr {
+    padding: 12px 0;
+  }
+  .member-feedback .review-table :is(td, th[scope='row']) {
+    padding-block: 4px;
+    overflow-wrap: anywhere;
+  }
+}
